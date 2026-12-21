@@ -1214,6 +1214,11 @@ não guarda página nenhuma, para um deploy nunca ficar preso no navegador.
 tela antes de o servidor responder, e a recusa desfaz só aquela mudança. Não
 serve para o que o servidor CALCULA (criar, importar): ali a lista recarrega.
 
+**O hover dos menus DESLIZA** ("O REALCE QUE DESLIZA", fim do `styles.css`): um fundo
+só, do balão, ancorado no item sob o ponteiro (âncora CSS, sem JavaScript). Menu
+novo entra nas listas daquele bloco e declara o próprio `--realce`; navegador sem
+âncora fica com o `:hover` comum.
+
 **O erro vira chamado.** O aviso de erro do painel traz "Abrir chamado", com a
 mensagem, a tela e a hora já escritas (`abrirChamadoDoErro` no contexto do
 `Outlet`).

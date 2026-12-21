@@ -2893,7 +2893,7 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
   padding: 7px 8px; border-radius: 8px; border: 0; background: transparent;
   color: var(--s-text); cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 500; text-align: left;
 }
-.ds-shell .ds-secao__opcao:hover { background: var(--s-hover); color: var(--s-strong); }
+.ds-shell .ds-secao__opcao:hover { background: var(--s-hover); color: var(--s-strong); transform: none; }
 .ds-shell .ds-secao__opcao.is-atual { color: var(--s-strong); font-weight: 600; }
 .ds-shell .ds-secao__opcao > svg:first-child { flex: none; color: var(--modulo-acento, #6366f1); }
 .ds-secao__opcao > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
