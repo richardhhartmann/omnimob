@@ -14969,3 +14969,50 @@ html[data-tema-painel="claro"] :is(.form-linhas, .campo-periodo, .restricao-aces
 .assistente__campo input { flex: 1; min-width: 0; }
 .assistente__nota { color: var(--text-muted); font-size: 12px; }
 .erro-com-acao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   O REALCE QUE DESLIZA — o fundo do hover nos menus de opções do painel
+   ═══════════════════════════════════════════════════════════════════════════
+
+   O fundo é UM só, do balão, ancorado no item sob o ponteiro: ir do item A ao
+   B move o mesmo fundo, em vez de apagar um e acender o outro. Ao sair do item
+   ele leva 0,15s para sumir, e por isso atravessa os fios separadores sem
+   piscar; o primeiro item acende no lugar, porque um `display: none` não tem de
+   onde deslizar. É só CSS: navegador sem âncora fica com o `:hover` de cada
+   menu, que continua onde sempre esteve.
+
+   Menu novo entra nas três listas e declara o próprio `--realce`. O submenu do
+   perfil mora DENTRO da linha que o abriu: por isso a caixa segura o realce da
+   linha, e o `anchor-scope` impede que um balão siga o item do outro. */
+.mkb-balao, .mp-balao, .mp-flutuante { --realce: rgba(255, 255, 255, 0.07); }
+html[data-tema-painel="claro"] :is(.mkb-balao, .mp-balao, .mp-flutuante) { --realce: rgba(15, 23, 42, 0.055); }
+.puck-menu__lista { --realce: var(--ed-fill-hover); }
+.ds-secao__opcoes { --realce: var(--s-hover); --realce-lado: 4px; position: relative; isolation: isolate; }
+
+@supports (anchor-scope: all) {
+  :is(.mkb-balao, .mp-balao, .mp-flutuante, .puck-menu__lista, .ds-secao__opcoes) { anchor-scope: --item-do-menu; }
+  :is(.mkb-linha, .mp-flutuante .mp-linha:not(.is-informativa), .puck-menu__lista button, .ds-secao__opcao):hover:not(:disabled),
+  .mp-linha-caixa:hover > .mp-linha { anchor-name: --item-do-menu; }
+  /* `!important`: o `:hover` de cada menu tem versão por tema e por shell, e é ele
+     que precisa continuar valendo onde este bloco não existe. No perfil apaga
+     TODAS as linhas: a do submenu segue acesa enquanto ele espera para fechar. */
+  :is(.mkb-linha, .mp-flutuante .mp-linha, .puck-menu__lista button, .ds-secao__opcao):hover,
+  .mp-balao:has(> .mp-linha-caixa:hover) > .mp-linha-caixa > .mp-linha { background: transparent !important; }
+  :is(.mkb-balao, .mp-balao, .mp-flutuante, .puck-menu__lista, .ds-secao__opcoes)::before {
+    content: ""; position: absolute; z-index: -1; pointer-events: none;
+    position-anchor: --item-do-menu;
+    top: anchor(top, 0px); bottom: anchor(bottom, 0px);
+    left: var(--realce-lado, 6px); right: var(--realce-lado, 6px);
+    border-radius: 9px; background: var(--realce); display: none; opacity: 0;
+    transition: opacity 0.15s ease, display 0.15s allow-discrete, top 0s 0.15s, bottom 0s 0.15s;
+  }
+  :is(.mkb-balao, .puck-menu__lista, .ds-secao__opcoes):has(> button:hover:not(:disabled))::before,
+  .mp-balao:has(> .mp-linha-caixa:hover)::before,
+  .mp-flutuante:has(> .mp-linha:hover:not(.is-informativa, :disabled))::before {
+    display: block; opacity: 1;
+    transition: top 0.2s cubic-bezier(0.22, 1, 0.36, 1), bottom 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :is(.mkb-balao, .mp-balao, .mp-flutuante, .puck-menu__lista, .ds-secao__opcoes)::before { transition: none !important; }
+  }
+}
