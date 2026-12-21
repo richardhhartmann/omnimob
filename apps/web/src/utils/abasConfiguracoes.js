@@ -40,8 +40,8 @@ export const ABAS_CONFIG = [
   {
     key: "perfil",
     label: "Perfil",
-    /* Índigo, a cor da casa. */
-    cor: "#6366f1",
+    /* O latão, a cor da casa. */
+    cor: "var(--accent)",
     Icon: IdentificationCard,
     desc: "Nome, contato, endereço e os dados que aparecem para quem procura a imobiliária.",
   },

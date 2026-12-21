@@ -55,9 +55,9 @@ export function CartaoDeMenu({
          opacidades que o gradiente usa) e cuida do movimento. */
       style={{
         "--pg-accent": cor,
-        "--pg-accent-borda": `${cor}55`,
-        "--pg-accent-brilho": `${cor}33`,
-        "--pg-accent-veu": `${cor}18`,
+        "--pg-accent-borda": `color-mix(in srgb, ${cor} 33%, transparent)`,
+        "--pg-accent-brilho": `color-mix(in srgb, ${cor} 20%, transparent)`,
+        "--pg-accent-veu": `color-mix(in srgb, ${cor} 9%, transparent)`,
         padding: "28px",
         borderRadius: "16px",
         textAlign: "left",
@@ -87,7 +87,7 @@ export function CartaoDeMenu({
         style={{
           padding: "12px",
           borderRadius: "12px",
-          background: `${cor}22`,
+          background: `color-mix(in srgb, ${cor} 13%, transparent)`,
           color: cor,
           display: "flex",
           alignItems: "center",

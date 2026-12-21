@@ -31,7 +31,7 @@ import { IconeRelatorios } from "../utils/iconesRelatorios";
 function KpiCard({ label, value, accent, icon, loading }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: "14px", padding: "18px 20px", borderRadius: "14px", border: "1px solid var(--linha-08, rgba(255,255,255,0.08))", background: "var(--sup-03, rgba(255,255,255,0.03))" }}>
-      <div style={{ width: "40px", height: "40px", borderRadius: "10px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: `${accent}22`, color: accent }}>
+      <div style={{ width: "40px", height: "40px", borderRadius: "10px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: `color-mix(in srgb, ${accent} 13%, transparent)`, color: accent }}>
         {icon}
       </div>
       <div>
@@ -84,7 +84,7 @@ function HomePage({ session }) {
       acao: "dashboard.imoveis",
       description: "Adicione um novo ativo ao portfólio da imobiliária.",
       onClick: () => navigate("/imoveis"),
-      accent: "#6366f1",
+      accent: "var(--accent)",
       /* Os três pontinhos no canto do cartão — os cadastros que ficaram pela
          metade. É o MESMO objeto que a barra lateral usa no item de igual nome:
          ele é montado no `AdminLayout` e desce pelo contexto do `<Outlet>`.
@@ -98,7 +98,7 @@ function HomePage({ session }) {
       acao: "dashboard.portfolio",
       description: "Visualize e gerencie os imóveis cadastrados.",
       onClick: () => navigate("/imoveis/portfolio"),
-      accent: "#6366f1",
+      accent: "var(--accent)",
     },
     /* Um atalho só para tudo que é acompanhamento — leads, relatório mensal,
        funil e comissões. Segue "Ver Relatórios": quem tem a permissão alcança a

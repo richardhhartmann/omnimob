@@ -42,7 +42,7 @@ import { rotuloDaTecla } from "../utils/atalhos";
    ────────────────────────────────────────────────────────────────────────── */
 
 export function ConviteDeCriacao({
-  icone, titulo, texto, acaoLabel, onAcao, accent = "#6366f1", plena = false, tourId,
+  icone, titulo, texto, acaoLabel, onAcao, accent = "var(--accent)", plena = false, tourId,
 }) {
   /* ── O CONVITE ASSUME AS DUAS HERANÇAS DO BOTÃO DE CIMA ──────────────────
 

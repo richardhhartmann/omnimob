@@ -103,7 +103,7 @@ export function RelatorioMensal({ session }) {
      sem movimento entrega `vazio`, e aí a faixa não aparece: quatro caixas
      zeradas dizem "não houve nada" com muito menos clareza que uma frase. */
   const metricas = !dados || vazio ? [] : [
-    { label: "Visitas à vitrine", value: dados.visitas, accent: "#6366f1", icon: <Eye size={20} /> },
+    { label: "Visitas à vitrine", value: dados.visitas, accent: "var(--accent)", icon: <Eye size={20} /> },
     { label: "Leads recebidos", value: dados.leads, accent: "#0ea5e9", icon: <ChatCircleText size={20} /> },
     { label: "Vendas no mês", value: dados.vendas, accent: "#10b981", icon: <Handshake size={20} /> },
     { label: "Imóveis ativos", value: dados.imoveisAtivos, accent: "#f59e0b", icon: <Buildings size={20} /> },
@@ -145,7 +145,7 @@ export function RelatorioMensal({ session }) {
             width: "auto", padding: "7px 14px", borderRadius: "999px", fontSize: "12.5px", fontWeight: 600,
             cursor: enviando || vazio ? "default" : "pointer",
             opacity: enviando || vazio ? 0.5 : 1,
-            background: "rgba(129,140,248,0.14)", border: "1px solid rgba(129,140,248,0.32)", color: "#c7d2fe",
+            background: "color-mix(in srgb, var(--accent) 14%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 32%, transparent)", color: "var(--accent)",
           }}
         >
           {enviando ? "Enviando…" : "Enviar por e-mail"}

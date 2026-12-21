@@ -132,7 +132,7 @@ export function GraficoDeMovimento({ serie = [], titulo }) {
             procurar duas linhas. */}
         <span className="gr-chip"><i style={{ background: "#0ea5e9" }} /> {totalVisitas} visitas</span>
         <span className="gr-chip">
-          <i className="is-barra" style={{ background: "#6366f1" }} /> {totalLeads} interessados
+          <i className="is-barra" style={{ background: "var(--accent)" }} /> {totalLeads} interessados
         </span>
       </div>
 
@@ -172,7 +172,7 @@ export function GraficoDeMovimento({ serie = [], titulo }) {
               width={larguraBarra}
               height={h}
               rx={larguraBarra / 3}
-              fill="#6366f1"
+              style={{ fill: "var(--accent)" }}
               opacity={i === dados.length - 1 ? 1 : 0.8}
             />
           );
@@ -262,10 +262,10 @@ const ROTULO_ESTAGIO = {
 };
 
 const COR_ESTAGIO = {
-  NOVO: "#6366f1",
+  NOVO: "var(--accent)",
   EM_ATENDIMENTO: "#0ea5e9",
   VISITA: "#14b8a6",
-  PROPOSTA: "#f59e0b",
+  PROPOSTA: "#f97316",
   GANHO: "#10b981",
   PERDIDO: "#94a3b8",
 };
@@ -291,7 +291,7 @@ export function GraficoDeFunil({ funil = [], titulo, aoClicar }) {
       <ul className="gr-funil">
         {dados.map((e) => {
           const pct = teto ? ((e.total || 0) / teto) * 100 : 0;
-          const cor = COR_ESTAGIO[e.estagio] || "#6366f1";
+          const cor = COR_ESTAGIO[e.estagio] || "var(--accent)";
           const Elemento = aoClicar ? "button" : "div";
           return (
             <li key={e.estagio}>
@@ -333,7 +333,7 @@ const NOME_DA_ORIGEM = {
   desconhecida: "Origem não informada",
 };
 
-const CORES_ORIGEM = ["#6366f1", "#0ea5e9", "#14b8a6", "#f59e0b", "#a78bfa", "#94a3b8"];
+const CORES_ORIGEM = ["var(--accent)", "#0ea5e9", "#14b8a6", "#f97316", "#a78bfa", "#94a3b8"];
 
 export function GraficoDeOrigens({ origens = [], titulo }) {
   const dados = (Array.isArray(origens) ? origens : []).filter((o) => o.total > 0);

@@ -19,7 +19,7 @@ O produto deixou de ser um sistema só. São dois, dentro do mesmo painel:
 | responde | o que a imobiliária TEM | o que ela está FECHANDO |
 | conteúdo | acervo, vitrine, leads, clientes, equipe, relatórios | captação por webhook, funil de negócios, minuta, assinatura digital, comissão |
 | é | tudo que existia antes desta divisão | o módulo novo |
-| acento | índigo `#6366f1` | rosa `#ec0b5b` (a cor da palavra "flow" na arte) |
+| acento | latão do logo — `#d4af37` no escuro, `#856518` no claro (`var(--accent)`) | rosa `#ec0b5b` (a cor da palavra "flow" na arte) |
 | wordmark | `/tipo_header_alt.png` | `/omnimob_flow.png` |
 
 > **Os nomes de tela e os nomes de código divergem de propósito.** O que o
@@ -1219,6 +1219,20 @@ serve para o que o servidor CALCULA (criar, importar): ali a lista recarrega.
 sobe nem encolhe e botão secundário sem contorno nem fundo — o fundo aparece no
 hover, em `color-mix` com a cor do texto. Botão novo segue isso; não volte a pôr
 `cursor: pointer` nem borda tingida. O brilho de borda que seguia o ponteiro saiu.
+
+**O acento do painel é o latão do logo**, e não o índigo padrão. São três
+variáveis em `html[data-tema-painel]` (o mesmo bloco do `styles.css`):
+`--accent`, `--accent-hover` e `--accent-tinta` — a cor do texto que vai SOBRE o
+acento cheio, escura no escuro e branca no claro (branco sobre o dourado dá
+2:1). Fundo cheio de acento usa `color: var(--accent-tinta, #fff)`, nunca `#fff`.
+Cor nova do painel é `var(--accent)` ou `color-mix(in srgb, var(--accent) N%,
+transparent)`: hex com sufixo de opacidade (`${cor}22`) quebra quando a cor é
+variável, e foi por isso que `StatCard`, `Chip` e `CartaoDeMenu` passaram a
+`color-mix`. Ficam de fora o que não lê variável (atributo de SVG, `<input
+type="color">`, Stripe, canvas), a cor da IMOBILIÁRIA (`primaryColor`, que pinta
+o selo e o avatar) e as cores de categoria (estágio, plano, status). A fonte do
+painel é a **Schibsted Grotesk** (`--fonte-painel`); landing, login e vitrine
+seguem na Plus Jakarta, e o super-admin ainda não mudou.
 
 **O hover dos menus e das linhas de tabela DESLIZA** ("O REALCE QUE DESLIZA",
 fim do `styles.css`): toda tabela do painel e do super-admin entra sozinha. Um fundo

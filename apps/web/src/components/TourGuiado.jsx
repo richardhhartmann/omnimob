@@ -1019,7 +1019,7 @@ const CSS = `
   background: #0a0a0b;
   border: 1px solid #232326;
   box-shadow: 0 28px 64px -20px rgba(0,0,0,0.92), inset 0 1px 0 rgba(212,175,55,0.14);
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--fonte-painel, 'Plus Jakarta Sans'), 'Inter', system-ui, sans-serif;
   color: #e8e8ee;
   transition: top 240ms cubic-bezier(0.25,1,0.5,1), left 240ms cubic-bezier(0.25,1,0.5,1);
   animation: tgCartao 260ms cubic-bezier(0.34,1.56,0.64,1) both;

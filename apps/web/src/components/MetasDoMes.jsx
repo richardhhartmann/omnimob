@@ -45,7 +45,7 @@ export function MetasDoMes({ session }) {
       titulo="Metas" subtitulo="O que cada corretor combinou para o mês e quanto já fechou." erro={erro} carregando={!dados && !erro}
       exportar={{ session, chave: "metas", filtros: { ate: `${mes}-01` } }}
       metricas={[
-        { label: "Meta da casa", value: casa?.meta ? brl(casa.meta) : "—", accent: "#6366f1", icon: <Target size={20} /> },
+        { label: "Meta da casa", value: casa?.meta ? brl(casa.meta) : "—", accent: "var(--accent)", icon: <Target size={20} /> },
         { label: "Realizado", value: brl(casa?.realizado), accent: "#10b981", icon: <CurrencyCircleDollar size={20} /> },
         { label: "Atingido", value: pct(casa?.atingido), accent: "#f59e0b", icon: <TrendUp size={20} /> },
       ]}

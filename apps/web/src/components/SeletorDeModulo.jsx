@@ -109,7 +109,7 @@ function LogoModulo({ modulo, className = "" }) {
  *  azul. Filtro age na imagem inteira, e aqui as duas metades precisam de
  *  tratamentos opostos.
  *
- *  Texto resolve os dois: ele lê o `--modulo-acento` (índigo no Omnimob, rosa
+ *  Texto resolve os dois: ele lê o `--modulo-acento` (latão no Omnimob, rosa
  *  no Omniflow) e nasce legível nos dois temas. A fonte é a do produto, e o
  *  nome sai de `modulo.nome` — a MESMA fonte de verdade que o `alt` da arte
  *  usa, então as duas formas nunca discordam.

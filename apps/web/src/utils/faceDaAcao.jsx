@@ -39,8 +39,8 @@ import { ICONES_RELATORIOS, IconeRelatorios } from "./iconesRelatorios.jsx";
 
 /* Cópia dos cartões de `DashboardPage`, `InicioPage` e do índice de imóveis. */
 const PROPRIOS = {
-  "dashboard.imoveis":    { Icone: Buildings,             cor: "#6366f1" },
-  "dashboard.portfolio":  { Icone: SquaresFour,           cor: "#6366f1" },
+  "dashboard.imoveis":    { Icone: Buildings,             cor: "var(--accent)" },
+  "dashboard.portfolio":  { Icone: SquaresFour,           cor: "var(--accent)" },
   "dashboard.relatorios": { Icone: IconeRelatorios,       cor: "#10b981" },
   "dashboard.clientes":   { Icone: UserCircle,            cor: "#06b6d4" },
   "dashboard.usuarios":   { Icone: UserSquare,            cor: "#f59e0b" },
@@ -49,14 +49,14 @@ const PROPRIOS = {
   "dashboard.config":     { Icone: GearSix,               cor: "#64748b" },
 
   "inicio.leads":         { Icone: UserCircle,            cor: "#06b6d4" },
-  "inicio.portfolio":     { Icone: SquaresFour,           cor: "#6366f1" },
+  "inicio.portfolio":     { Icone: SquaresFour,           cor: "var(--accent)" },
 
-  "imoveis.novo":         { Icone: HouseLine,             cor: "#6366f1" },
+  "imoveis.novo":         { Icone: HouseLine,             cor: "var(--accent)" },
   "imoveis.categorias":   { Icone: Tag,                   cor: "#8b5cf6" },
 
   /* A única que não é uma tela: ela vale em todas, e o "+" é o que os botões
      de "Novo …" desenham em cada uma delas. */
-  "global.novo":          { Icone: PlusCircle,            cor: "#6366f1" },
+  "global.novo":          { Icone: PlusCircle,            cor: "var(--accent)" },
 };
 
 /* `RELATORIOS` guarda a ação e a cor; o ícone mora em `iconesRelatorios.jsx`,

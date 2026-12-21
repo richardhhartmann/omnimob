@@ -95,7 +95,7 @@ export const RELATORIOS = [
     param: "metas",
     title: "Metas",
     desc: "O que cada corretor combinou para o mês e quanto já fechou.",
-    accent: "#6366f1",
+    accent: "var(--accent)",
     /* Lê as mesmas vendas: a mesma porta de plano. */
     liberado: planoLiberaFunil,
   },

@@ -214,7 +214,7 @@ export const HORARIO_ATENDIMENTO_CSS = `
   color: var(--text-muted, #94a3b8); box-shadow: none; transform: none; transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 .hat__dia:hover { color: var(--text-main, #f1f5f9); box-shadow: none; transform: none; }
-.hat__dia.is-ativo { background: rgba(129,140,248,0.16); border-color: rgba(129,140,248,0.55); color: var(--text-main, #f1f5f9); }
+.hat__dia.is-ativo { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--text-main, #f1f5f9); }
 .hat__vazio { margin: 0; font-size: 12.5px; color: var(--text-muted, #94a3b8); }
 .hat__modo { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-muted, #94a3b8); cursor: pointer; }
 /* Medida explícita, e não width auto: o checkbox do painel é desenhado (sem

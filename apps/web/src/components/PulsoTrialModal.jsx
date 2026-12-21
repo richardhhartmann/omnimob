@@ -682,8 +682,8 @@ const CSS = `
   background: linear-gradient(180deg, #171b25 0%, #12151d 100%);
   border: 1px solid var(--linha-10, rgba(255,255,255,0.10)); border-radius: 20px;
   padding: 26px 26px 20px;
-  box-shadow: 0 32px 80px -28px rgba(0,0,0,0.92), 0 0 0 1px rgba(129,140,248,0.07);
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  box-shadow: 0 32px 80px -28px rgba(0,0,0,0.92), 0 0 0 1px color-mix(in srgb, var(--accent) 7%, transparent);
+  font-family: var(--fonte-painel, 'Plus Jakarta Sans'), 'Inter', system-ui, sans-serif;
   animation: ptEntrada 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
   outline: none;
 }
@@ -702,7 +702,7 @@ const CSS = `
 .pt-caixa::before {
   content: ""; position: absolute; inset: 0 0 auto 0; height: 130px; pointer-events: none;
   border-radius: 20px 20px 0 0;
-  background: radial-gradient(420px 120px at 50% -30%, rgba(129,140,248,0.20), transparent 72%);
+  background: radial-gradient(420px 120px at 50% -30%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 72%);
 }
 
 .ds-shell .pt-fechar, .pt-fechar {
@@ -723,7 +723,7 @@ const CSS = `
 }
 .pt-regua__cheio {
   display: block; height: 100%; border-radius: 999px;
-  background: linear-gradient(90deg, #6366f1, #d4af37);
+  background: linear-gradient(90deg, var(--accent), #d4af37);
   transition: width 0.4s ease;
 }
 .pt-regua__texto {
@@ -787,7 +787,7 @@ const CSS = `
 }
 .pt-campo__area::placeholder { color: #4b5563; }
 .pt-campo__area:focus {
-  outline: none; border-color: rgba(129,140,248,0.55); background: rgba(129,140,248,0.06);
+  outline: none; border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 
 .pt-falha {

@@ -129,11 +129,11 @@ export const CODIGO_PIX_CSS = `
 .pix-copiar {
   border: 0; cursor: pointer; padding: 11px 16px; border-radius: 10px;
   font: inherit; font-size: 13.5px; font-weight: 600;
-  background: #6366f1; color: #fff;
+  background: var(--accent); color: var(--accent-tinta, #fff);
 }
-.pix-copiar:hover { background: #4f46e5; }
+.pix-copiar:hover { background: var(--accent-hover); }
 .pix-links { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; }
-.pix-links a { color: #a5b4fc; }
+.pix-links a { color: var(--accent); }
 .pix-prazo { font-size: 12px; color: #94a3b8; }
 
 /* A oferta ("ou pague o ano no Pix"). Em ambar, nao no indigo do botao

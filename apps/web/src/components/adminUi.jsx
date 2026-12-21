@@ -39,7 +39,7 @@ export function Avatar({ name, size = 40 }) {
     <div style={{
       width: `${size}px`, height: `${size}px`, borderRadius: "50%", flexShrink: 0,
       display: "flex", alignItems: "center", justifyContent: "center",
-      background: "var(--tenant-primary, #6366f1)",
+      background: "var(--tenant-primary, var(--accent))",
       color: "var(--tenant-primary-ink, #fff)",
       fontWeight: "700", fontSize: `${Math.round(size * 0.4)}px`,
     }}>
@@ -48,10 +48,10 @@ export function Avatar({ name, size = 40 }) {
   );
 }
 
-export function StatCard({ label, value, accent = "#6366f1", icon }) {
+export function StatCard({ label, value, accent = "var(--accent)", icon }) {
   return (
     <div className="glass-panel" style={{ padding: "16px 18px", display: "flex", alignItems: "center", gap: "12px" }}>
-      <div style={{ width: "40px", height: "40px", borderRadius: "11px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: `${accent}22`, color: accent }}>
+      <div style={{ width: "40px", height: "40px", borderRadius: "11px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", background: `color-mix(in srgb, ${accent} 13%, transparent)`, color: accent }}>
         {icon}
       </div>
       <div>
@@ -78,8 +78,8 @@ export function FilterTabs({ value, onChange, options }) {
         <button key={opt.key} type="button" onClick={() => onChange(opt.key)}
           style={{
             width: "auto", padding: "7px 14px", borderRadius: "7px", border: "none", fontSize: "13px", fontWeight: "600", cursor: "pointer",
-            background: value === opt.key ? "rgba(99,102,241,0.25)" : "transparent",
-            color: value === opt.key ? "#fff" : "var(--text-muted)", transition: "all 0.2s", whiteSpace: "nowrap",
+            background: value === opt.key ? "color-mix(in srgb, var(--accent) 25%, transparent)" : "transparent",
+            color: value === opt.key ? "var(--text-main)" : "var(--text-muted)", transition: "all 0.2s", whiteSpace: "nowrap",
           }}>
           {opt.label}
         </button>
@@ -192,7 +192,7 @@ export function EmptyState({ mensagem, acaoLabel, onAcao, desenho, desenhoAlt = 
             display: "inline-flex", alignItems: "center", gap: "7px",
             width: "auto", marginTop: "18px", padding: "9px 16px",
             borderRadius: "9px", border: "none",
-            background: "var(--accent)", color: "#fff",
+            background: "var(--accent)", color: "var(--accent-tinta, #fff)",
             fontSize: "13px", fontWeight: "600", cursor: "pointer",
             transition: "opacity 0.15s ease",
           }}
@@ -214,7 +214,7 @@ export function Chip({ color = "#94a3b8", href, children, title }) {
   const style = {
     display: "inline-flex", alignItems: "center", gap: "6px",
     fontSize: "12px", fontWeight: "500", color,
-    background: `${color}1a`, border: `1px solid ${color}33`,
+    background: `color-mix(in srgb, ${color} 10%, transparent)`, border: `1px solid color-mix(in srgb, ${color} 20%, transparent)`,
     padding: "3px 10px", borderRadius: "999px", textDecoration: "none",
     maxWidth: "240px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
   };

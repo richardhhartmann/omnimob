@@ -450,7 +450,7 @@ const CSS = `
   background-image:
     radial-gradient(880px 460px at 82% -6%, rgba(139,92,246,0.13), transparent 68%),
     radial-gradient(560px 340px at 14% 2%, rgba(212,175,55,0.08), transparent 62%);
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--fonte-painel, 'Plus Jakarta Sans'), 'Inter', system-ui, sans-serif;
   color: #e2e8f0;
 }
 .cs-caixa {
