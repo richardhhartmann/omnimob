@@ -152,6 +152,7 @@ export const USO_CSS = `
 /* Cartão que é só número (E-mails, Contas e acesso), sem filtro para clicar. */
 .dl-root div.us-cartao { cursor: default; }
 .dl-root .us-cartao.is-on { border-color: rgba(99,102,241,0.55); background: rgba(99,102,241,0.08); }
+.dl-root button.us-cartao { justify-content: start; }
 .us-cartao strong { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; }
 .us-cartao span { font-size: 13px; color: var(--strong); }
 .us-cartao small { color: var(--placeholder); font-size: 9px; text-transform: none; }

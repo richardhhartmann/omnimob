@@ -1,4 +1,5 @@
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { prisma } from "../db.js";
 import { requireAuth } from "../middlewares/authMiddleware.js";
 import { requireTenant } from "../middlewares/tenantMiddleware.js";
@@ -13,6 +14,7 @@ import {
   gerarTexto,
 } from "../services/aiService.js";
 import { planejarVitrine } from "../services/vitrineIA.js";
+import { responderPergunta } from "../services/chatIA.js";
 
 export const aiRouter = Router();
 
@@ -25,6 +27,30 @@ aiRouter.get("/tipos", (_req, res) => {
 
 // Daqui para baixo, todo recurso de IA exige plano Premium.
 aiRouter.use(requirePlanoIA);
+
+/* ── Perguntas sobre os dados ("quantos leads chegaram esta semana?") ─────────
+   Sem permissão própria: quem decide o que dá para perguntar são os relatórios
+   que o cargo já abre (`services/chatIA.js`). A conversa não é guardada; o
+   navegador manda as últimas mensagens a cada pergunta. */
+const limiteDoChat = rateLimit({
+  windowMs: 10 * 60_000, max: 30, keyGenerator: (req) => req.authUserId, standardHeaders: true, legacyHeaders: false,
+  message: { error: "Muitas perguntas em pouco tempo. Espere alguns minutos." },
+});
+aiRouter.post("/perguntar", limiteDoChat, async (req, res) => {
+  const pergunta = String(req.body?.pergunta || "").trim();
+  if (pergunta.length < 3 || pergunta.length > 1000) return res.status(400).json({ error: "Escreva a pergunta em até 1000 caracteres." });
+  const historico = (Array.isArray(req.body?.historico) ? req.body.historico : []).slice(-10)
+    .filter((m) => typeof m?.texto === "string" && m.texto.trim())
+    .map((m) => ({ autor: m.autor === "ia" ? "ia" : "pessoa", texto: m.texto.slice(0, 2000) }));
+  try {
+    return res.json(await responderPergunta({ pergunta, historico, tenant: req.tenant, cargo: req.authCargo }));
+  } catch (err) {
+    console.error("[POST /ai/perguntar]", err);
+    return err.code === "AI_DISABLED"
+      ? res.status(503).json({ error: "O assistente ainda não está disponível." })
+      : res.status(500).json({ error: "Não consegui responder agora. Tente de novo em instantes." });
+  }
+});
 
 /* ── Assistente de vitrine ───────────────────────────────────────────────────
    "arrume a minha página e deixe com cara de imobiliária de alto padrão" vira
@@ -92,7 +118,7 @@ aiRouter.post("/imovel/conteudo", requirePermissao("gerenciarImoveis"), async (r
     return res.json({ resultados, erros });
   } catch (err) {
     console.error("[POST /ai/imovel/conteudo]", err);
-    return res.status(500).json({ error: "Erro ao gerar conteúdo.", detail: err.message });
+    return res.status(500).json({ error: "Erro ao gerar conteúdo." });
   }
 });
 
@@ -111,7 +137,7 @@ aiRouter.post("/imovel/sugerir", requirePermissao("gerenciarImoveis"), async (re
     return res.json(sugestao);
   } catch (err) {
     console.error("[POST /ai/imovel/sugerir]", err);
-    return res.status(500).json({ error: "Erro ao gerar sugestão.", detail: err.message });
+    return res.status(500).json({ error: "Erro ao gerar sugestão." });
   }
 });
 
@@ -130,7 +156,7 @@ aiRouter.post("/imovel/melhorar-descricao", requirePermissao("gerenciarImoveis")
     return res.json({ resultado });
   } catch (err) {
     console.error("[POST /ai/imovel/melhorar-descricao]", err);
-    return res.status(500).json({ error: "Erro ao melhorar descrição.", detail: err.message });
+    return res.status(500).json({ error: "Erro ao melhorar descrição." });
   }
 });
 
@@ -197,7 +223,7 @@ aiRouter.post("/imovel/massa", requirePermissao("gerenciarImoveis"), async (req,
     return res.json({ resultados });
   } catch (err) {
     console.error("[POST /ai/imovel/massa]", err);
-    return res.status(500).json({ error: "Erro na reescrita em massa.", detail: err.message });
+    return res.status(500).json({ error: "Erro na reescrita em massa." });
   }
 });
 
@@ -229,6 +255,6 @@ aiRouter.put("/imovel/massa", requirePermissao("gerenciarImoveis"), async (req, 
     return res.json({ salvos });
   } catch (err) {
     console.error("[PUT /ai/imovel/massa]", err);
-    return res.status(500).json({ error: "Erro ao salvar as descrições.", detail: err.message });
+    return res.status(500).json({ error: "Erro ao salvar as descrições." });
   }
 });

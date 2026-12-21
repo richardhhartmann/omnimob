@@ -31,6 +31,7 @@
     "conferir-nomes": "node ../web/scripts/conferir-imports.mjs src",
     "modulos": "node ../../scripts/com-env.mjs -- node scripts/modulos.js",
     "vitrines-classicas": "node ../../scripts/com-env.mjs -- node scripts/vitrinesClassicas.js",
+    "vapid": "node scripts/vapid.js",
     "demonstracao": "node ../../scripts/com-env.mjs -- node scripts/demonstracao.js"
   },
   "dependencies": {

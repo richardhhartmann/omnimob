@@ -25,6 +25,10 @@ export function loadSession() {
   return lerDe(sessionStorage) || lerDe(localStorage);
 }
 
+/* O servidor recusa qualquer exclusão de quem não pode; isto só não desenha o
+   botão. Ver `excluirRegistros` em `authMiddleware.js`. */
+export const podeExcluir = () => loadSession()?.usuario?.cargo?.excluirRegistros !== false;
+
 export function saveSession(session) {
   if (ehDemo(session)) {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));

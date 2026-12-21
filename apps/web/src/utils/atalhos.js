@@ -72,6 +72,8 @@ export const ACOES = [
   { id: "relatorios.funil",     tela: "relatorios", rotulo: "Funil de vendas",  padrao: "3", exige: "verRelatorios", destino: "/relatorios?ver=funil" },
   { id: "relatorios.comissoes", tela: "relatorios", rotulo: "Comissões",        padrao: "4", exige: "verRelatorios", destino: "/relatorios?ver=comissoes" },
   { id: "relatorios.atendimento", tela: "relatorios", rotulo: "Funil de atendimento", padrao: "5", exige: "verRelatorios", destino: "/relatorios?ver=atendimento" },
+  { id: "relatorios.metas",     tela: "relatorios", rotulo: "Metas",            padrao: "6", exige: "verRelatorios", destino: "/relatorios?ver=metas" },
+  { id: "relatorios.assistente", tela: "relatorios", rotulo: "Pergunte aos seus dados", padrao: "7", exige: "verRelatorios", destino: "/relatorios?ver=assistente" },
 
   /* ── Configurações ───────────────────────────────────────────────────────
      Uma por seção, na ordem em que os cartões aparecem. A tela existia sem

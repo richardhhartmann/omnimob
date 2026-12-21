@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useOutletContext, useNavigate } from "react-router-dom";
-import { ClockCounterClockwise, PlusCircle, PencilSimple, Trash, MagnifyingGlass, X } from "@phosphor-icons/react";
+import { ClockCounterClockwise, PlusCircle, PencilSimple, Trash, MagnifyingGlass, X, DownloadSimple, SignIn } from "@phosphor-icons/react";
 import { api } from "../api";
 import { Trilha } from "../components/Trilha.jsx";
 import { degrausAte } from "../utils/trilhaDoPainel";
 import { SelectCustom } from "../components/SelectCustom.jsx";
+import { AcoesDoRelatorio } from "../components/AcoesDoRelatorio.jsx";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Trilha de auditoria.
@@ -23,6 +24,8 @@ export const ACOES = {
   CRIOU:   { rotulo: "Criou",    cor: "#10b981", Icon: PlusCircle },
   ALTEROU: { rotulo: "Alterou",  cor: "#f59e0b", Icon: PencilSimple },
   EXCLUIU: { rotulo: "Excluiu",  cor: "#ef4444", Icon: Trash },
+  EXPORTOU: { rotulo: "Exportou", cor: "#0ea5e9", Icon: DownloadSimple },
+  ENTROU:  { rotulo: "Entrou",   cor: "#8b5cf6", Icon: SignIn },
 };
 
 /* Nome do modelo → o que a pessoa chama aquilo.
@@ -40,9 +43,14 @@ const ENTIDADES = {
   Venda: "Venda",
   Tenant: "Dados da imobiliária",
   PerfilBusca: "Perfil de busca",
+  Lancamento: "Conta",
+  Compromisso: "Compromisso",
+  MetaCorretor: "Meta",
+  Relatorio: "Relatório",
+  Sessao: "No painel",
 };
 
-const nomeDaEntidade = (e) => ENTIDADES[e] || e;
+export const nomeDaEntidade = (e) => ENTIDADES[e] || e;
 
 export function quando(iso) {
   const d = new Date(iso);
@@ -246,6 +254,8 @@ export function AuditoriaPage({ session }) {
             { value: "CRIOU", label: "Criou", color: "#10b981" },
             { value: "ALTEROU", label: "Alterou", color: "#f59e0b" },
             { value: "EXCLUIU", label: "Excluiu", color: "#ef4444" },
+            { value: "EXPORTOU", label: "Exportou", color: "#0ea5e9" },
+            { value: "ENTROU", label: "Entrou", color: "#8b5cf6" },
           ]}
         />
 
@@ -294,6 +304,7 @@ export function AuditoriaPage({ session }) {
             <X size={13} /> Limpar
           </button>
         ) : null}
+        <AcoesDoRelatorio session={session} chave="auditoria" semEmail filtros={{ ...filtros, de: filtros.desde }} />
       </div>
 
       {erro ? <div className="error">{erro}</div> : null}

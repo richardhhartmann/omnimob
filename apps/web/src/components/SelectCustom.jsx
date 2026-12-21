@@ -51,9 +51,14 @@ const TAMANHOS = {
   sm: { padding: "7px 10px", fonte: "12px", radius: "8px", gap: "8px", optPadding: "7px 10px", optFonte: "12.5px" },
 };
 
+/* A partir daqui a lista ganha um campo de busca: rolar trezentos imóveis atrás
+   de um não é escolher, é procurar. */
+const OPCOES_PARA_BUSCAR = 12;
+const semAcento = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 export function SelectCustom({
   value,
-  options = [],
+  options: todasAsOpcoes = [],
   onChange,
   placeholder = "Selecione...",
   disabled = false,
@@ -69,12 +74,20 @@ export function SelectCustom({
   const [aberto, setAberto] = useState(false);
   const [marcado, setMarcado] = useState(-1); // índice destacado (teclado/mouse)
   const [pos, setPos] = useState(null); // { left, width, top } | { left, width, bottom }
+  const [busca, setBusca] = useState("");
   const rootRef = useRef(null);
+  const menuRef = useRef(null);
   const listRef = useRef(null);
+
+  const buscavel = todasAsOpcoes.length > OPCOES_PARA_BUSCAR;
+  const termo = semAcento(busca).trim();
+  const options = buscavel && termo
+    ? todasAsOpcoes.filter((o) => semAcento(`${o.label} ${o.description ?? ""}`).includes(termo))
+    : todasAsOpcoes;
 
   const t = TAMANHOS[size] || TAMANHOS.md;
   const selecionadoIdx = options.findIndex((o) => o.value === value);
-  const selecionado = selecionadoIdx >= 0 ? options[selecionadoIdx] : null;
+  const selecionado = todasAsOpcoes.find((o) => o.value === value) ?? null;
 
   useEffect(() => { if (disabled) setAberto(false); }, [disabled]);
 
@@ -84,7 +97,7 @@ export function SelectCustom({
     if (!aberto) return undefined;
     function onDocDown(e) {
       if (rootRef.current?.contains(e.target)) return;
-      if (listRef.current?.contains(e.target)) return;
+      if (menuRef.current?.contains(e.target)) return;
       setAberto(false);
     }
     document.addEventListener("mousedown", onDocDown);
@@ -123,6 +136,7 @@ export function SelectCustom({
   // Ao abrir, o destaque começa no item já escolhido.
   useEffect(() => {
     if (aberto) setMarcado(selecionadoIdx >= 0 ? selecionadoIdx : 0);
+    else setBusca("");
   }, [aberto]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Mantém o item destacado visível quando a lista rola.
@@ -135,7 +149,14 @@ export function SelectCustom({
     const opt = options[i];
     if (!opt || opt.disabled) return;
     onChange?.(opt.value);
+    fechar();
+  }
+
+  /* O foco estava no campo de busca, que some junto com a lista: sem devolvê-lo
+     ao gatilho, quem usa teclado recomeçaria do topo da página. */
+  function fechar() {
     setAberto(false);
+    if (buscavel) rootRef.current?.querySelector("button")?.focus();
   }
 
   function handleKeyDown(e) {
@@ -148,13 +169,15 @@ export function SelectCustom({
       return;
     }
     switch (e.key) {
-      case "Escape": e.preventDefault(); setAberto(false); break;
+      case "Escape": e.preventDefault(); fechar(); break;
       case "Tab": setAberto(false); break;
-      case "Enter": case " ": e.preventDefault(); escolher(marcado); break;
+      case " ": if (buscavel) return; // no campo de busca, espaço é texto
+      // eslint-disable-next-line no-fallthrough
+      case "Enter": e.preventDefault(); escolher(marcado); break;
       case "ArrowDown": e.preventDefault(); setMarcado((i) => Math.min(options.length - 1, i + 1)); break;
       case "ArrowUp": e.preventDefault(); setMarcado((i) => Math.max(0, i - 1)); break;
-      case "Home": e.preventDefault(); setMarcado(0); break;
-      case "End": e.preventDefault(); setMarcado(options.length - 1); break;
+      case "Home": if (buscavel) return; e.preventDefault(); setMarcado(0); break;
+      case "End": if (buscavel) return; e.preventDefault(); setMarcado(options.length - 1); break;
       default: break;
     }
   }
@@ -214,11 +237,9 @@ export function SelectCustom({
       </button>
 
       {aberto && pos && createPortal(
-        <ul
+        <div
           className="sel-menu"
-          ref={listRef}
-          role="listbox"
-          aria-labelledby={id}
+          ref={menuRef}
           // Marca a lista para quem precisa saber que este clique ainda é "dentro"
           // do combo, mesmo ela morando no <body> (ex.: a toolbar de formatação
           // do editor de vitrine, que descarta a seleção ao clicar fora).
@@ -232,7 +253,7 @@ export function SelectCustom({
             // Acima dos modais (1000) e dos toasts (99999). A toolbar de formatação
             // do editor usa o máximo do int e passa um zIndex próprio.
             zIndex,
-            listStyle: "none", margin: 0, padding: "6px", overflowY: "auto",
+            display: "flex", flexDirection: "column", boxSizing: "border-box", padding: "6px",
             background: "var(--menu-fundo, rgba(18,18,26,0.98))",
             backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)",
             border: "1px solid var(--menu-borda, var(--linha-12, rgba(255,255,255,0.12)))", borderRadius: "12px",
@@ -242,8 +263,22 @@ export function SelectCustom({
             color: "var(--menu-cor, #f8fafc)",
           }}
         >
+          {buscavel && (
+            <input
+              autoFocus
+              value={busca}
+              onChange={(e) => { setBusca(e.target.value); setMarcado(0); }}
+              onKeyDown={handleKeyDown}
+              placeholder="Buscar…"
+              aria-label="Buscar opção"
+              style={{ flexShrink: 0, marginBottom: "6px", padding: "8px 11px", fontSize: t.optFonte, borderRadius: "8px" }}
+            />
+          )}
+          <ul ref={listRef} role="listbox" aria-labelledby={id} style={{ listStyle: "none", margin: 0, padding: 0, overflowY: "auto", minHeight: 0 }}>
           {options.length === 0 && (
-            <li style={{ padding: t.optPadding, fontSize: t.optFonte, color: MUTED }}>Nenhuma opção disponível</li>
+            <li style={{ padding: t.optPadding, fontSize: t.optFonte, color: MUTED }}>
+              {termo ? "Nada encontrado" : "Nenhuma opção disponível"}
+            </li>
           )}
           {options.map((opt, i) => {
             const ativo = i === marcado;
@@ -285,7 +320,8 @@ export function SelectCustom({
               </li>
             );
           })}
-        </ul>,
+          </ul>
+        </div>,
         document.body,
       )}
     </div>

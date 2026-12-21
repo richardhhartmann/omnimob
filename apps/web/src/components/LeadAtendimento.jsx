@@ -94,7 +94,10 @@ export function LeadAtendimento({ lead, equipe, tenantSlug, aoAtualizar, showToa
   const totalEventos = lead._count?.eventos ?? eventos.length;
 
   async function mudar(campos) {
+    /* O funil anda no clique e volta se o servidor recusar. */
+    const antes = Object.fromEntries(Object.keys(campos).map((k) => [k, lead[k]]));
     setSalvando(true);
+    aoAtualizar({ id: lead.id, ...campos });
     try {
       const atualizado = await api.atualizarLead(tenantSlug, lead.id, campos);
       aoAtualizar(atualizado);
@@ -102,6 +105,7 @@ export function LeadAtendimento({ lead, equipe, tenantSlug, aoAtualizar, showToa
       setMotivo("");
       setMotivoOutro("");
     } catch (erro) {
+      aoAtualizar({ id: lead.id, ...antes });
       showToast?.(erro.message, "error");
     } finally {
       setSalvando(false);

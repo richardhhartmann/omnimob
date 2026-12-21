@@ -144,7 +144,8 @@ test("porta fechada desabilita as seis de dentro, sem apagar os valores", () => 
   const marcador = "No Omniflow";
   const inicio = html.indexOf(marcador);
   assert.ok(inicio >= 0, `não achei o grupo "${marcador}" na grade`);
-  const grade = html.slice(inicio);
+  // As capacidades vêm depois e valem nos dois módulos: não são da porta.
+  const grade = html.slice(inicio, html.indexOf("Nas telas que alcança"));
   const caixas = [...grade.matchAll(/<input type="checkbox"[^>]*>/g)].map((m) => m[0]);
   const daGrade = caixas.filter((c) => !c.includes('class="sw"'));
   assert.ok(daGrade.length >= 6, `esperava as seis caixas, achei ${daGrade.length}`);

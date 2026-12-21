@@ -32,6 +32,8 @@ export { CargosPage } from "./CargosPage";
 export { AuditoriaPage } from "./AuditoriaPage.jsx";
 export { SuportePage } from "./SuportePage.jsx";
 export { ClientesPage } from "./ClientesPage";
+export { AgendaPage } from "./AgendaPage.jsx";
+export { FinanceiroPage } from "./FinanceiroPage.jsx";
 export { ConfiguracaoPage } from "./ConfiguracaoPage";
 export { TiposImovelPage } from "./TiposImovelPage";
 export { UsuariosPage } from "./UsuariosPage";

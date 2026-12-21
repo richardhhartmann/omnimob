@@ -8,6 +8,7 @@ import { ShowcasePage } from "./pages/ShowcasePage";
 import { clearSession, loadSession, saveSession } from "./session";
 import { ehDominioDaOmnimob, slugDoDominioAtual } from "./utils/dominioVitrine";
 import { clearAdminSession, loadAdminSession, saveAdminSession } from "./adminSession";
+import { desligarAvisos } from "./utils/avisosNoNavegador.js";
 import { LimiteDeErro } from "./components/LimiteDeErro.jsx";
 /* `telaTardia` e o `lazy()` com a barra do topo em volta: a espera abre quando
    o `import()` comeca e fecha quando ele termina. Ver o cabecalho de
@@ -16,6 +17,8 @@ import { LimiteDeErro } from "./components/LimiteDeErro.jsx";
    nao chega a aparecer numa navegacao interna. */
 import { BarraDeProgresso, useEsperaDeTela, telaTardia } from "./components/BarraDeProgresso.jsx";
 import { FLOW, HUB, modulosDoUsuario } from "./utils/modulos";
+import { useInatividade } from "./utils/inatividade.js";
+import { podeVerAgenda } from "./utils/agenda.js";
 
 /* ── Divisão por rota ────────────────────────────────────────────────────────
    Tudo vivia num pacote só: quem abria a landing baixava o formulário de
@@ -57,6 +60,8 @@ const CargosPage = doPainel("CargosPage");
 const AuditoriaPage = doPainel("AuditoriaPage");
 const SuportePage = doPainel("SuportePage");
 const ClientesPage = doPainel("ClientesPage");
+const AgendaPage = doPainel("AgendaPage");
+const FinanceiroPage = doPainel("FinanceiroPage");
 const ConfiguracaoPage = doPainel("ConfiguracaoPage");
 const TiposImovelPage = doPainel("TiposImovelPage");
 const UsuariosPage = doPainel("UsuariosPage");
@@ -310,9 +315,8 @@ export default function App() {
              para o painel poder distinguir de um 401 comum e dizer o motivo —
              antes, o acesso continuava valendo por até sete dias e essa
              situação simplesmente não existia. Ver `authMiddleware.js`. */
-          const motivo =
-            err?.body?.sessaoEncerrada ? "acesso-revogado" :
-            err?.body?.contaInativa ? "conta-inativa" : null;
+          if (err?.body?.sessaoEncerrada) return; // o ouvinte logo abaixo cuida
+          const motivo = err?.body?.contaInativa ? "conta-inativa" : null;
 
           if (motivo) {
             clearSession();
@@ -333,6 +337,19 @@ export default function App() {
     return () => window.removeEventListener("focus", refreshPermissoes);
   }, []); // roda uma vez — usa ref para acessar sessão atual
 
+  /* A sessão que o SERVIDOR encerrou, dita por qualquer requisição (ver
+     `request` em api.js). */
+  useEffect(() => {
+    const aoEncerrar = ({ detail }) => {
+      if (sessionRef.current?.token !== detail.token) return;
+      clearSession();
+      setSession(null);
+      navegarParaLogin({ ACESSO_RESTRITO: "acesso-restrito", INATIVIDADE: "inatividade" }[detail.code] || "acesso-revogado");
+    };
+    window.addEventListener("omnimob:sessao-encerrada", aoEncerrar);
+    return () => window.removeEventListener("omnimob:sessao-encerrada", aoEncerrar);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   /* A landing é o que aparece na raiz para quem não tem sessão — ver a rota de
      fallback lá embaixo. Não é "a rota /": logado, a raiz é o Dashboard. */
   const naLanding = !session && location.pathname === "/";
@@ -348,7 +365,7 @@ export default function App() {
     setSession(nextSession);
   }
 
-  function handleLogout() {
+  function handleLogout(motivo) {
     /* Sair do painel leva ao LOGIN, e não à vitrine pública.
 
        Antes era só limpar a sessão: sem ela, a rota protegida caía no
@@ -374,11 +391,13 @@ export default function App() {
        Disparado ANTES de `clearSession`, senão o cliente HTTP já não teria o
        token para mandar. */
     api.logout().catch(() => {});
+    desligarAvisos().catch(() => {}); // o aviso é da pessoa, e não do computador
 
     clearSession();
     setSession(null);
-    navegarParaLogin("sessao-encerrada");
+    navegarParaLogin(motivo === "inatividade" ? motivo : "sessao-encerrada");
   }
+  useInatividade(session?.demo || session?.suporte ? null : session?.tenant?.inatividadeMin, () => handleLogout("inatividade"));
 
   /* Um caminho só para a porta de saída. Três situações levam a ela — sair por
      vontade própria, ter o acesso retirado e a conta ser desligada — e as três
@@ -698,6 +717,16 @@ export default function App() {
         <Route path="/auditoria" element={
           cargo?.verAuditoria
             ? <AuditoriaPage session={session} />
+            : <Navigate to={defaultPublicPath} replace />
+        } />
+        <Route path="/agenda" element={
+          podeVerAgenda(cargo)
+            ? <AgendaPage session={session} />
+            : <Navigate to={defaultPublicPath} replace />
+        } />
+        <Route path="/financeiro" element={
+          cargo?.gerenciarFinanceiro
+            ? <FinanceiroPage session={session} />
             : <Navigate to={defaultPublicPath} replace />
         } />
         {/* As três são a MESMA página; a rota diz se é a lista ou o cadastro.

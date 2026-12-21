@@ -7,6 +7,13 @@ import { prisma, plataformaExterna } from "./db.js";
 import { adminRouter } from "./routes/adminRoutes.js";
 import { aiRouter } from "./routes/aiRoutes.js";
 import { vendaRouter } from "./routes/vendaRoutes.js";
+import { relatorioRouter } from "./routes/relatorioRoutes.js";
+import { iniciarRelatoriosAgendados } from "./services/relatoriosAgendados.js";
+import { iniciarTelemetria, medirRotas } from "./services/telemetria.js";
+import { financeiroRouter } from "./routes/financeiroRoutes.js";
+import { agendaRouter } from "./routes/agendaRoutes.js";
+import { notificacaoRouter } from "./routes/notificacaoRoutes.js";
+import { videoaulaRouter } from "./routes/videoaulaRoutes.js";
 import { auditoriaRouter } from "./routes/auditoriaRoutes.js";
 import { authRouter } from "./routes/authRoutes.js";
 import { cargoRouter } from "./routes/cargoRoutes.js";
@@ -41,8 +48,10 @@ import { editorVitrineRouter } from "./routes/editorVitrineRoutes.js";
 import { tutorialRouter } from "./routes/tutorialRoutes.js";
 import { usuarioRouter } from "./routes/usuarioRoutes.js";
 import { getHealth } from "./services/healthService.js";
+import { carregarHistoricoDoGitHub } from "./services/versao.js";
 import { contextoDeAuditoria } from "./services/auditoria.js";
 import { avisarErro } from "./services/avisoDeErro.js";
+import { ipDoCliente } from "./middlewares/ipDoCliente.js";
 
 dotenv.config();
 
@@ -50,6 +59,7 @@ const app = express();
 const port = Number(process.env.PORT || 4000);
 
 app.set("trust proxy", 1);
+app.use(ipDoCliente);
 
 /* ── Cabeçalhos de segurança ────────────────────────────────────────────────
    Primeiro middleware da pilha, antes até do CORS: o que ele faz é carimbar a
@@ -226,6 +236,7 @@ const generalLimiter = rateLimit({
    rotas e depois do parser: o "quem" é preenchido pela autenticação lá dentro,
    mas o objeto precisa existir antes dela para poder ser preenchido. */
 app.use(contextoDeAuditoria);
+app.use(medirRotas);
 
 app.use(generalLimiter);
 
@@ -297,6 +308,11 @@ app.use("/api/clientes", clienteRouter);
 app.use("/api/social", socialRouter);
 app.use("/api/ai", aiRouter);
 app.use("/api/vendas", vendaRouter);
+app.use("/api/relatorios", relatorioRouter);
+app.use("/api/financeiro", financeiroRouter);
+app.use("/api/agenda", agendaRouter);
+app.use("/api/notificacoes", notificacaoRouter);
+app.use("/api/videoaulas", videoaulaRouter);
 app.use("/public", publicRouter);
 /* Prévia de link para robôs de rede social. Montado ANTES de qualquer coisa que
    pudesse capturar `/previa/*`, e fora do `publicRouter` porque devolve HTML, e
@@ -327,6 +343,7 @@ app.listen(port, () => {
      login e a tela de usuários do super-admin mexem no banco compartilhado —
      normalmente o de produção. Ver `db.js`. */
   if (plataformaExterna) console.log("Super-admin: em banco externo (PLATAFORMA_DATABASE_URL) — as contas são as de produção.");
+  carregarHistoricoDoGitHub();
   // Só liga com FAXINA_AUTOMATICA=true — ver o porquê em faxinaScheduler.js.
   iniciarFaxinaAutomatica();
   iniciarRelatorioMensal();
@@ -340,4 +357,6 @@ app.listen(port, () => {
      só com `SINCRONIZACAO_AUTOMATICA=true`, porque com mais de uma instância no
      ar todas leriam as mesmas fontes ao mesmo tempo. */
   agendarSincronizacoes();
+  iniciarRelatoriosAgendados();
+  iniciarTelemetria();
 });

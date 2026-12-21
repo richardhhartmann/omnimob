@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { vitrineMudou } from "./cacheDaVitrine.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Trilha de auditoria: quem fez o quê, sem ninguém precisar lembrar.
@@ -96,6 +97,7 @@ export function contextoAtual() {
 const MODELOS = new Set([
   "Property", "PropertyImage", "PropertyLead", "Cliente", "Usuario", "Cargo",
   "TipoImovel", "ModeloAtributo", "Venda", "Tenant", "PerfilBusca",
+  "Lancamento", "Compromisso",
 ]);
 
 /* Os modelos da PLATAFORMA: pertencem à Omnimob, não a uma imobiliária.
@@ -113,6 +115,9 @@ const MODELOS_DA_PLATAFORMA = new Set(["SuperAdmin", "CargoSuperAdmin"]);
    com `tenantId` nulo — com o id da própria imobiliária, a exclusão apagaria a
    linha junto (cascata). */
 const TENANT_PELA_PLATAFORMA = "Tenant";
+
+/* O que muda a página pública da imobiliária. */
+const MODELOS_DA_VITRINE = new Set(["Property", "PropertyImage", "Tenant", "Usuario", "Venda", "TipoImovel"]);
 
 const ACAO = {
   create: "CRIOU", createMany: "CRIOU",
@@ -133,15 +138,16 @@ function limparSegredos(valor, profundidade = 0) {
   if (profundidade > 3) return "…";
   if (Array.isArray(valor)) return valor.slice(0, 20).map((v) => limparSegredos(v, profundidade + 1));
   if (typeof valor === "object") {
-    if (valor instanceof Date) return valor.toISOString();
+    // Data e Decimal do Prisma sabem virar texto; abertos campo a campo, o Decimal
+    // derrubava a gravação da linha.
+    if (typeof valor.toJSON === "function") return valor.toJSON();
     const saida = {};
     for (const [k, v] of Object.entries(valor)) {
       saida[k] = SEGREDO.test(k) ? "‹oculto›" : limparSegredos(v, profundidade + 1);
     }
     return saida;
   }
-  // Decimal do Prisma e afins: viram texto em vez de "{}" no JSON.
-  if (typeof valor === "object" || typeof valor === "bigint") return String(valor);
+  if (typeof valor === "bigint") return String(valor);
   if (typeof valor === "string" && valor.length > 500) return `${valor.slice(0, 500)}…`;
   return valor;
 }
@@ -179,6 +185,19 @@ async function registrar(client, linha) {
   }
 }
 
+/** Um fato que não é escrita no banco (exportar, entrar) e mesmo assim deixa
+ *  rastro. Recebe o `prisma` pelo mesmo motivo de `registrar`. */
+export function anotarNaTrilha(client, req, { acao, entidade, entidadeId = null, resumo = null, dados = undefined, usuario = null }) {
+  return registrar(client, {
+    tenantId: usuario?.tenantId || req.tenant.id,
+    usuarioId: usuario?.id || req.authUserId,
+    usuarioNome: usuario?.nome || req.authUserNome,
+    acao, entidade, entidadeId, resumo, dados,
+    ip: req.ip ? String(req.ip).slice(0, 60) : null,
+    rota: `${req.method} ${req.originalUrl?.split("?")[0] || req.path}`.slice(0, 200),
+  });
+}
+
 /**
  * A extensão. Aplicada ao cliente exportado em `db.js`.
  *
@@ -211,6 +230,7 @@ export function extensaoDeAuditoria(client) {
           }
 
           const resultado = await query(args);
+          if (MODELOS_DA_VITRINE.has(model)) vitrineMudou(ctx.tenantId || resultado?.id);
 
           const alvo = anterior || (operation.endsWith("Many") ? null : resultado);
           await registrar(client, {

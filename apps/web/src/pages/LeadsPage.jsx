@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { CalendarPlus } from "@phosphor-icons/react";
 import { api } from "../api";
+import { naHora } from "../utils/naHora.js";
 import { LeadAtendimento, ESTAGIOS, corDoEstagio, rotuloDoEstagio } from "../components/LeadAtendimento.jsx";
 import { Avatar, EmptyState } from "../components/adminUi";
 import { useConfirm } from "../components/ConfirmModal";
@@ -9,6 +11,9 @@ import { SkeletonListRows } from "../components/Skeleton";
 import { planoLiberaIA } from "../utils/planos";
 import { gravarNoTenant, CHAVES } from "../utils/chaveDoTenant";
 import { CascaDeRelatorio } from "../components/CascaDeRelatorio.jsx";
+import { Paginacao } from "../components/Paginacao.jsx";
+import { useValorAtrasado } from "../utils/useValorAtrasado.js";
+import { useFiltrosLembrados } from "../utils/filtrosLembrados.js";
 
 function formatDate(iso) {
   if (!iso) return "-";
@@ -62,22 +67,25 @@ export function LeadsPage({ session }) {
   const tenantSlug = session?.tenant?.slug || "";
   const showToast = useOutletContext()?.showToast;
   const { confirm, modal: confirmModal } = useConfirm();
-  const [data, setData] = useState({ leads: [], total: 0, page: 1, limit: 100, equipe: [] });
-  /* Filtros de atendimento. Vão para o SERVIDOR, ao contrário dos outros desta
-     tela: "os leads do Pedro que estão em proposta" precisa varrer a base
-     inteira, e não só os 100 já carregados — senão o filtro mente. */
+  const [data, setData] = useState({ leads: [], total: 0, equipe: [], imoveis: [] });
+  /* TODO filtro vai para o SERVIDOR: "os leads do Pedro que estão em proposta"
+     e "o da Maria, de março" precisam varrer a base inteira, e não só a página
+     carregada — senão o filtro mente. */
   /* Os três nascem da URL quando ela os traz: o funil de atendimento linka
      "os leads do Pedro" e "os em proposta", e o e-mail de aviso linka
      `?parados=1`. Quem clica quer a lista já filtrada. */
   const [parametros, setParametros] = useSearchParams();
-  const [estagioFiltro, setEstagioFiltro] = useState(parametros.get("estagio") || "");
-  const [responsavelFiltro, setResponsavelFiltro] = useState(parametros.get("responsavel") || "");
+  /* Sem nada na URL, a tela abre como a pessoa deixou. */
+  const veioFiltrado = ["estagio", "responsavel", "parados"].some((k) => parametros.get(k));
+  const [lembrados, lembrar] = useFiltrosLembrados("leads", session, { estagio: "", responsavel: "", contato: "all", ordem: "recent" });
+  const iniciais = veioFiltrado ? { ...lembrados, estagio: parametros.get("estagio") || "", responsavel: parametros.get("responsavel") || "" } : lembrados;
+  const [estagioFiltro, setEstagioFiltro] = useState(iniciais.estagio);
+  const [responsavelFiltro, setResponsavelFiltro] = useState(iniciais.responsavel);
   /* "Só os parados" também vai ao servidor — é ele quem sabe contar horas
      (`leadsParados.js`). */
   const [paradosFiltro, setParadosFiltro] = useState(parametros.get("parados") === "1");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [deletingId, setDeletingId] = useState(null);
   const [copied, setCopied] = useState(null);
 
   /* ── IA sobre o lead (Premium) ──────────────────────────────────────────────
@@ -104,41 +112,65 @@ export function LeadsPage({ session }) {
     }
   }
 
-  // Filtros (client-side sobre os leads carregados)
   const [search, setSearch] = useState("");
+  const busca = useValorAtrasado(search);
   const [propertyFilter, setPropertyFilter] = useState("");
-  const [contactFilter, setContactFilter] = useState("all"); // all | whatsapp | email
-  const [sortOrder, setSortOrder] = useState("recent"); // recent | old
+  const [contactFilter, setContactFilter] = useState(iniciais.contato); // all | whatsapp | email
+  const [sortOrder, setSortOrder] = useState(iniciais.ordem); // recent | old
   const [page, setPage] = useState(1);
 
-  async function loadLeads() {
+  /* A última consulta feita: a resposta de uma busca velha não pode chegar
+     depois e vencer a nova. */
+  const consulta = useRef(0);
+
+  async function loadLeads(emSilencio = false) {
     if (!tenantSlug) return;
-    setLoading(true);
+    const minha = (consulta.current += 1);
+    if (!emSilencio) setLoading(true);
     setError("");
     try {
       const result = await api.listLeads(tenantSlug, {
-        page: 1, limit: 100,
-        estagio: estagioFiltro || undefined,
-        responsavelId: responsavelFiltro || undefined,
-        parados: paradosFiltro || undefined,
+        page, limit: PAGE_SIZE,
+        busca,
+        propertyId: propertyFilter,
+        contato: contactFilter === "all" ? "" : contactFilter,
+        ordem: sortOrder === "old" ? "antigos" : "",
+        estagio: estagioFiltro,
+        responsavelId: responsavelFiltro,
+        parados: paradosFiltro,
       });
+      if (minha !== consulta.current) return;
+      // Remover o último lead da última página: volta para a que existe.
+      if (result.leads.length === 0 && page > 1) { setPage(Math.max(1, Math.ceil(result.total / PAGE_SIZE))); return; }
       setData(result);
+      if (busca || propertyFilter || contactFilter !== "all" || estagioFiltro || responsavelFiltro || paradosFiltro) return;
       /* Atualiza o "último total visto" para sumir o badge na sidebar. Chaveado
          pelo ID da imobiliária, e não pelo slug — que é reutilizável entre
          empresas. Precisa casar com a leitura no AdminLayout. */
       gravarNoTenant(
         CHAVES.leadsVistos,
         session?.tenant?.id,
-        String(result.total ?? (result.leads?.length ?? 0)),
+        String(result.total),
       );
     } catch (err) {
-      setError(err.message);
+      if (minha === consulta.current) setError(err.message);
     } finally {
-      setLoading(false);
+      if (minha === consulta.current) setLoading(false);
     }
   }
 
-  useEffect(() => { loadLeads(); }, [tenantSlug, estagioFiltro, responsavelFiltro, paradosFiltro]);
+  /* Trocar o filtro volta à primeira página. Na página 5, "só os do Pedro"
+     cairia no vazio. */
+  const chaveDosFiltros = [busca, propertyFilter, contactFilter, sortOrder, estagioFiltro, responsavelFiltro, paradosFiltro].join("|");
+  const chaveAnterior = useRef(chaveDosFiltros);
+  useEffect(() => {
+    if (chaveAnterior.current !== chaveDosFiltros) {
+      chaveAnterior.current = chaveDosFiltros;
+      lembrar({ estagio: estagioFiltro, responsavel: responsavelFiltro, contato: contactFilter, ordem: sortOrder });
+      if (page !== 1) { setPage(1); return; }
+    }
+    loadLeads();
+  }, [tenantSlug, chaveDosFiltros, page]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function alternarParados() {
     const proximo = !paradosFiltro;
@@ -150,29 +182,6 @@ export function LeadsPage({ session }) {
     if (proximo) p.set("parados", "1"); else p.delete("parados");
     setParametros(p, { replace: true });
   }
-
-  function exportCSV() {
-    const rows = [
-      ["Nome", "Telefone", "E-mail", "Imóvel", "Mensagem", "Data"],
-      ...allLeads.map((l) => [
-        l.name || "",
-        l.phone || "",
-        l.email || "",
-        l.property?.title || "",
-        (l.message || "").replace(/\n/g, " "),
-        formatDate(l.createdAt),
-      ]),
-    ];
-    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
-    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `leads-${tenantSlug}-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-  useEffect(() => { setPage(1); }, [search, propertyFilter, contactFilter, sortOrder]);
 
   /* Troca o lead na lista em vez de recarregar. Recarregar depois de cada
      clique de estágio faria a lista inteira piscar e rolar sob o cursor de
@@ -186,16 +195,13 @@ export function LeadsPage({ session }) {
 
   async function handleDelete(leadId) {
     if (!await confirm("Remover este lead?", "Remover")) return;
-    setDeletingId(leadId);
     try {
-      await api.deleteLead(tenantSlug, leadId);
-      await loadLeads();
+      await naHora((f) => setData((d) => ({ ...d, leads: f(d.leads) })), leadId, null, () => api.deleteLead(tenantSlug, leadId));
+      loadLeads(true);
       showToast?.("Lead removido.");
     } catch (err) {
       setError(err.message);
       showToast?.(err.message, "error");
-    } finally {
-      setDeletingId(null);
     }
   }
 
@@ -215,58 +221,21 @@ export function LeadsPage({ session }) {
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg.trim())}`, "_blank");
   }
 
-  const allLeads = data.leads || [];
+  const pageItems = data.leads;
+  const properties = data.imoveis || [];
 
-  // Imóveis distintos para o filtro
-  const properties = useMemo(() => {
-    const map = new Map();
-    for (const l of allLeads) {
-      if (l.property?.id && !map.has(l.property.id)) map.set(l.property.id, l.property.title || "Imóvel");
-    }
-    return [...map.entries()].map(([id, title]) => ({ id, title })).sort((a, b) => a.title.localeCompare(b.title));
-  }, [allLeads]);
-
-  // Estatísticas
-  const stats = useMemo(() => {
-    const sevenDays = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    return {
-      total: data.total,
-      whats: allLeads.filter((l) => l.phone).length,
-      /* Vem do servidor e ignora os filtros da tela: é o alerta da casa. */
-      parados: data.parados ?? 0,
-      recent: allLeads.filter((l) => new Date(l.createdAt).getTime() >= sevenDays).length,
-    };
-  }, [allLeads, data.total, data.parados]);
+  /* Vêm do servidor. Só o total acompanha os filtros da tela; os outros três
+     são o retrato da casa inteira. */
+  const stats = {
+    total: data.total,
+    whats: data.comWhatsapp ?? 0,
+    parados: data.parados ?? 0,
+    recent: data.recentes ?? 0,
+  };
   const horasParado = data.horasParaParado || 48;
   const rotuloPrazo = horasParado >= 48 && horasParado % 24 === 0 ? `${horasParado / 24} dias` : `${horasParado}h`;
 
-  // Filtro + ordenação
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    let list = allLeads.filter((l) => {
-      const matchesSearch =
-        !q ||
-        [l.name, l.email, l.phone, l.message, l.property?.title]
-          .filter(Boolean)
-          .some((v) => v.toLowerCase().includes(q));
-      const matchesProperty = !propertyFilter || l.property?.id === propertyFilter;
-      const matchesContact =
-        contactFilter === "all" ||
-        (contactFilter === "whatsapp" && l.phone) ||
-        (contactFilter === "email" && l.email);
-      return matchesSearch && matchesProperty && matchesContact;
-    });
-    list = [...list].sort((a, b) => {
-      const da = new Date(a.createdAt).getTime();
-      const db = new Date(b.createdAt).getTime();
-      return sortOrder === "recent" ? db - da : da - db;
-    });
-    return list;
-  }, [allLeads, search, propertyFilter, contactFilter, sortOrder]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const pageItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const hasFilters = search || propertyFilter || contactFilter !== "all" || paradosFiltro;
+  const hasFilters = search || propertyFilter || contactFilter !== "all" || estagioFiltro || responsavelFiltro || paradosFiltro;
 
   const inputStyle = {
     width: "100%", boxSizing: "border-box", background: "var(--sup-04, rgba(255,255,255,0.04))",
@@ -299,30 +268,12 @@ export function LeadsPage({ session }) {
       erro={error}
       tourCabecalho="leads-cabecalho"
       tourConteudo="leads-lista"
+      exportar={{ session, chave: "leads", filtros: {
+        busca, propertyId: propertyFilter, contato: contactFilter === "all" ? "" : contactFilter, ordem: sortOrder === "old" ? "antigos" : "",
+        estagio: estagioFiltro, responsavelId: responsavelFiltro, parados: paradosFiltro,
+      } }}
       filtros={
         <>
-        {/*
-        {allLeads.length > 0 && (
-          <button
-            type="button"
-            onClick={exportCSV}
-            style={{
-              display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px",
-              borderRadius: "8px", border: "1px solid var(--linha-12, rgba(255,255,255,0.12))",
-              background: "var(--sup-05, rgba(255,255,255,0.05))", color: "#94a3b8",
-              fontSize: "13px", fontWeight: 500, cursor: "pointer", width: "auto",
-              boxShadow: "none", transform: "none", transition: "background 0.15s, color 0.15s", flexShrink: 0,
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.10)"; e.currentTarget.style.color = "#f1f5f9"; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(255,255,255,0.05)"; e.currentTarget.style.color = "#94a3b8"; }}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-            </svg>
-            Exportar CSV
-          </button>
-        )}
-          */}
         <div style={{ position: "relative", flex: 1, minWidth: "220px" }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
           <input
@@ -417,7 +368,7 @@ export function LeadsPage({ session }) {
       {loading ? <SkeletonListRows count={5} /> : null}
 
       {/* Estados vazios */}
-      {!loading && allLeads.length === 0 ? (
+      {!loading && !error && pageItems.length === 0 && !hasFilters ? (
         /* Lead vazio nao e perda: a vitrine acabou de subir. O desenho e um
            envelope CHEGANDO numa caixa aberta, e nao uma caixa vazia — a
            diferenca entre "esta ligado e esperando" e "ninguem apareceu". */
@@ -427,7 +378,7 @@ export function LeadsPage({ session }) {
           desenho="/ilustracoes/vazio-leads.png"
           desenhoAlt="Caixa de correio aberta recebendo o primeiro envelope"
         />
-      ) : !loading && filtered.length === 0 ? (
+      ) : !loading && !error && pageItems.length === 0 ? (
         <div className="glass-panel" style={{ textAlign: "center", padding: "48px 24px" }}>
           <p style={{ color: "var(--text-muted)", fontSize: "15px", marginBottom: "16px" }}>Nenhum lead encontrado com estes filtros.</p>
           <button type="button" className="button-secondary" style={{ width: "auto", padding: "8px 16px" }}
@@ -569,10 +520,15 @@ export function LeadsPage({ session }) {
                         : <IconCopy />}
                     </button>
                   ) : null}
-                  <button type="button" className="btn-danger" onClick={() => handleDelete(lead.id)} disabled={deletingId === lead.id} title="Remover lead"
-                    style={actionStyle("#f87171")}>
-                    <IconTrash />
-                  </button>
+                  <Link to="/agenda" state={{ novo: { leadId: lead.id, propertyId: lead.property?.id || "", titulo: `Visita: ${lead.name}` } }} title="Marcar na agenda" aria-label={`Marcar na agenda: ${lead.name}`} style={actionStyle("#0ea5e9")}>
+                    <CalendarPlus size={15} />
+                  </Link>
+                  {session?.usuario?.cargo?.excluirRegistros === false ? null : (
+                    <button type="button" className="btn-danger" onClick={() => handleDelete(lead.id)} title="Remover lead"
+                      style={actionStyle("#f87171")}>
+                      <IconTrash />
+                    </button>
+                  )}
                 </div>
               </div>
             );
@@ -580,27 +536,8 @@ export function LeadsPage({ session }) {
         </div>
       )}
 
-      {/* Aviso de limite de carga */}
-      {!loading && data.total > allLeads.length ? (
-        <p style={{ textAlign: "center", color: "var(--text-muted)", fontSize: "12px", marginTop: "16px" }}>
-          Exibindo os {allLeads.length} leads mais recentes de {data.total}.
-        </p>
-      ) : null}
 
-      {/* Paginação (client-side) */}
-      {!loading && totalPages > 1 ? (
-        <div style={{ display: "flex", gap: "8px", marginTop: "20px", justifyContent: "center", alignItems: "center" }}>
-          <button type="button" className="button-secondary" style={{ width: "auto", padding: "8px 16px" }} disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-            Anterior
-          </button>
-          <span style={{ color: "var(--text-muted)", fontSize: "14px" }}>
-            Página {page} de {totalPages}{hasFilters ? ` · ${filtered.length} resultado${filtered.length !== 1 ? "s" : ""}` : ""}
-          </span>
-          <button type="button" className="button-secondary" style={{ width: "auto", padding: "8px 16px" }} disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-            Próxima
-          </button>
-        </div>
-      ) : null}
+      {!loading ? <Paginacao pagina={page} porPagina={PAGE_SIZE} total={data.total} aoMudar={setPage} nome="leads" /> : null}
     </CascaDeRelatorio>
   );
 }

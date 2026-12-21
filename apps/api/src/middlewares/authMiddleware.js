@@ -1,9 +1,9 @@
 import jwt from "jsonwebtoken";
+import { JWT_SECRET } from "../services/segredos.js";
 import { prisma } from "../db.js";
 import { preencherContexto } from "../services/auditoria.js";
-import { registrarUsoDaSessao } from "../services/sessoes.js";
-
-const JWT_SECRET = process.env.JWT_SECRET || "omnimob-dev-secret";
+import { registrarUsoDaSessao, sessaoParada } from "../services/sessoes.js";
+import { motivoDaRestricao } from "../services/restricaoDeAcesso.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Autenticação: o token diz QUEM, o banco diz SE AINDA VALE.
@@ -65,6 +65,12 @@ export const ESCOPO_REATIVACAO = "reativar";
    mostrar um erro genérico. Ver `POST /api/auth/demo`. */
 export const ESCOPO_DEMO = "demo";
 const METODOS_DE_LEITURA = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/* Apagar passa por UMA porta, e não por uma conferência em cada rota: exclusão
+   nova já nasce protegida. Ficam de fora as que só desfazem uma escolha da
+   própria pessoa (o rascunho dela, o envio que ela agendou, o aviso no
+   navegador dela, o Google dela). */
+const EXCLUSAO_DO_QUE_E_SEU = /^\/api\/(properties\/rascunhos|editor-vitrine\/rascunho|relatorios\/agendados|notificacoes|auth)(\/|$)/;
 
 function autenticar({ aceitaReativacao = false } = {}) {
   return async function middlewareDeAutenticacao(req, res, next) {
@@ -154,6 +160,20 @@ async function autenticarBase(req, res, next) {
        carrega o tenant antigo e todo o filtro multi-tenant sai dele. */
     if (usuario.tenantId !== payload.tenantId) {
       return res.status(401).json({ error: "Token invalido ou expirado.", sessaoEncerrada: true });
+    }
+
+    /* A equipe da Omnimob (`suporte`) e a demonstração não seguem o horário nem
+       a rede do cargo que usam: a regra é sobre a equipe da imobiliária. */
+    const daEquipe = !payload.suporte && payload.escopo !== ESCOPO_DEMO;
+    if (daEquipe) {
+      const motivo = motivoDaRestricao(usuario.cargo, req.ip);
+      if (motivo) return res.status(401).json({ error: motivo, sessaoEncerrada: true, code: "ACESSO_RESTRITO" });
+      if (await sessaoParada(payload.jti)) {
+        return res.status(401).json({ error: "Sua sessão foi encerrada por falta de uso. Entre novamente.", sessaoEncerrada: true, code: "INATIVIDADE" });
+      }
+      if (req.method === "DELETE" && usuario.cargo?.excluirRegistros === false && !EXCLUSAO_DO_QUE_E_SEU.test(req.originalUrl.split("?")[0])) {
+        return res.status(403).json({ error: "Seu cargo não pode excluir registros." });
+      }
     }
 
     if (payload.escopo === ESCOPO_DEMO) {

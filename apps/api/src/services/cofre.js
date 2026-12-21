@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { JWT_SECRET } from "./segredos.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Cofre: segredo de terceiro cifrado antes de encostar no banco.
@@ -41,7 +42,7 @@ let chaveCache = null;
 
 function chave() {
   if (chaveCache) return chaveCache;
-  const bruta = process.env.CRYPTO_SECRET || process.env.JWT_SECRET || "omnimob-dev-secret";
+  const bruta = process.env.CRYPTO_SECRET || JWT_SECRET;
   chaveCache = crypto.scryptSync(bruta, SAL, 32);
   return chaveCache;
 }

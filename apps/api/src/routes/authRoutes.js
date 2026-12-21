@@ -3,6 +3,8 @@ import { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
+import { JWT_SECRET } from "../services/segredos.js";
+import { problemaDaSenha } from "../services/regraDeSenha.js";
 import crypto from "node:crypto";
 import { prisma } from "../db.js";
 import { emailDoUsuario, sendEmail } from "../services/notificationService.js";
@@ -12,12 +14,13 @@ import { googleConfigurado, verificarTokenDoGoogle } from "../services/google.js
 import { situacaoDeGraca } from "../services/trialService.js";
 import { requireTenant } from "../middlewares/tenantMiddleware.js";
 import { loginSchema } from "../validators/authValidators.js";
-import { PERMISSOES, CARGO_ADMIN } from "../services/cargosPadrao.js";
+import { PERMISSOES, CAPACIDADES, CARGO_ADMIN } from "../services/cargosPadrao.js";
+import { motivoDaRestricao } from "../services/restricaoDeAcesso.js";
+import { anotarErroDeLogin, captchaValido, chaveDoSite, esquecerErrosDeLogin, precisaDeCaptcha } from "../services/captchaDoLogin.js";
+import { anotarNaTrilha } from "../services/auditoria.js";
 import { modulosDoTenant } from "../services/modulos.js";
 import { normalizarAtalhos } from "../services/atalhos.js";
 import { barraGravada, normalizarBarra } from "../services/barraLateral.js";
-
-const JWT_SECRET = process.env.JWT_SECRET || "omnimob-dev-secret";
 
 export const authRouter = Router();
 
@@ -62,7 +65,7 @@ function cargoDaSessao(cargo) {
     descricao: cargo.descricao,
     acessarPainel: cargo.acessarPainel ?? true,
   };
-  for (const p of PERMISSOES) saida[p] = Boolean(cargo[p]);
+  for (const p of [...PERMISSOES, ...CAPACIDADES]) saida[p] = Boolean(cargo[p]);
   return saida;
 }
 
@@ -118,6 +121,7 @@ export function montarSessao(usuario, { escopo = null, validade = null, suporte 
       atalhos: usuario.atalhos ?? null,
       // As seções da barra lateral desta pessoa; nulo = nunca personalizou.
       barraLateral: barraGravada(usuario.barraLateral),
+      filtros: usuario.filtrosLembrados ?? null,
       /* O que o menu do perfil precisa saber sobre o vínculo. O `googleId` NÃO
          vai: ele é identificador de outra plataforma e não tem uso nenhum na
          tela — mandar seria expor sem motivo. */
@@ -157,6 +161,7 @@ export function montarSessao(usuario, { escopo = null, validade = null, suporte 
       showcaseConfig: usuario.tenant.showcaseConfig,
       plano: (usuario.tenant.plano || "BASICO").toUpperCase(),
       autoGerarIA: usuario.tenant.autoGerarIA,
+      inatividadeMin: usuario.tenant.inatividadeMin ?? null,
       /* Preferências da marca d'água. Vão na sessão porque quem precisa delas é
          o CADASTRO DE IMÓVEL, que compõe a foto no navegador antes de enviá-la
          — sem isto ele teria de buscar o perfil do tenant só para saber se
@@ -218,6 +223,14 @@ authRouter.post("/login", async (req, res) => {
       tentativasFalhas: true, bloqueadoAte: true,
     };
     const identificador = parsed.data.login.trim();
+    if (precisaDeCaptcha(req, identificador) && !(await captchaValido(req.body?.captcha, req.ip))) {
+      return res.status(403).json({ error: "Confirme que você não é um robô e tente de novo.", captcha: chaveDoSite() });
+    }
+    /* A senha errada que faz a PRÓXIMA pedir o desafio já o manda na resposta. */
+    const recusar = () => {
+      anotarErroDeLogin(req, identificador);
+      return res.status(401).json({ error: "Usuario ou senha invalidos.", ...(precisaDeCaptcha(req, identificador) ? { captcha: chaveDoSite() } : {}) });
+    };
     let usuario = null;
     let senhaJaConferida = false;
     if (identificador.includes("@")) {
@@ -237,7 +250,7 @@ authRouter.post("/login", async (req, res) => {
           /* Existe mais de uma conta e a senha não abriu nenhuma. Sem contar
              tentativa em conta nenhuma — e sem a compensação de tempo: aqui
              já foram gastos N bcrypts, mais que o caminho de sucesso. */
-          return res.status(401).json({ error: "Usuario ou senha invalidos." });
+          return recusar();
         }
       }
     } else {
@@ -266,7 +279,7 @@ authRouter.post("/login", async (req, res) => {
          índice primário respondendo vazio. Não escreve nada, não tranca nada. */
       await prisma.usuario.count({ where: { id: "__compensacao-de-tempo__" } });
 
-      return res.status(401).json({ error: "Usuario ou senha invalidos." });
+      return recusar();
     }
 
     /* ── A conta está trancada? ─────────────────────────────────────────────
@@ -331,7 +344,7 @@ authRouter.post("/login", async (req, res) => {
           },
         });
 
-        return res.status(401).json({ error: "Usuario ou senha invalidos." });
+        return recusar();
       }
 
       /* Acertou: o contador zera. Quem sabe a senha nunca chega perto da trava,
@@ -355,7 +368,7 @@ authRouter.post("/login", async (req, res) => {
     });
     Object.assign(usuario, { tenant: conta.tenant, cargo: conta.cargo, temaPainel: conta.temaPainel,
       layoutCentrado: conta.layoutCentrado,
-      atalhos: conta.atalhos, barraLateral: conta.barraLateral, googleId: conta.googleId, googleEmail: conta.googleEmail,
+      atalhos: conta.atalhos, barraLateral: conta.barraLateral, filtrosLembrados: conta.filtrosLembrados, googleId: conta.googleId, googleEmail: conta.googleEmail,
       googleFoto: conta.googleFoto, googleNome: conta.googleNome, googleVinculadoEm: conta.googleVinculadoEm });
 
     /* ── A IMOBILIÁRIA ainda vale? ─────────────────────────────────────────
@@ -411,10 +424,15 @@ authRouter.post("/login", async (req, res) => {
       });
     }
 
+    const restricao = motivoDaRestricao(usuario.cargo, req.ip);
+    if (restricao) return res.status(403).json({ error: restricao, code: "ACESSO_RESTRITO" });
+
+    esquecerErrosDeLogin(req, identificador);
+    await anotarNaTrilha(prisma, req, { acao: "ENTROU", entidade: "Sessao", resumo: "com senha", usuario });
     return res.json(montarSessao(usuario));
   } catch (err) {
     console.error("[POST /auth/login]", err);
-    return res.status(500).json({ error: "Erro interno no servidor.", detail: err.message });
+    return res.status(500).json({ error: "Erro interno no servidor." });
   }
 });
 
@@ -570,6 +588,9 @@ authRouter.post("/google/entrar", async (req, res) => {
       usuario.googleNome = identidade.nome;
     }
 
+    const restricao = motivoDaRestricao(usuario.cargo, req.ip);
+    if (restricao) return res.status(403).json({ error: restricao, code: "ACESSO_RESTRITO" });
+    await anotarNaTrilha(prisma, req, { acao: "ENTROU", entidade: "Sessao", resumo: "com o Google", usuario });
     return res.json(montarSessao(usuario));
   } catch (err) {
     if (err.code === "GOOGLE_NAO_CONFIGURADO") return res.status(503).json({ error: err.message, code: err.code });
@@ -589,9 +610,8 @@ authRouter.post("/definir-senha", async (req, res) => {
     if (!login || !novaSenha) {
       return res.status(400).json({ error: "Login e nova senha são obrigatórios." });
     }
-    if (String(novaSenha).length < 6) {
-      return res.status(400).json({ error: "A nova senha deve ter ao menos 6 caracteres." });
-    }
+    const problema = problemaDaSenha(novaSenha);
+    if (problema) return res.status(400).json({ error: problema });
 
     const usuario = await prisma.usuario.findUnique({
       where: { login: String(login) },
@@ -678,6 +698,26 @@ authRouter.put("/meu-email", requireAuth, async (req, res) => {
   } catch (erro) {
     console.error("[auth] meu-email:", erro);
     return res.status(500).json({ error: "Erro ao salvar o e-mail." });
+  }
+});
+
+/* Os últimos filtros de uma tela. A gravação é um `||` no próprio banco: ler,
+   mudar e gravar o JSON inteiro perderia o de outra tela aberta ao lado. */
+const TELAS_COM_FILTRO = new Set(["leads", "atendimento", "mensal", "vendas", "metas", "imoveis", "clientes", "auditoria", "financeiro", "agenda"]);
+authRouter.put("/meus-filtros/:tela", requireAuth, async (req, res) => {
+  try {
+    const { tela } = req.params;
+    const { filtros, dia } = req.body || {};
+    const guardar = JSON.stringify({ filtros, dia });
+    if (!TELAS_COM_FILTRO.has(tela) || !filtros || typeof filtros !== "object" || Array.isArray(filtros)
+      || !/^\d{4}-\d{2}-\d{2}$/.test(dia || "") || guardar.length > 2000) {
+      return res.status(400).json({ error: "Filtros inválidos." });
+    }
+    await prisma.$executeRaw`UPDATE tb_usuario SET usu_filtros_lembrados = COALESCE(usu_filtros_lembrados, '{}'::jsonb) || jsonb_build_object(${tela}::text, ${guardar}::jsonb) WHERE usu_id = ${req.authUserId}`;
+    return res.status(204).send();
+  } catch (erro) {
+    console.error("[auth] filtros lembrados:", erro);
+    return res.status(500).json({ error: "Erro ao guardar os filtros." });
   }
 });
 
@@ -882,6 +922,7 @@ authRouter.get("/me", requireAuth, requireTenant, async (req, res) => {
       layoutCentrado: usuario.layoutCentrado ?? null,
       atalhos: usuario.atalhos ?? null,
       barraLateral: barraGravada(usuario.barraLateral),
+      filtros: usuario.filtrosLembrados ?? null,
       /* O vínculo com o Google vem por aqui também: o painel relê `/auth/me` na
          montagem e no foco, e é essa releitura que faz o menu do perfil mudar
          de "vincular" para "vinculado" logo depois de a pessoa vincular. */
@@ -911,6 +952,7 @@ authRouter.get("/me", requireAuth, requireTenant, async (req, res) => {
       tenant: {
         modulos: modulosDoTenant(req.tenant),
         plano: (req.tenant.plano || "BASICO").toUpperCase(),
+        inatividadeMin: req.tenant.inatividadeMin ?? null,
       },
     });
   } catch (err) {
@@ -1085,9 +1127,8 @@ authRouter.get("/redefinir-senha/:token", async (req, res) => {
 authRouter.post("/redefinir-senha", async (req, res) => {
   try {
     const { token, novaSenha } = req.body || {};
-    if (String(novaSenha || "").length < 6) {
-      return res.status(400).json({ error: "A nova senha deve ter ao menos 6 caracteres." });
-    }
+    const problema = problemaDaSenha(novaSenha);
+    if (problema) return res.status(400).json({ error: problema });
 
     const usuario = await usuarioDoTokenRecuperacao(token);
 

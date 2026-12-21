@@ -5,7 +5,7 @@ import { GradeDeMenu } from "../components/GradeDeMenu.jsx";
 import { degrausAte } from "../utils/trilhaDoPainel";
 import { abasVisiveis, ICONES_CONFIG, ehAbaDeConfig, rotuloDaAba } from "../utils/abasConfiguracoes";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
-import { GearSix } from "@phosphor-icons/react";
+import { GearSix, LockKey } from "@phosphor-icons/react";
 import { api } from "../api";
 import { uploadLogoWithBackgroundRemoval } from "../utils/uploadToCloudinary";
 import { planoInfo, PLANOS } from "../utils/planos";
@@ -24,6 +24,7 @@ import { EditorDeAtalhos } from "../components/EditorDeAtalhos.jsx";
 import { apenasMudancas } from "../utils/atalhos";
 import { Keyboard } from "@phosphor-icons/react";
 import { FLOW, modulosDoTenant } from "../utils/modulos";
+import { SelectCustom } from "../components/SelectCustom.jsx";
 import { SecaoFlow } from "../components/flow/SecaoFlow.jsx";
 import { SecaoCobranca } from "../components/SecaoCobranca";
 import { ToggleDoFlow } from "../components/ToggleDoFlow.jsx";
@@ -329,7 +330,13 @@ const EMPTY = {
   fundadaEm: "", horarioAtendimento: [],
   // Horas até um lead aberto virar "parado". String pelo mesmo motivo de `fundadaEm`.
   leadParadoHoras: "48",
+  inatividadeMin: null, // minutos sem uso até encerrar a sessão; nulo = nunca
 };
+
+const INATIVIDADES = [
+  { value: null, label: "Nunca" }, { value: 15, label: "15 minutos" }, { value: 30, label: "30 minutos" },
+  { value: 60, label: "1 hora" }, { value: 120, label: "2 horas" }, { value: 480, label: "8 horas" },
+];
 
 /* Uma faixa de atendimento em branco. Texto livre no `dias` porque a realidade
    é "Segunda a sexta", "Sábado", "Plantão de domingo" — e sete pares de
@@ -1342,6 +1349,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
           fundadaEm: t.fundadaEm == null ? "" : String(t.fundadaEm),
           leadParadoHoras: t.leadParadoHoras == null ? "48" : String(t.leadParadoHoras),
           horarioAtendimento: Array.isArray(t.horarioAtendimento) ? t.horarioAtendimento : [],
+          inatividadeMin: t.inatividadeMin ?? null,
         });
         setPlano(t.plano || "BASICO");
         loadedRef.current = true;
@@ -1387,6 +1395,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
             tenant: {
               ...session.tenant,
               name: form.name,
+              inatividadeMin: form.inatividadeMin,
               slogan: form.slogan,
               logoUrl: form.logoUrl,
               primaryColor: form.primaryColor,
@@ -1745,6 +1754,12 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
                 inputMode="numeric"
                 maxLength={3}
               />
+            </Campo>
+          </Secao>
+
+          <Secao cor="#0ea5e9" titulo="Sair por inatividade" icone={<LockKey size={16} weight="bold" />}>
+            <Campo label="Encerrar a sessão depois de" hint="Vale para toda a equipe. Quem ficar esse tempo sem mexer no painel precisa entrar de novo.">
+              <SelectCustom value={form.inatividadeMin} options={INATIVIDADES} onChange={(v) => set("inatividadeMin", v)} ariaLabel="Encerrar a sessão por inatividade" style={{ maxWidth: "240px" }} />
             </Campo>
           </Secao>
 

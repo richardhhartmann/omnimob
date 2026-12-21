@@ -1,4 +1,5 @@
 import { api } from "../api";
+import { avisosLigados, desligarAvisos, ligarAvisos, suportaAvisos } from "../utils/avisosNoNavegador.js";
 import { TEMAS } from "../utils/temaDoPainel";
 import {
   LARGURA_DE_MONITOR_LARGO,
@@ -9,6 +10,7 @@ import {
 } from "../utils/layoutCentrado";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
+  Bell,
   IdentificationBadge,
   Keyboard,
   Palette,
@@ -301,6 +303,37 @@ function CartaoDeEscolha({ variante, rotulo, descricao, Icone, ativo, aoClicar }
   );
 }
 
+/* Some quando o navegador não faz isso, quando a Omnimob não tem as chaves ou
+   quando o cargo não vê leads (o servidor não avisaria). */
+function AvisosDeLead({ cargo }) {
+  const [chave, setChave] = useState(null);
+  const [ligado, setLigado] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+  useEffect(() => {
+    if (!cargo?.verRelatorios || !suportaAvisos()) return;
+    Promise.all([api.chaveDosAvisos(), avisosLigados()]).then(([r, l]) => { setChave(r.chave); setLigado(l); }).catch(() => {});
+  }, [cargo?.verRelatorios]);
+  if (!chave) return null;
+
+  async function alternar() {
+    setOcupado(true); setErro("");
+    try { await (ligado ? desligarAvisos() : ligarAvisos(chave)); setLigado(!ligado); }
+    catch (e) { setErro(e.message); }
+    finally { setOcupado(false); }
+  }
+  return (
+    <Secao
+      Icone={Bell}
+      titulo="Avisar quando chegar um lead"
+      descricao="Uma notificação neste aparelho, mesmo com o painel fechado. Sair da conta desliga."
+      acao={<button type="button" className="btn-secundario" onClick={alternar} disabled={ocupado} aria-pressed={ligado}>{ligado ? "Desligar" : "Ligar"}</button>}
+    >
+      {erro ? <Aviso tipo="erro">{erro}</Aviso> : null}
+    </Secao>
+  );
+}
+
 export function ModalPreferencias({ onClose, tema, aoTrocarTema, session, onSessionUpdate }) {
   const [aba, setAba] = useState("aparencia");
   /* A aba Painel lê o estado da PRÓPRIA página ao abrir: quem manda é o
@@ -422,13 +455,14 @@ export function ModalPreferencias({ onClose, tema, aoTrocarTema, session, onSess
         </>
       ) : aba === "painel" ? (
         <>
-          <CabecalhoDePagina titulo="Painel" descricao="Como as telas ocupam o espaço do seu monitor." />
+          <CabecalhoDePagina titulo="Painel" descricao="Como o painel se comporta neste aparelho." />
           <Secao Icone={Monitor} titulo="Largura das telas" descricao="Vale para a barra do topo, o cabeçalho e o conteúdo.">
             <div className="mpx-temas mpx-temas--duplo">
               <CartaoDeEscolha variante="largo" rotulo="Largura total" descricao="Usa o monitor inteiro" Icone={ArrowsOutLineHorizontal} ativo={!centrado} aoClicar={() => trocarCentrado(false)} />
               <CartaoDeEscolha variante="centrado" rotulo="Centrado" descricao="Com margem dos dois lados" Icone={Columns} ativo={centrado} aoClicar={() => trocarCentrado(true)} />
             </div>
           </Secao>
+          <AvisosDeLead cargo={cargo} />
           <div className="mpx-dica">
             <Info size={18} />
             <p>

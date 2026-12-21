@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { DivulgarModal } from "./DivulgarModal";
 import { useConfirm } from "./ConfirmModal";
 import { useNavigate } from "react-router-dom";
@@ -9,6 +9,7 @@ import { loadSession } from "../session.js";
 import { planoLiberaRedes } from "../utils/planos.js";
 import { tipoContratoInfo } from "../utils/tiposContrato.js";
 import { SelectCustom } from "./SelectCustom.jsx";
+import { AcoesDoRelatorio } from "./AcoesDoRelatorio.jsx";
 import { SkeletonCards } from "./Skeleton";
 import { EmptyState } from "./adminUi.jsx";
 import { ExcluirImovel } from "./ExcluirImovel.jsx";
@@ -143,12 +144,18 @@ function PropertyCarousel({ images = [] }) {
 
 // ─── Lista de imóveis ─────────────────────────────────────────────────────────
 
-export function PropertyList({ properties = [], onDelete, onToggleStatus, onEdit, onPublishSuccess, disabled, loading = false }) {
+/* Os filtros e a contagem vêm da página, que os manda ao servidor: esta lista só
+   recebe uma página do acervo e não tem como responder por ele. */
+export function PropertyList({
+  properties = [], total = 0, filtros, filtrando = false, opcoes, onFiltrar,
+  onDelete, onToggleStatus, onEdit, onPublishSuccess, disabled, loading = false,
+}) {
   const { modal: confirmModal } = useConfirm();
   const navigate = useNavigate();
   const session = loadSession();
   const tenantSlug = session?.tenant?.slug;
   const cargo = session?.usuario?.cargo;
+  const exclui = cargo?.excluirRegistros !== false;
   const canViewReports = Boolean(cargo?.verRelatorios); // abre o Painel de Performance
   const canPublish = Boolean(cargo?.publicarRedes) && planoLiberaRedes(session?.tenant?.plano); // divulgar exige plano Profissional+
   /* Os selos de Facebook/Instagram no card saem inteiros no Básico.
@@ -167,12 +174,6 @@ export function PropertyList({ properties = [], onDelete, onToggleStatus, onEdit
   const [excluindo, setExcluindo] = useState(null);
 
   const [viewMode, setViewMode] = useState("grid");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [typeFilter, setTypeFilter] = useState("");
-  const [minPriceFilter, setMinPriceFilter] = useState("");
-  const [maxPriceFilter, setMaxPriceFilter] = useState("");
-  const [bedroomsFilter, setBedroomsFilter] = useState("");
-  const [cityFilter, setCityFilter] = useState("");
   const [publishingProperty, setPublishingProperty] = useState(null);
 
   // Auto-sincroniza ao abrir o portfólio (sem o usuário precisar clicar), em
@@ -189,55 +190,20 @@ export function PropertyList({ properties = [], onDelete, onToggleStatus, onEdit
       .catch(() => {});
   }, [tenantSlug]);
 
-  const uniqueCities = useMemo(() => {
-    const cities = properties.map((p) => p.city).filter(Boolean);
-    return [...new Set(cities)].sort();
-  }, [properties]);
-
-  const uniqueTypes = useMemo(() => {
-    const types = properties.map((p) => p.propertyType).filter(Boolean);
-    return [...new Set(types)].sort();
-  }, [properties]);
-
   /* Acervo vazio de verdade — não é filtro escondendo. Quando é, a tela troca
      a contagem, o alternador de visualização e a barra de filtros pelo convite:
      seis controles que não filtram nada em cima de "0 de 0" é um relatório de
      ausências, e é a primeira tela que a imobiliária vê. */
-  const acervoVazio = !loading && properties.length === 0;
+  const acervoVazio = !loading && !disabled && total === 0 && !filtrando;
 
-  const filteredProperties = useMemo(() => {
-    return properties.filter((property) => {
-      const searchLower = searchTerm.toLowerCase();
-      const matchesSearch =
-        !searchTerm ||
-        property.title?.toLowerCase().includes(searchLower) ||
-        property.description?.toLowerCase().includes(searchLower);
-
-      const matchesType = !typeFilter || property.propertyType === typeFilter;
-
-      const matchesMinPrice = !minPriceFilter || Number(property.price) >= Number(minPriceFilter);
-      const matchesMaxPrice = !maxPriceFilter || Number(property.price) <= Number(maxPriceFilter);
-
-      const matchesBedrooms = !bedroomsFilter || Number(property.bedrooms || 0) >= Number(bedroomsFilter);
-
-      const matchesCity = !cityFilter || property.city === cityFilter;
-
-      return matchesSearch && matchesType && matchesMinPrice && matchesMaxPrice && matchesBedrooms && matchesCity;
-    });
-  }, [properties, searchTerm, typeFilter, minPriceFilter, maxPriceFilter, bedroomsFilter, cityFilter]);
-
-  /* Depois de `filteredProperties`, e não antes: o subtítulo lê a contagem
-     filtrada, e ler uma `const` acima da declaração dela é ReferenceError —
-     derruba a tela inteira, não só o título.
-
-     "Mostrando 0 de 0 imóveis" é a frase mais desanimadora possível para quem
+  /* "Mostrando 0 de 0 imóveis" é a frase mais desanimadora possível para quem
      acabou de assinar. Com o acervo vazio o subtítulo diz o que a tela é, e a
      contagem volta quando houver o que contar. */
   useTituloDaTela({
     titulo: "Portfólio Ativo",
     subtitulo: acervoVazio
       ? "Tudo o que você cadastrar aparece aqui."
-      : `Mostrando ${filteredProperties.length} de ${properties.length} imóveis`,
+      : `Mostrando ${properties.length} de ${total} ${filtrando ? "encontrados" : "imóveis"}`,
   });
 
   const getStatusColor = (status) => {
@@ -300,6 +266,7 @@ export function PropertyList({ properties = [], onDelete, onToggleStatus, onEdit
         {/* Título, subtítulo e trilha subiram para a faixa do painel. A âncora
             do tour fica, porque um passo do primeiro acesso aponta para ela. */}
         <div data-tour="portfolio-cabecalho" style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", marginBottom: "24px", flexWrap: "wrap", gap: "16px" }}>
+          {acervoVazio ? null : <AcoesDoRelatorio session={session} chave="imoveis" filtros={filtros} />}
           <div className="ui-segmentado" style={{ display: acervoVazio ? "none" : "flex", borderRadius: "8px", padding: "4px" }}>
             <button
               onClick={() => setViewMode("grid")}
@@ -335,32 +302,29 @@ export function PropertyList({ properties = [], onDelete, onToggleStatus, onEdit
 
         <div data-tour="portfolio-filtros" style={{ display: acervoVazio ? "none" : "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px", padding: "16px", background: "var(--sup-03, rgba(255,255,255,0.03))", borderRadius: "12px", border: "1px solid var(--linha-05, rgba(255,255,255,0.05))" }}>
           <input
-            placeholder="Buscar por termo ou descrição..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Buscar por título, descrição, endereço, bairro ou cidade..."
+            aria-label="Buscar imóveis"
+            value={filtros.busca}
+            onChange={(e) => onFiltrar("busca", e.target.value)}
             style={{ gridColumn: "1 / -1" }}
-            disabled={disabled}
           />
           <SelectCustom
-            value={typeFilter}
+            value={filtros.tipo}
             placeholder="Todos os Tipos"
-            disabled={disabled}
-            options={[{ value: "", label: "Todos os Tipos" }, ...uniqueTypes.map((type) => ({ value: type, label: type }))]}
-            onChange={setTypeFilter}
+            options={[{ value: "", label: "Todos os Tipos" }, ...opcoes.tipos.map((type) => ({ value: type, label: type }))]}
+            onChange={(v) => onFiltrar("tipo", v)}
           />
           <SelectCustom
-            value={cityFilter}
+            value={filtros.cidade}
             placeholder="Todas as Cidades"
-            disabled={disabled}
-            options={[{ value: "", label: "Todas as Cidades" }, ...uniqueCities.map((city) => ({ value: city, label: city }))]}
-            onChange={setCityFilter}
+            options={[{ value: "", label: "Todas as Cidades" }, ...opcoes.cidades.map((city) => ({ value: city, label: city }))]}
+            onChange={(v) => onFiltrar("cidade", v)}
           />
-          <input type="number" placeholder="Preço Mínimo (R$)" value={minPriceFilter} onChange={(e) => setMinPriceFilter(e.target.value)} disabled={disabled} />
-          <input type="number" placeholder="Preço Máximo (R$)" value={maxPriceFilter} onChange={(e) => setMaxPriceFilter(e.target.value)} disabled={disabled} />
+          <input type="number" placeholder="Preço Mínimo (R$)" value={filtros.precoMin} onChange={(e) => onFiltrar("precoMin", e.target.value)} />
+          <input type="number" placeholder="Preço Máximo (R$)" value={filtros.precoMax} onChange={(e) => onFiltrar("precoMax", e.target.value)} />
           <SelectCustom
-            value={bedroomsFilter}
+            value={filtros.quartos}
             placeholder="Quartos (Mínimo)"
-            disabled={disabled}
             options={[
               { value: "", label: "Quartos (Mínimo)" },
               { value: "1", label: "1+ Quarto" },
@@ -369,19 +333,19 @@ export function PropertyList({ properties = [], onDelete, onToggleStatus, onEdit
               { value: "4", label: "4+ Quartos" },
               { value: "5", label: "5+ Quartos" },
             ]}
-            onChange={setBedroomsFilter}
+            onChange={(v) => onFiltrar("quartos", v)}
           />
         </div>
       </div>
 
       {loading ? (
         <SkeletonCards count={6} />
-      ) : filteredProperties.length === 0 ? (
+      ) : properties.length === 0 ? (
         /* Carteira vazia e busca sem resultado são a mesma tela hoje, e não
            deveriam ser: "cadastre o primeiro imóvel" para quem tem quarenta e
            filtrou por bairro seria conselho errado. O texto passa a distinguir,
            e só o vazio de verdade convida a cadastrar. */
-        properties.length === 0 ? (
+        acervoVazio ? (
           <ConviteDeCriacao
             plena
             accent="#6366f1"
@@ -397,9 +361,9 @@ export function PropertyList({ properties = [], onDelete, onToggleStatus, onEdit
       ) : null}
 
       {/* ── Grade ─── */}
-      {!loading && viewMode === "grid" && filteredProperties.length > 0 && (
+      {!loading && viewMode === "grid" && properties.length > 0 && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: "24px" }}>
-          {filteredProperties.map((property) => {
+          {properties.map((property) => {
             const statusStyle = getStatusColor(property.status);
             return (
               <article
@@ -481,9 +445,9 @@ export function PropertyList({ properties = [], onDelete, onToggleStatus, onEdit
                     <button className={property.status === "ACTIVE" ? "btn-danger" : undefined} onClick={(e) => { e.stopPropagation(); onToggleStatus(property.id, property.status === "ACTIVE" ? "INACTIVE" : "ACTIVE"); }} disabled={disabled} style={{ ...btnShare }} onMouseEnter={(e) => !disabled && (e.currentTarget.style.background = "rgba(255,255,255,0.05)")} onMouseLeave={(e) => !disabled && (e.currentTarget.style.background = "transparent")} title={property.status === "ACTIVE" ? "Desativar" : "Ativar"}>
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
                     </button>
-                    <button className="btn-danger" onClick={(e) => { e.stopPropagation(); setExcluindo(property); }} disabled={disabled} style={{ padding: "10px", borderRadius: "8px", background: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.3)", color: "#fca5a5", cursor: disabled ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }} onMouseEnter={(e) => !disabled && (e.currentTarget.style.background = "rgba(239, 68, 68, 0.2)")} onMouseLeave={(e) => !disabled && (e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)")} title="Excluir">
+                    {exclui ? <button className="btn-danger" onClick={(e) => { e.stopPropagation(); setExcluindo(property); }} disabled={disabled} style={{ padding: "10px", borderRadius: "8px", background: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.3)", color: "#fca5a5", cursor: disabled ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }} onMouseEnter={(e) => !disabled && (e.currentTarget.style.background = "rgba(239, 68, 68, 0.2)")} onMouseLeave={(e) => !disabled && (e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)")} title="Excluir">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-                    </button>
+                    </button> : null}
                   </div>
                 </div>
               </article>
@@ -493,10 +457,10 @@ export function PropertyList({ properties = [], onDelete, onToggleStatus, onEdit
       )}
 
       {/* ── Lista ─── */}
-      {!loading && viewMode === "list" && filteredProperties.length > 0 && (
+      {!loading && viewMode === "list" && properties.length > 0 && (
         <div className="glass-panel" style={{ padding: "0", overflow: "hidden" }}>
           <div style={{ display: "grid", gap: "1px", background: "var(--sup-05, rgba(255,255,255,0.05))" }}>
-            {filteredProperties.map((property, index) => {
+            {properties.map((property, index) => {
               const statusStyle = getStatusColor(property.status);
               // Efeito zebrado: linhas alternam o tom de fundo para facilitar a leitura.
               const rowBg = index % 2 === 0 ? "rgba(255,255,255,0.015)" : "rgba(255,255,255,0.055)";
@@ -544,9 +508,9 @@ export function PropertyList({ properties = [], onDelete, onToggleStatus, onEdit
                     <button onClick={(e) => { e.stopPropagation(); onEdit(property); }} disabled={disabled} style={{ padding: "8px", borderRadius: "8px", background: "transparent", border: "1px solid var(--linha-20, rgba(255,255,255,0.2))", color: "#fff", cursor: disabled ? "not-allowed" : "pointer", transition: "all 0.2s", display: "flex", alignItems: "center" }} onMouseEnter={(e) => !disabled && (e.currentTarget.style.background = "rgba(255,255,255,0.05)")} onMouseLeave={(e) => !disabled && (e.currentTarget.style.background = "transparent")} title="Editar">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     </button>
-                    <button className="btn-danger" onClick={(e) => { e.stopPropagation(); setExcluindo(property); }} disabled={disabled} style={{ padding: "8px", borderRadius: "8px", background: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.3)", color: "#fca5a5", cursor: disabled ? "not-allowed" : "pointer", transition: "all 0.2s", display: "flex", alignItems: "center" }} onMouseEnter={(e) => !disabled && (e.currentTarget.style.background = "rgba(239, 68, 68, 0.2)")} onMouseLeave={(e) => !disabled && (e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)")} title="Excluir">
+                    {exclui ? <button className="btn-danger" onClick={(e) => { e.stopPropagation(); setExcluindo(property); }} disabled={disabled} style={{ padding: "8px", borderRadius: "8px", background: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.3)", color: "#fca5a5", cursor: disabled ? "not-allowed" : "pointer", transition: "all 0.2s", display: "flex", alignItems: "center" }} onMouseEnter={(e) => !disabled && (e.currentTarget.style.background = "rgba(239, 68, 68, 0.2)")} onMouseLeave={(e) => !disabled && (e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)")} title="Excluir">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-                    </button>
+                    </button> : null}
                   </div>
                 </div>
               );

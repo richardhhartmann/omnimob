@@ -19,6 +19,7 @@ import { montarFeedVRSync, anuncioPublicavel } from "../services/feedPortais.js"
 import { portalPorCaminho, portaisDoImovel } from "../services/portais.js";
 import { proximoResponsavel } from "../services/distribuicaoLeads.js";
 import { dadosDaVitrine } from "../services/dadosDaVitrine.js";
+import { vitrineEmCache } from "../services/cacheDaVitrine.js";
 import { emitir } from "../services/webhooks.js";
 import { versaoAtual } from "../services/versao.js";
 import { avisarErro } from "../services/avisoDeErro.js";
@@ -97,21 +98,52 @@ const ORDEM_DA_VITRINE = [
   { createdAt: "desc" },
 ];
 
+/* O corpo da vitrine de uma imobiliária, no formato que `vitrineEmCache` guarda.
+   Sem `tenantId` (slug que não existe) nada é guardado. */
+async function montarVitrine(slug) {
+  const tenant = await prisma.tenant.findUnique({ where: { slug } });
+  if (!tenant) return { tenantId: null, valor: null };
+
+  const properties = await prisma.property.findMany({
+    where: { tenantId: tenant.id, status: PropertyStatus.ACTIVE },
+    orderBy: ORDEM_DA_VITRINE,
+    include: { images: { orderBy: { position: "asc" } } },
+  });
+
+  /* Os dados reais dos widgets viajam JUNTO, no mesmo payload.
+
+     Podia ser um endpoint próprio, e não é de propósito: esta resposta é o
+     que a vitrine pública e o editor já buscam (os dois chamam
+     `getPublicShowcase`), e uma segunda requisição significaria a página
+     desenhar uma vez com a equipe vazia e de novo com ela preenchida — o
+     reflow que a engine de layout existe para evitar. Como bônus, o editor
+     recebe exatamente o que o visitante recebe, que é a regra WYSIWYG.
+
+     A apuração falhar não pode derrubar a vitrine: sem o bloco, cada widget
+     cai no conteúdo digitado à mão, que é o comportamento de antes. */
+  let vitrine = null;
+  try {
+    vitrine = await dadosDaVitrine(tenant);
+  } catch (erro) {
+    console.warn(`[vitrine] não apurei os dados reais de ${tenant.slug}: ${erro.message}`);
+  }
+
+  return {
+    tenantId: tenant.id,
+    valor: {
+      tenant: publicTenantShape(tenant),
+      properties: gate360(properties, tenant.plano).map(semEnderecoOculto),
+      vitrine,
+    },
+  };
+}
+
 publicRouter.get("/:tenantSlug/properties", async (req, res) => {
   try {
-    const tenant = await prisma.tenant.findUnique({
-      where: { slug: req.params.tenantSlug },
-    });
-
-    if (!tenant) {
-      return res.status(404).json({ error: "Tenant nao encontrado." });
-    }
-
-    const properties = await prisma.property.findMany({
-      where: { tenantId: tenant.id, status: PropertyStatus.ACTIVE },
-      orderBy: ORDEM_DA_VITRINE,
-      include: { images: { orderBy: { position: "asc" } } },
-    });
+    const slug = req.params.tenantSlug;
+    const corpo = await vitrineEmCache(slug, () => montarVitrine(slug));
+    if (!corpo) return res.status(404).json({ error: "Tenant nao encontrado." });
+    const { tenant, properties } = corpo;
 
     /* ── A contagem de visitas NÃO segura a página ─────────────────────────
        Aqui estava a lentidão da vitrine.
@@ -157,30 +189,9 @@ publicRouter.get("/:tenantSlug/properties", async (req, res) => {
         .catch((erro) => console.warn(`[vitrine] não contei as visitas de ${tenant.slug}: ${erro.message}`));
     }
 
-    /* Os dados reais dos widgets viajam JUNTO, no mesmo payload.
-
-       Podia ser um endpoint próprio, e não é de propósito: esta resposta é o
-       que a vitrine pública e o editor já buscam (os dois chamam
-       `getPublicShowcase`), e uma segunda requisição significaria a página
-       desenhar uma vez com a equipe vazia e de novo com ela preenchida — o
-       reflow que a engine de layout existe para evitar. Como bônus, o editor
-       recebe exatamente o que o visitante recebe, que é a regra WYSIWYG.
-
-       A apuração falhar não pode derrubar a vitrine: sem o bloco, cada widget
-       cai no conteúdo digitado à mão, que é o comportamento de antes. */
-    let vitrine = null;
-    try {
-      vitrine = await dadosDaVitrine(tenant);
-    } catch (erro) {
-      console.warn(`[vitrine] não apurei os dados reais de ${tenant.slug}: ${erro.message}`);
-    }
-
-    return res.json({
-      tenant: publicTenantShape(tenant),
-      properties: gate360(properties, tenant.plano).map(semEnderecoOculto),
-      vitrine,
-    });
-  } catch {
+    return res.json(corpo);
+  } catch (erro) {
+    console.error("[GET /public/:slug/properties]", erro);
     return res.status(500).json({ error: "Erro ao carregar vitrine." });
   }
 });
@@ -213,15 +224,18 @@ publicRouter.get("/:tenantSlug/properties/:propertyId", async (req, res) => {
       return res.status(404).json({ error: "Imovel nao encontrado na vitrine." });
     }
 
-    await prisma.$transaction([
-      prisma.property.update({
-        where: { id: property.id },
-        data: { viewCount: { increment: 1 } },
-      }),
-      prisma.propertyMetricEvent.create({
-        data: { tenantId: tenant.id, propertyId: property.id, type: MetricEventType.VIEW },
-      }),
-    ]);
+    /* Sem `await`, como na vitrine acima: o visitante não espera o contador. */
+    prisma
+      .$transaction([
+        prisma.property.update({
+          where: { id: property.id },
+          data: { viewCount: { increment: 1 } },
+        }),
+        prisma.propertyMetricEvent.create({
+          data: { tenantId: tenant.id, propertyId: property.id, type: MetricEventType.VIEW },
+        }),
+      ])
+      .catch((erro) => console.warn(`[vitrine] não contei a visita de ${property.id}: ${erro.message}`));
 
     return res.json({
       tenant: publicTenantShape(tenant),
@@ -232,7 +246,19 @@ publicRouter.get("/:tenantSlug/properties/:propertyId", async (req, res) => {
   }
 });
 
-publicRouter.post("/:tenantSlug/properties/:propertyId/interest", async (req, res) => {
+/* Formulário sem login: cada envio grava um lead, avisa a equipe e dispara
+   webhook. O limite geral (300/min) deixaria um script encher a caixa do
+   cliente. Dez em dez minutos sobra para quem pergunta de vários imóveis. */
+const contatoLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 10,
+  message: { error: "Muitos envios seguidos. Tente novamente em alguns minutos." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+const texto = (valor, teto) => (typeof valor === "string" && valor.trim() ? valor.trim().slice(0, teto) : null);
+
+publicRouter.post("/:tenantSlug/properties/:propertyId/interest", contatoLimiter, async (req, res) => {
   try {
     const tenant = await prisma.tenant.findUnique({
       where: { slug: req.params.tenantSlug },
@@ -242,7 +268,10 @@ publicRouter.post("/:tenantSlug/properties/:propertyId/interest", async (req, re
       return res.status(404).json({ error: "Tenant nao encontrado." });
     }
 
-    const { name, email, phone, message } = req.body || {};
+    const name = texto(req.body?.name, 120);
+    const email = texto(req.body?.email, 200);
+    const phone = texto(req.body?.phone, 40);
+    const message = texto(req.body?.message, 2000);
 
     /* O pedido de visita é opcional e vem no mesmo formulário — ver
        `services/pedidoDeVisita.js`. Inválido é 400 ANTES de contar o lead:
@@ -279,12 +308,10 @@ publicRouter.post("/:tenantSlug/properties/:propertyId/interest", async (req, re
       data: {
         tenantId: tenant.id,
         propertyId: property.id,
-        name: typeof name === "string" ? name : null,
-        email: typeof email === "string" ? email : null,
-        phone: typeof phone === "string" ? phone : null,
+        name, email, phone,
         /* Com visita, o pedido vai na frente da mensagem: é o que a lista de
            leads mostra sem abrir nada, e o que o e-mail de aviso carrega. */
-        message: [visita?.texto, typeof message === "string" ? message.trim() : ""].filter(Boolean).join("\n") || null,
+        message: [visita?.texto, message].filter(Boolean).join("\n") || null,
         source: visita ? "visita" : "showcase",
         responsavelId,
         eventos: {

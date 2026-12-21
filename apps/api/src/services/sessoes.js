@@ -58,6 +58,32 @@ export function registrarUsoDaSessao({ payload, usuario, tipo, req }) {
   } catch { /* acessório */ }
 }
 
+/* ── Queda por falta de uso ───────────────────────────────────────────────────
+   O prazo é da imobiliária (`Tenant.inatividadeMin`). O navegador já encerra a
+   aba parada; isto cobre a que foi FECHADA e reaberta no dia seguinte.
+
+   O último uso fica na memória, e o banco só é lido na primeira vez do processo
+   e a cada dez minutos: uma leitura a mais por requisição custaria caro. */
+const RELER_MS = 10 * 60_000;
+const FOLGA_MS = INTERVALO_MS; // o banco só sabe do uso de 5 em 5 min
+const uso = new Map(); // jti → { ms, limiteMin, lidoEm }
+
+export async function sessaoParada(jti, agora = Date.now()) {
+  if (!jti) return false;
+  let u = uso.get(jti);
+  if (!u || agora - u.lidoEm > RELER_MS) {
+    const s = await prisma.sessaoUsuario.findUnique({
+      where: { jti }, select: { ultimoUsoEm: true, tenant: { select: { inatividadeMin: true } } },
+    });
+    u = { ms: Math.max(u?.ms ?? 0, s?.ultimoUsoEm?.getTime() ?? 0) || agora, limiteMin: s?.tenant?.inatividadeMin ?? null, lidoEm: agora };
+    if (uso.size > 5000) for (const [k, v] of uso) if (agora - v.ms > RELER_MS) uso.delete(k);
+    uso.set(jti, u);
+  }
+  if (u.limiteMin && agora - u.ms > u.limiteMin * 60_000 + FOLGA_MS) return true;
+  u.ms = agora;
+  return false;
+}
+
 /** "Chrome no Windows", "Safari no iPhone" — o bastante para a pessoa se reconhecer. */
 export function dispositivoDe(userAgent = "") {
   const ua = String(userAgent);

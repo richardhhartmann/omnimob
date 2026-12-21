@@ -38,6 +38,8 @@ const FIXAS = [
   ["Imóveis", "Categoria de Imóvel", "/tipos-imovel"],
   ["Relacionamento", "Relatórios", "/relatorios"],
   ["Relacionamento", "Clientes", "/clientes"],
+  ["Gestão", "Agenda", "/agenda"],
+  ["Gestão", "Financeiro", "/financeiro"],
   ["Equipe", "Usuários", "/usuarios"],
   ["Equipe", "Novo usuário", "/usuarios/novo"],
   ["Equipe", "Cargos", "/cargos"],

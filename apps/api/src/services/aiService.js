@@ -30,12 +30,6 @@ const MAX_IMAGENS_IA = 4; // teto de fotos enviadas à IA (controla custo/latên
  * Se `responseSchema` for informado, pede resposta estruturada em JSON.
  */
 async function callGemini(parts, { system, temperature = 0.7, responseSchema } = {}) {
-  if (!API_KEY) {
-    const err = new Error("IA indisponível: GEMINI_API_KEY não configurada.");
-    err.code = "AI_DISABLED";
-    throw err;
-  }
-
   const generationConfig = {
     temperature,
     // Desliga o "thinking" do 2.5-flash: são tarefas de copywriting curtas,
@@ -47,11 +41,35 @@ async function callGemini(parts, { system, temperature = 0.7, responseSchema } =
     generationConfig.responseSchema = responseSchema;
   }
 
-  const url = `${BASE_URL}/${MODEL}:generateContent?key=${API_KEY}`;
-  const body = { contents: [{ role: "user", parts }], generationConfig };
-  if (system) {
-    body.systemInstruction = { parts: [{ text: system }] };
+  const data = await pedirAoModelo({ contents: [{ role: "user", parts }], generationConfig }, system);
+  const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim();
+  if (!text) {
+    const err = new Error("IA não retornou conteúdo.");
+    err.code = "AI_EMPTY";
+    throw err;
   }
+  return text;
+}
+
+/** Uma ida e volta de conversa COM ferramentas: devolve o conteúdo do modelo
+ *  inteiro (texto ou pedido de ferramenta), para quem conduz a conversa. */
+export async function conversarComIA({ system, contents, ferramentas }) {
+  const data = await pedirAoModelo({
+    contents, tools: ferramentas, generationConfig: { temperature: 0.2, thinkingConfig: { thinkingBudget: 0 } },
+  }, system);
+  const conteudo = data?.candidates?.[0]?.content;
+  return { role: "model", parts: Array.isArray(conteudo?.parts) ? conteudo.parts : [] };
+}
+
+/* O pedido em si: rede, erro, bloqueio e a conta do consumo num lugar só. */
+async function pedirAoModelo(body, system) {
+  if (!API_KEY) {
+    const err = new Error("IA indisponível: GEMINI_API_KEY não configurada.");
+    err.code = "AI_DISABLED";
+    throw err;
+  }
+  const url = `${BASE_URL}/${MODEL}:generateContent?key=${API_KEY}`;
+  if (system) body.systemInstruction = { parts: [{ text: system }] };
 
   let response;
   try {
@@ -81,14 +99,7 @@ async function callGemini(parts, { system, temperature = 0.7, responseSchema } =
     err.code = "AI_BLOCKED";
     throw err;
   }
-
-  const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim();
-  if (!text) {
-    const err = new Error("IA não retornou conteúdo.");
-    err.code = "AI_EMPTY";
-    throw err;
-  }
-  return text;
+  return data;
 }
 
 /* ── O CONSUMO, por imobiliária ─────────────────────────────────────────────

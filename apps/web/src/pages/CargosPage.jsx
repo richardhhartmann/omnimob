@@ -1,15 +1,17 @@
 import { useOutletContext, useNavigate, useParams, useLocation } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
+import { naHora } from "../utils/naHora.js";
 import { BtnEditar, BtnExcluir, BtnNovo } from "../components/ActionIcons";
 import { Avatar, EmptyState, SearchInput, StatCard, StatGrid } from "../components/adminUi";
 import { SkeletonStats, SkeletonListRows } from "../components/Skeleton";
 import { useConfirm } from "../components/ConfirmModal";
 import { ModalCiencia } from "../components/ModalCiencia";
 import {
-  TODAS_AS_PERMISSOES, PERMISSOES_DE_RISCO, TRAVADAS_NO_ADMINISTRADOR, gruposDePermissao, cargoVazio,
+  TODAS_AS_PERMISSOES, PERMISSOES_DE_RISCO, TRAVADAS_NO_ADMINISTRADOR, gruposDePermissao, cargoVazio, acessoDoCargo,
 } from "../utils/permissoesCargo.jsx";
 import { GradeDePermissoes } from "../components/GradeDePermissoes.jsx";
+import { RestricaoDeAcesso } from "../components/RestricaoDeAcesso.jsx";
 import { FLOW, modulosDoTenant } from "../utils/modulos";
 import { ConviteDeCriacao } from "../components/ConviteDeCriacao.jsx";
 import { ShieldPlus, PlusCircle, PencilSimple } from "@phosphor-icons/react";
@@ -155,7 +157,7 @@ export function CargosPage({ session, onSessionUpdate }) {
      clicou em nada — F5 ou link colado. */
   function preencherCom(c) {
     setEditando(c);
-    const f = { descricao: c.descricao };
+    const f = { descricao: c.descricao, ...acessoDoCargo(c) };
     /* `TODAS_AS_PERMISSOES`, e não `permissoesVisiveis` nem `PERMISSOES`.
 
        Duas razões, e as duas já produziram estrago:
@@ -325,8 +327,7 @@ export function CargosPage({ session, onSessionUpdate }) {
   async function handleDelete(c) {
     if (!await confirm(`Excluir o cargo "${c.descricao}"?`, "Excluir")) return;
     try {
-      await api.deleteCargo(tenantSlug, c.id);
-      setCargos((prev) => prev.filter((x) => x.id !== c.id));
+      await naHora(setCargos, c.id, null, () => api.deleteCargo(tenantSlug, c.id));
       showToast?.(`Cargo "${c.descricao}" excluído.`);
     } catch (err) {
       // Era `alert()` — caixa do navegador no meio de um painel que tem toast.
@@ -422,11 +423,20 @@ export function CargosPage({ session, onSessionUpdate }) {
                   : "Você não pode remover esta permissão do seu próprio cargo"
               }
               dataTour="cargo-permissoes"
+              capacidadesTravadas={ehOCargoAdministrador}
               /* Criando ou editando, o caminho é o mesmo: junta no form. A
                  permissão de risco passa pelo modal nos dois — senão bastava
                  criar o cargo já com ela marcada para contornar o aviso. */
               aoAlternar={alternarPermissao}
             />
+            {/* O Administrador entra sempre: uma regra errada nele trancaria a
+                imobiliária inteira do lado de fora. */}
+            {ehOCargoAdministrador ? null : (
+              <RestricaoDeAcesso
+                horario={form.horarioAcesso} ips={form.ipsPermitidos} desabilitado={loading}
+                aoMudar={(m) => setForm((p) => ({ ...p, ...m }))}
+              />
+            )}
           </div>
         </form>
       </section>

@@ -1,13 +1,14 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../db.js";
+import { resumoDeVendas } from "../services/vendas.js";
 import { requireAuth } from "../middlewares/authMiddleware.js";
 import { requireTenant } from "../middlewares/tenantMiddleware.js";
 import { requirePermissao } from "../middlewares/permissaoMiddleware.js";
-import { requirePlano } from "../middlewares/planoMiddleware.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
-   Funil de vendas e comissões — Profissional e Premium.
+   Funil de vendas e comissões — todos os planos (ver `funilVendas` em
+   `web/src/utils/planos.js`: a landing vende os relatórios no Básico).
 
    O model `Venda` existia no schema desde o começo e não tinha uma única rota:
    aparecia só nas guardas de exclusão de cliente e de usuário ("este cliente
@@ -24,7 +25,6 @@ import { requirePlano } from "../middlewares/planoMiddleware.js";
 export const vendaRouter = Router();
 vendaRouter.use(requireAuth);
 vendaRouter.use(requireTenant);
-vendaRouter.use(requirePlano(1, "Profissional"));
 
 const vendaSchema = z.object({
   propertyId: z.string().min(1, "Escolha o imóvel."),
@@ -109,83 +109,7 @@ vendaRouter.get("/", requirePermissao("verRelatorios"), async (req, res) => {
    para "quantas visitas" seria a garantia de duas respostas diferentes). */
 vendaRouter.get("/resumo", requirePermissao("verRelatorios"), async (req, res) => {
   try {
-    const { de, ate } = req.query;
-    const janela = {};
-    if (de) janela.gte = new Date(`${de}T00:00:00`);
-    if (ate) janela.lte = new Date(`${ate}T23:59:59`);
-    const temJanela = Boolean(de || ate);
-
-    const whereVenda = { tenantId: req.tenant.id, ...(temJanela ? { data: janela } : {}) };
-    const whereEvento = { tenantId: req.tenant.id, ...(temJanela ? { createdAt: janela } : {}) };
-
-    const [porTipo, porCorretor, eventos] = await Promise.all([
-      prisma.venda.groupBy({
-        by: ["tipo"],
-        where: whereVenda,
-        _count: { _all: true },
-        _sum: { valor: true, comissao: true },
-      }),
-      prisma.venda.groupBy({
-        by: ["usuarioId"],
-        where: whereVenda,
-        _count: { _all: true },
-        _sum: { valor: true, comissao: true },
-      }),
-      prisma.propertyMetricEvent.groupBy({
-        by: ["type"],
-        where: whereEvento,
-        _count: { _all: true },
-      }),
-    ]);
-
-    // O nome do corretor numa segunda consulta, também filtrada por tenant.
-    const nomes = porCorretor.length
-      ? await prisma.usuario.findMany({
-          where: { id: { in: porCorretor.map((c) => c.usuarioId) }, tenantId: req.tenant.id },
-          select: { id: true, nome: true },
-        })
-      : [];
-    const porId = new Map(nomes.map((u) => [u.id, u.nome]));
-
-    const totalDe = (chave) =>
-      porTipo.reduce((acc, t) => acc + Number(t._sum?.[chave] ?? 0), 0);
-    const contar = (lista, tipo) => lista.find((e) => e.type === tipo)?._count?._all ?? 0;
-
-    const visitas = contar(eventos, "VIEW");
-    const leads = contar(eventos, "LEAD");
-    const fechamentos = porTipo.reduce((acc, t) => acc + t._count._all, 0);
-
-    return res.json({
-      funil: {
-        visitas,
-        leads,
-        vendas: fechamentos,
-        // Cada taxa sobre a etapa ANTERIOR, e não sobre o topo: é assim que se
-        // enxerga ONDE o funil aperta. Null sem base, para não inventar 0%.
-        visitaParaLead: visitas > 0 ? Math.round((leads / visitas) * 1000) / 10 : null,
-        leadParaVenda: leads > 0 ? Math.round((fechamentos / leads) * 1000) / 10 : null,
-      },
-      totais: {
-        quantidade: fechamentos,
-        valor: totalDe("valor"),
-        comissao: totalDe("comissao"),
-      },
-      porTipo: porTipo.map((t) => ({
-        tipo: t.tipo,
-        quantidade: t._count._all,
-        valor: Number(t._sum.valor ?? 0),
-        comissao: Number(t._sum.comissao ?? 0),
-      })),
-      porCorretor: porCorretor
-        .map((c) => ({
-          usuarioId: c.usuarioId,
-          nome: porId.get(c.usuarioId) || "—",
-          quantidade: c._count._all,
-          valor: Number(c._sum.valor ?? 0),
-          comissao: Number(c._sum.comissao ?? 0),
-        }))
-        .sort((a, b) => b.comissao - a.comissao || b.valor - a.valor),
-    });
+    return res.json(await resumoDeVendas(req.tenant.id, req.query));
   } catch (err) {
     console.error("[GET /vendas/resumo]", err);
     return res.status(500).json({ error: "Erro ao montar o resumo." });

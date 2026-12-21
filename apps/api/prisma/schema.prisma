@@ -520,6 +520,13 @@ model Tenant {
   captacaoEventos CaptacaoEvento[]
   rascunhoVitrine RascunhoVitrine?
   versoesVitrine  VersaoVitrine[]
+  metas           MetaCorretor[]
+  relatoriosAgendados RelatorioAgendado[]
+  lancamentos     Lancamento[]
+  compromissos    Compromisso[]
+
+  /** Minutos sem uso até a sessão cair. Nulo = só o prazo de sete dias. */
+  inatividadeMin Int? @map("tnt_inatividade_min")
 
   @@map("tb_tenants")
 }
@@ -1026,6 +1033,19 @@ model Cargo {
   verComissoes      Boolean @default(false) @map("ver_comissoes")
   /** Configurar as fontes de captação (os webhooks dos portais e das redes). */
   gerenciarCaptacao Boolean @default(false) @map("gerenciar_captacao")
+  /** Contas a pagar e a receber da imobiliária. */
+  gerenciarFinanceiro Boolean @default(false) @map("gerenciar_financeiro")
+
+  /* As CAPACIDADES: o que se pode fazer dentro das telas que o cargo já abre.
+   * Nascem ligadas para não tirar nada de ninguém. Não abrem tela nenhuma, e por
+   * isso ficam fora de `PERMISSOES` (ver `CAPACIDADES` em cargosPadrao.js). */
+  excluirRegistros Boolean @default(true) @map("excluir_registros")
+  exportarDados    Boolean @default(true) @map("exportar_dados")
+
+  /* De onde e quando este cargo entra. Nulo e vazio = sem restrição. As regras
+   * moram em `services/restricaoDeAcesso.js`. */
+  horarioAcesso Json?    @map("horario_acesso")
+  ipsPermitidos String[] @default([]) @map("ips_permitidos")
 
   tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   usuarios Usuario[]
@@ -1133,6 +1153,10 @@ model Usuario {
    * personalizou, a barra inteira de sempre. Formato e regras em
    * `services/barraLateral.js` (e `utils/barraLateral.js`, no web). */
   barraLateral    Json?    @map("usu_barra_lateral")
+
+  /* Os últimos filtros usados em cada tela (`{ tela: { filtros, dia } }`), para
+   * o relatório abrir como a pessoa deixou, também em outro computador. */
+  filtrosLembrados Json?   @map("usu_filtros_lembrados")
   foto            String?  @map("usu_foto")
   creci           String?  @map("usu_creci")
   whatsapp        String   @default("") @map("usu_whatsapp")
@@ -1159,6 +1183,10 @@ model Usuario {
    */
   origemExterna   String?           @map("origem_externa")
   leadsAtribuidos PropertyLead[]    @relation("LeadsDoResponsavel")
+  metas           MetaCorretor[]
+  relatoriosAgendados RelatorioAgendado[]
+  inscricoesPush  InscricaoPush[]
+  compromissos    Compromisso[]
 
   // ─── Omnimob Flow ───
   negocios           Negocio[]          @relation("NegociosDoResponsavel")
@@ -1577,6 +1605,9 @@ model Cliente {
   @@index([tenantId, cpf])
   @@index([tenantId, aceitaDivulgacao])
   @@map("tb_cliente")
+
+  lancamentos  Lancamento[]
+  compromissos Compromisso[]
 }
 
 // ─── Venda ───────────────────────────────────────────────────────────────────
@@ -1764,6 +1795,9 @@ model Property {
 
   @@unique([tenantId, origemExterna], name: "property_origem")
   @@index([tenantId, status])
+
+  lancamentos  Lancamento[]
+  compromissos Compromisso[]
 }
 
 model PropertyPublication {
@@ -1875,6 +1909,8 @@ model PropertyLead {
   @@index([tenantId, propertyId, createdAt])
   @@index([tenantId, estagio])
   @@index([tenantId, responsavelId])
+
+  compromissos Compromisso[]
 }
 
 /**
@@ -2746,4 +2782,156 @@ model VersaoVitrine {
 
   @@index([tenantId, publicadoEm])
   @@map("tb_vitrine_versao")
+}
+
+/// Quanto cada corretor deve fechar no mês. A meta da casa é a soma.
+model MetaCorretor {
+  id           String   @id @default(cuid())
+  tenantId     String
+  usuarioId    String
+  ano          Int
+  mes          Int
+  valor        Decimal  @db.Decimal(12, 2)
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@unique([usuarioId, ano, mes])
+  @@index([tenantId, ano, mes])
+  @@map("tb_meta_corretor")
+}
+
+/// Um relatório que a pessoa pediu para receber por e-mail, de tempo em tempo.
+/// Só ela recebe: quem perde o cargo ou é desativado para de receber sozinho.
+model RelatorioAgendado {
+  id           String    @id @default(cuid())
+  tenantId     String
+  usuarioId    String
+  relatorio    String
+  /// "DIARIO" | "SEMANAL" | "MENSAL"
+  frequencia   String
+  /// Hora cheia, no fuso de São Paulo.
+  hora         Int       @default(8)
+  ativo        Boolean   @default(true)
+  proximoEm    DateTime
+  ultimoEm     DateTime?
+  /// O motivo da última falha. Nulo = o último saiu.
+  ultimoErro   String?
+  criadoEm     DateTime  @default(now())
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@unique([usuarioId, relatorio])
+  @@index([ativo, proximoEm])
+  @@map("tb_relatorio_agendado")
+}
+
+/// O tempo de resposta de cada rota, somado por dia. Sem tenantId de propósito:
+/// é a saúde da plataforma, e só o super-admin lê (services/telemetria.js).
+model TelemetriaRota {
+  dia      DateTime @db.Date
+  rota     String
+  chamadas Int      @default(0)
+  erros    Int      @default(0)
+  lentas   Int      @default(0)
+  somaMs   BigInt   @default(0)
+  maximoMs Int      @default(0)
+
+  @@id([dia, rota])
+  @@map("tb_telemetria_rota")
+}
+
+/// O navegador que aceitou receber aviso (Web Push).
+model InscricaoPush {
+  id        String   @id @default(cuid())
+  usuarioId String
+  endpoint  String   @unique
+  criadoEm  DateTime @default(now())
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("tb_inscricao_push")
+}
+
+/// Vídeo de ajuda, da Omnimob para todos os clientes. Sem tenantId de propósito.
+model Videoaula {
+  id        String   @id @default(cuid())
+  titulo    String
+  descricao String   @default("")
+  /// O id do vídeo no YouTube, já extraído do endereço colado.
+  youtubeId String
+  /// "HUB" | "FLOW"
+  modulo    String   @default("HUB")
+  ordem     Int      @default(0)
+  publicada Boolean  @default(false)
+  criadoEm  DateTime @default(now())
+
+  @@index([publicada, ordem])
+  @@map("tb_videoaula")
+}
+
+/// Conta a pagar ou a receber. Atraso não é status gravado: é vencimento no
+/// passado sem pagamento, e gravado ele envelheceria sozinho.
+model Lancamento {
+  id           String    @id @default(cuid())
+  tenantId     String
+  /// "PAGAR" | "RECEBER"
+  tipo         String
+  descricao    String
+  categoria    String    @default("")
+  valor        Decimal   @db.Decimal(12, 2)
+  vencimento   DateTime  @db.Date
+  pagoEm       DateTime? @db.Date
+  clienteId    String?
+  propertyId   String?
+  observacao   String    @default("")
+  /// As parcelas criadas juntas têm o mesmo grupo.
+  grupo        String?
+  parcela      Int?
+  parcelas     Int?
+  criadoPorNome String?
+  criadoEm     DateTime  @default(now())
+  atualizadoEm DateTime  @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  cliente  Cliente?  @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  property Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, vencimento])
+  @@index([tenantId, grupo])
+  @@map("tb_lancamento")
+}
+
+/// A agenda da equipe: visita, reunião, vistoria.
+model Compromisso {
+  id           String   @id @default(cuid())
+  tenantId     String
+  /// "VISITA" | "REUNIAO" | "VISTORIA" | "OUTRO"
+  tipo         String   @default("VISITA")
+  titulo       String
+  inicio       DateTime
+  fim          DateTime
+  /// "MARCADO" | "REALIZADO" | "CANCELADO"
+  status       String   @default("MARCADO")
+  usuarioId    String
+  clienteId    String?
+  propertyId   String?
+  leadId       String?
+  observacao   String   @default("")
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  usuario  Usuario       @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  cliente  Cliente?      @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  property Property?     @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  lead     PropertyLead? @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, inicio])
+  @@index([usuarioId, inicio])
+  @@map("tb_compromisso")
 }

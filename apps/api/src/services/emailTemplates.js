@@ -13,6 +13,7 @@ import {
   esc,
   CORES_EMAIL as COR,
 } from "./emailLayout.js";
+import { formatarCelula } from "./relatorios.js";
 
 /**
  * ─── Modelos de e-mail ───────────────────────────────────────────────────────
@@ -722,8 +723,9 @@ const CATEGORIA_CHAMADO = {
   outro: "Outro",
 };
 
-export function emailChamadoInterno({ numero, titulo: assunto, descricao, categoria, abertoPor, imobiliaria, rota, prints = [], link }) {
-  const subject = `[Omnimob · Chamado interno] #${numero} — ${String(assunto).slice(0, 90)} (${imobiliaria})`;
+export function emailChamadoInterno({ numero, titulo: assunto, descricao, categoria, abertoPor, interno = true, imobiliaria, rota, prints = [], link }) {
+  const tipo = interno ? "Chamado interno" : "Chamado";
+  const subject = `[Omnimob · ${tipo}] #${numero} — ${String(assunto).slice(0, 90)} (${imobiliaria})`;
   const linhas = [
     { rotulo: "Aberto por", valor: abertoPor || "equipe" },
     { rotulo: "Cliente", valor: imobiliaria },
@@ -732,7 +734,7 @@ export function emailChamadoInterno({ numero, titulo: assunto, descricao, catego
   ];
 
   const body = [
-    `Chamado interno #${numero}: ${assunto}`,
+    `${tipo} #${numero}: ${assunto}`,
     "",
     ...linhas.map((l) => `${l.rotulo}: ${l.valor}`),
     "",
@@ -744,9 +746,9 @@ export function emailChamadoInterno({ numero, titulo: assunto, descricao, catego
   ].join("\n");
 
   const html = layoutEmail({
-    preheader: `${abertoPor || "A equipe"} abriu um chamado interno: ${String(descricao).slice(0, 90)}`,
+    preheader: `${abertoPor || "A equipe"} abriu um ${tipo.toLowerCase()}: ${String(descricao).slice(0, 90)}`,
     conteudo: [
-      eyebrow(`● CHAMADO INTERNO #${numero}`),
+      eyebrow(`● ${tipo.toUpperCase()} #${numero}`),
       titulo(assunto),
       dados(linhas),
       `<blockquote style="margin:0 0 20px;padding:14px 18px;border-left:3px solid ${COR.acento};background:${COR.superficie2};color:${COR.forte};font-size:14px;line-height:1.7;white-space:pre-wrap;">${esc(descricao)}</blockquote>`,
@@ -1016,6 +1018,37 @@ export function emailLeadsParados({ imobiliaria, horas, leads, base = "" }) {
  * recebe só os títulos que ela alcança — o mesmo corte da apresentação — e o
  * botão abre a apresentação inteira dentro do painel.
  */
+/* O relatório que a própria pessoa agendou. As primeiras linhas no corpo; o
+   resto no painel, porque planilha de mil linhas não é e-mail. */
+const LINHAS_NO_EMAIL = 30;
+export function emailRelatorioAgendado({ nome, imobiliaria, relatorio, periodo, base = "" }) {
+  const br = (d) => d.split("-").reverse().join("/");
+  const quando = periodo.de === periodo.ate ? br(periodo.de) : `${br(periodo.de)} a ${br(periodo.ate)}`;
+  const { colunas, linhas } = relatorio;
+  const mostradas = linhas.slice(0, LINHAS_NO_EMAIL).map((l) => l.map((v, i) => formatarCelula(v, colunas[i].tipo).slice(0, 120)));
+  const sobra = linhas.length - mostradas.length;
+  const link = base ? `${base.replace(/\/+$/, "")}/relatorios` : "";
+  const vazio = "Nada aconteceu neste período.";
+  const mais = sobra > 0 ? `Mais ${sobra.toLocaleString("pt-BR")} linha(s) no painel.` : "";
+  const cel = (t, tag) => `<${tag} align="left" style="padding:7px 9px;border-bottom:1px solid ${COR.linha};font-family:Arial,sans-serif;font-size:12px;color:${tag === "th" ? COR.apagado : COR.forte};">${esc(t)}</${tag}>`;
+  const tabela = `<div style="overflow-x:auto;margin:0 0 20px;"><table cellpadding="0" cellspacing="0" border="0" width="100%"><tr>${colunas.map((c) => cel(c.titulo, "th")).join("")}</tr>${mostradas.map((l) => `<tr>${l.map((v) => cel(v, "td")).join("")}</tr>`).join("")}</table></div>`;
+  return {
+    subject: `${relatorio.titulo}: ${quando} (${imobiliaria})`,
+    body: [`Olá, ${nome}.`, `${relatorio.titulo} da ${imobiliaria}, ${quando}.`, "", ...(mostradas.length ? [colunas.map((c) => c.titulo).join(" | "), ...mostradas.map((l) => l.join(" | "))] : [vazio]), mais, "", link, "Para parar de receber, cancele em Relatórios."].join("\n"),
+    html: layoutEmail({
+      preheader: `${linhas.length} linha(s), ${quando}.`,
+      conteudo: [
+        eyebrow("● RELATÓRIO AGENDADO", COR.dourado), titulo(relatorio.titulo),
+        paragrafo(`Olá, ${esc(nome)}. Estes são os dados da ${forte(imobiliaria)} de ${forte(quando)}.`),
+        mostradas.length ? tabela : paragrafo(vazio),
+        mais ? paragrafo(mais) : "",
+        link ? botao("Abrir no painel", link) : "",
+        paragrafo("Para parar de receber, cancele em Relatórios."),
+      ],
+    }),
+  };
+}
+
 export function emailNovidades({ nome, titulo: tituloDaSemana, versao, itens: lista, link }) {
   const subject = `${tituloDaSemana} — o que mudou na Omnimob`;
   const body = [

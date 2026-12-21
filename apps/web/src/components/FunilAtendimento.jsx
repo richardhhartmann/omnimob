@@ -4,6 +4,7 @@ import { api } from "../api";
 import { ESTAGIOS, corDoEstagio, rotuloDoEstagio } from "./LeadAtendimento.jsx";
 import { CascaDeRelatorio } from "./CascaDeRelatorio.jsx";
 import { SkeletonFunil } from "./Skeleton";
+import { diasAtras, hojeISO, useFiltrosLembrados } from "../utils/filtrosLembrados.js";
 import { UsersThree, Timer, ChatCircleText, Prohibit } from "@phosphor-icons/react";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -22,13 +23,6 @@ import { UsersThree, Timer, ChatCircleText, Prohibit } from "@phosphor-icons/rea
    Do Básico, como a lista de leads: é a leitura dela, não um recurso à parte.
    ──────────────────────────────────────────────────────────────────────────── */
 
-function diasAtras(n) {
-  return new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
-}
-function hojeISO() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 function minutosLegiveis(min) {
   if (min == null) return "—";
   if (min < 60) return `${min} min`;
@@ -37,7 +31,7 @@ function minutosLegiveis(min) {
   return `${Math.round(h / 24)} dias`;
 }
 
-function Periodo({ de, ate, setDe, setAte }) {
+function Periodo({ de, ate, mudar }) {
   const campo = {
     width: "auto", padding: "6px 10px", borderRadius: "8px", fontSize: "13px",
     background: "var(--sup-05, rgba(255,255,255,0.05))", border: "1px solid var(--linha-12, rgba(255,255,255,0.12))", color: "inherit",
@@ -45,7 +39,7 @@ function Periodo({ de, ate, setDe, setAte }) {
   const atalho = (dias) => (
     <button
       type="button"
-      onClick={() => { setDe(diasAtras(dias)); setAte(hojeISO()); }}
+      onClick={() => mudar({ de: diasAtras(dias), ate: hojeISO() })}
       style={{ width: "auto", padding: "5px 10px", borderRadius: "999px", fontSize: "12px", background: "var(--sup-05, rgba(255,255,255,0.05))", border: "1px solid var(--linha-12, rgba(255,255,255,0.12))", color: "var(--text-muted)", cursor: "pointer" }}
     >
       {dias} dias
@@ -54,9 +48,9 @@ function Periodo({ de, ate, setDe, setAte }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: "9px", flexWrap: "wrap" }}>
       <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>Leads que chegaram de</span>
-      <input type="date" value={de} onChange={(e) => setDe(e.target.value)} style={campo} />
+      <input type="date" value={de} onChange={(e) => mudar({ de: e.target.value })} style={campo} />
       <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>até</span>
-      <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} style={campo} />
+      <input type="date" value={ate} onChange={(e) => mudar({ ate: e.target.value })} style={campo} />
       {atalho(30)}{atalho(90)}{atalho(365)}
     </div>
   );
@@ -64,8 +58,7 @@ function Periodo({ de, ate, setDe, setAte }) {
 
 export function FunilAtendimento({ session }) {
   const tenantSlug = session?.tenant?.slug || "";
-  const [de, setDe] = useState(diasAtras(30));
-  const [ate, setAte] = useState(hojeISO());
+  const [{ de, ate }, mudar] = useFiltrosLembrados("atendimento", session, { de: diasAtras(30), ate: hojeISO() });
   const [dados, setDados] = useState(null);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState("");
@@ -102,7 +95,8 @@ export function FunilAtendimento({ session }) {
       metricas={metricas}
       carregando={carregando}
       erro={erro}
-      filtros={<Periodo de={de} ate={ate} setDe={setDe} setAte={setAte} />}
+      exportar={{ session, chave: "atendimento", filtros: { de, ate } }}
+      filtros={<Periodo de={de} ate={ate} mudar={mudar} />}
     >
       {carregando ? (
         <div className="glass-panel" style={{ padding: "22px 24px" }}><SkeletonFunil /></div>

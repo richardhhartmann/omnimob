@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useOutletContext, useParams, useLocation } from "react-router-dom";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
 import { api } from "../api";
+import { naHora } from "../utils/naHora.js";
 import { BtnEditar, BtnExcluir, BtnGerenciar, BtnNovo } from "../components/ActionIcons";
 import { useConfirm } from "../components/ConfirmModal";
 
@@ -329,8 +330,7 @@ export function TiposImovelPage({ session }) {
   async function handleDeleteTipo(t) {
     if (!await confirm(`Excluir o tipo "${t.descricao}" e todos os seus atributos?`, "Excluir")) return;
     try {
-      await api.deleteTipoImovel(tenantSlug, t.id);
-      setTipos((prev) => prev.filter((x) => x.id !== t.id));
+      await naHora(setTipos, t.id, null, () => api.deleteTipoImovel(tenantSlug, t.id));
       showToast?.(`Tipo "${t.descricao}" excluído.`);
     } catch (err) {
       showToast?.(err.message, "error");

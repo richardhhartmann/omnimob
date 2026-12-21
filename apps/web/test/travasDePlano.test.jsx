@@ -59,7 +59,7 @@ test("as duas telas usam a MESMA função — não um filtro cada", () => {
   }
 });
 
-test("os cinco relatórios são do Básico — o que é pago é o E-MAIL", () => {
+test("os seis relatórios são do Básico — o que é pago é o E-MAIL", () => {
   /* A tabela de recursos vende "Relatórios e métricas de desempenho" no Básico,
      e no Profissional a linha é "Relatório mensal de desempenho POR E-MAIL".
      São coisas diferentes: a tela é do Básico, mandar por e-mail não é.
@@ -69,7 +69,7 @@ test("os cinco relatórios são do Básico — o que é pago é o E-MAIL", () =>
      manda é a lista que o cliente lê antes de pagar. */
   /* O funil de ATENDIMENTO entrou junto de Leads: é a leitura da lista de
      leads, e a lista é do Básico. */
-  const esperado = ["LEADS", "ATENDIMENTO", "MENSAL", "FUNIL", "COMISSOES"];
+  const esperado = ["LEADS", "ATENDIMENTO", "MENSAL", "FUNIL", "COMISSOES", "METAS"];
   assert.deepEqual(relatoriosVisiveis("BASICO").map((r) => r.chave), esperado);
   assert.deepEqual(relatoriosVisiveis("PROFISSIONAL").map((r) => r.chave), esperado);
 });

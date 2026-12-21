@@ -1,4 +1,4 @@
-import { gruposDePermissao, PERMISSOES_DE_RISCO } from "../utils/permissoesCargo.jsx";
+import { CAPACIDADES, gruposDePermissao, PERMISSOES_DE_RISCO } from "../utils/permissoesCargo.jsx";
 
 /* ────────────────────────────────────────────────────────────────────────────
    As caixas de permissão de um cargo. Uma só, para as duas telas.
@@ -93,6 +93,8 @@ export function GradeDePermissoes({
   dataTour,
   /* Prévia: desenha a mesma grade sem nada para clicar. Ver o cabeçalho. */
   somenteLeitura = false,
+  /* O Administrador pode sempre excluir e exportar (ver `cargoRoutes`). */
+  capacidadesTravadas = false,
   /* A imobiliária contratou o Omnimob Flow? Só com ele o segundo grupo de
      permissões existe. Ver `gruposDePermissao`. */
   temFlow = false,
@@ -144,6 +146,18 @@ export function GradeDePermissoes({
           </div>
         );
       })}
+      <div className="perm-secao">
+        <span className="perm-secao__titulo">Nas telas que alcança</span>
+        <GradeDeUmGrupo
+          itens={CAPACIDADES}
+          valores={valores}
+          aoAlternar={aoAlternar}
+          desabilitado={desabilitado}
+          travadas={capacidadesTravadas ? CAPACIDADES.map((c) => c.key) : []}
+          motivoTravada="O Administrador pode sempre excluir e exportar"
+          somenteLeitura={somenteLeitura}
+        />
+      </div>
     </>
   );
 }

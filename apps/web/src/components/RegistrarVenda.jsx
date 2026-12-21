@@ -51,7 +51,7 @@ export function RegistrarVenda({ session, aoRegistrar }) {
     if (!aberto || listas || !tenantSlug) return;
     let vivo = true;
     Promise.all([
-      api.listProperties(tenantSlug, { limit: 500 }).catch(() => null),
+      api.listarOpcoesDeImovel(tenantSlug).catch(() => null),
       api.listClientes(tenantSlug, { ativo: true }).catch(() => null),
       api.listUsuarios(tenantSlug).catch(() => null),
     ]).then(([p, c, u]) => {

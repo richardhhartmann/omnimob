@@ -54,7 +54,7 @@ export class LimiteDeErro extends Component {
     const ehPedaco = ERRO_DE_PEDACO.test(erro?.message || "");
 
     return (
-      <div className="lim-erro" role="alert">
+      <div className={`lim-erro${this.props.aoAbrirChamado ? " is-dentro" : ""}`} role="alert">
         <div className="lim-erro__caixa">
           <h1>{ehPedaco ? "Esta página não terminou de carregar" : "Algo deu errado aqui"}</h1>
           <p>
@@ -64,6 +64,7 @@ export class LimiteDeErro extends Component {
           </p>
           <div className="lim-erro__acoes">
             <button type="button" onClick={() => window.location.reload()}>Recarregar</button>
+            {!ehPedaco && this.props.aoAbrirChamado ? <button type="button" onClick={() => this.props.aoAbrirChamado(erro.message)}>Abrir chamado</button> : null}
             <a href="/">Voltar ao início</a>
           </div>
           {!ehPedaco && erro?.message ? <code className="lim-erro__detalhe">{erro.message}</code> : null}
@@ -81,6 +82,8 @@ const CSS = `
   background: #0a0a0b; color: #e8e8ee;
   font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
 }
+/* Dentro do painel a moldura continua de pé, no tema dela. */
+.lim-erro.is-dentro { min-height: 60vh; background: transparent; color: inherit; }
 .lim-erro__caixa {
   max-width: 460px; text-align: center;
   display: flex; flex-direction: column; gap: 14px; align-items: center;
