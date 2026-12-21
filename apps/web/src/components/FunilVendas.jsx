@@ -102,7 +102,7 @@ export function FunilDeVendas({ session }) {
      com degraus iguais não é um funil, é uma lista. */
   const maior = Math.max(f?.visitas || 0, 1);
   const etapas = [
-    { rotulo: "Visitas à vitrine", valor: f?.visitas ?? 0, cor: "#818cf8" },
+    { rotulo: "Visitas à vitrine", valor: f?.visitas ?? 0, cor: "var(--accent)" },
     { rotulo: "Leads recebidos", valor: f?.leads ?? 0, cor: "#38bdf8", taxa: f?.visitaParaLead, deQuem: "das visitas" },
     { rotulo: "Vendas fechadas", valor: f?.vendas ?? 0, cor: "#34d399", taxa: f?.leadParaVenda, deQuem: "dos leads" },
   ];
@@ -111,7 +111,7 @@ export function FunilDeVendas({ session }) {
      de Gestão de Leads, e é o que faz as quatro telas de Relatórios parecerem a
      mesma tela. Sem dado ainda, faixa nenhuma. */
   const metricas = !dados ? [] : [
-    { label: "Visitas à vitrine", value: f?.visitas ?? 0, accent: "#818cf8", icon: <Eye size={20} /> },
+    { label: "Visitas à vitrine", value: f?.visitas ?? 0, accent: "var(--accent)", icon: <Eye size={20} /> },
     { label: "Leads recebidos", value: f?.leads ?? 0, accent: "#38bdf8", icon: <ChatCircleText size={20} /> },
     { label: "Vendas fechadas", value: f?.vendas ?? 0, accent: "#34d399", icon: <Handshake size={20} /> },
   ];
@@ -201,7 +201,7 @@ export function Comissoes({ session }) {
 
   const metricas = !dados || !linhas.length ? [] : [
     { label: "Total em comissões", value: brl(dados.totais.comissao), accent: "#e8cf7a", icon: <CurrencyCircleDollar size={20} /> },
-    { label: "Valor movimentado", value: brl(dados.totais.valor), accent: "#6366f1", icon: <Handshake size={20} /> },
+    { label: "Valor movimentado", value: brl(dados.totais.valor), accent: "var(--accent)", icon: <Handshake size={20} /> },
     { label: "Corretores com venda", value: linhas.length, accent: "#34d399", icon: <UsersThree size={20} /> },
   ];
 

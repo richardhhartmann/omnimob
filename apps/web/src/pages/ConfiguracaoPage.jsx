@@ -179,12 +179,12 @@ function Campo({ label, hint, children }) {
    lado. Ver o comentário na aba de Plano. */
 
 function Secao({ icone, titulo, cor, children }) {
-  const accent = cor || "rgba(99,102,241,0.7)";
+  const accent = cor || "color-mix(in srgb, var(--accent) 70%, transparent)";
   return (
     <div className="cfg-secao" style={{ borderRadius: "18px", overflow: "hidden" }}>
       {/* Header da seção */}
       <div className="cfg-secao__cab" style={{ padding: "18px 24px", display: "flex", alignItems: "center", gap: "12px" }}>
-        <div style={{ width: "32px", height: "32px", borderRadius: "9px", background: `${accent}20`, color: accent, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+        <div style={{ width: "32px", height: "32px", borderRadius: "9px", background: `color-mix(in srgb, ${accent} 13%, transparent)`, color: accent, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
           {icone}
         </div>
         <h3 style={{ margin: 0, fontSize: "14px", fontWeight: "600", letterSpacing: "-0.2px" }}>{titulo}</h3>
@@ -217,7 +217,7 @@ function ColorPicker({ label, value, onChange, hint }) {
             onChange={(e) => { onChange(e.target.value); setHexInput(e.target.value); }}
             style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer", width: "100%", height: "100%" }}
           />
-          <div style={{ width: "40px", height: "40px", borderRadius: "10px", background: value || "#6366f1", border: "2px solid var(--linha-15, rgba(255,255,255,0.15))", boxShadow: `0 0 0 4px ${value || "#6366f1"}22` }} />
+          <div style={{ width: "40px", height: "40px", borderRadius: "10px", background: value || "var(--accent)", border: "2px solid var(--linha-15, rgba(255,255,255,0.15))", boxShadow: `0 0 0 4px ${value || "var(--accent)"}22` }} />
         </div>
         <input
           type="text"
@@ -710,7 +710,7 @@ const TOPOLOGIA_REDES_CSS = `
   border: 1px solid var(--linha-07, rgba(255,255,255,0.07));
   border-radius: 14px;
   background:
-    radial-gradient(circle at 25% 50%, rgba(99,102,241,0.09), transparent 28%),
+    radial-gradient(circle at 25% 50%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 28%),
     linear-gradient(var(--sup-01, rgba(255,255,255,0.01)), var(--sup-01, rgba(255,255,255,0.01)));
 }
 .cfg-topologia__canvas::before {
@@ -751,8 +751,8 @@ const TOPOLOGIA_REDES_CSS = `
 }
 .cfg-topologia__node--omnimob {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  border: 2px solid rgba(99,102,241,0.8);
-  box-shadow: 0 0 24px rgba(99,102,241,0.13);
+  border: 2px solid color-mix(in srgb, var(--accent) 80%, transparent);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 13%, transparent);
   min-width: 170px;
 }
 .cfg-topologia__slot {
@@ -776,14 +776,14 @@ const TOPOLOGIA_REDES_CSS = `
   background: var(--sup-05, rgba(255,255,255,0.05));
   outline: none;
 }
-.cfg-topologia__node--canal:focus-visible { box-shadow: 0 0 0 3px rgba(99,102,241,.22); }
+.cfg-topologia__node--canal:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .cfg-topologia__node--fixo { cursor: default; padding-right: 34px; }
 .cfg-topologia__node--fixo:hover { transform: none; background: var(--bg, #111827); }
 .cfg-topologia__omni-icone {
   width: 34px; height: 34px; border-radius: 10px; flex: 0 0 auto;
   display: grid; place-items: center; font-size: 17px; font-weight: 800;
-  color: #fff; background: linear-gradient(135deg, #6366f1, #8b5cf6);
-  box-shadow: 0 6px 16px rgba(99,102,241,0.28);
+  color: var(--accent-tinta, #fff); background: var(--accent);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 28%, transparent);
   overflow: hidden;
 }
 /* Com logotipo, o disco sai da frente: superficie neutra e sem halo colorido.
@@ -848,9 +848,9 @@ const TOPOLOGIA_REDES_CSS = `
 .cfg-config-alvo { scroll-margin-top: 96px; border-radius: 18px; }
 .cfg-config-alvo--pulso { animation: cfg-config-destino 1.4s ease-out; }
 @keyframes cfg-config-destino {
-  0% { box-shadow: 0 0 0 0 rgba(99,102,241,.0); }
-  22% { box-shadow: 0 0 0 4px rgba(99,102,241,.28), 0 0 30px rgba(99,102,241,.16); }
-  100% { box-shadow: 0 0 0 0 rgba(99,102,241,.0); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
+  22% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 28%, transparent), 0 0 30px color-mix(in srgb, var(--accent) 16%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
 }
 
 @media (max-width: 680px) {
@@ -1565,7 +1565,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
 
           {tab === "perfil" && (<>
           {/* Dados da Empresa */}
-          <Secao cor="#6366f1" titulo="Dados da Empresa" icone={
+          <Secao cor="var(--accent)" titulo="Dados da Empresa" icone={
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
             </svg>
@@ -1765,7 +1765,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
 
           {/* Fica no Perfil porque é uma preferência de QUEM está logado, não
               da imobiliária: o reinício vale só para o próprio usuário. */}
-          <Secao cor="#818cf8" titulo="Tour guiado" icone={
+          <Secao cor="var(--accent)" titulo="Tour guiado" icone={
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="10" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
             </svg>

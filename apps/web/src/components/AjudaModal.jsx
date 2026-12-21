@@ -645,7 +645,7 @@ const CSS = `
   background: #0a0a0b;
   border: 1px solid #232326;
   box-shadow: 0 28px 70px -22px rgba(0,0,0,0.9), inset 0 1px 0 rgba(212,175,55,0.14);
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--fonte-painel, 'Plus Jakarta Sans'), 'Inter', system-ui, sans-serif;
   color: #e8e8ee;
   opacity: 0; transform: scale(0.96) translateY(10px);
   transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22,1,0.36,1);

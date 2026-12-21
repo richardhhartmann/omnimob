@@ -289,10 +289,10 @@ function StepIndicator({ current, onStepClick, lockedSteps = [], steps = STEPS }
                 style={{
                   width: "32px", height: "32px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
                   fontSize: "12px", fontWeight: "700", flexShrink: 0, transition: "all 0.3s ease",
-                  background: locked ? "var(--passo-travado-fundo, rgba(255,255,255,0.03))" : done ? "var(--primary, #6366f1)" : active ? "rgba(99,102,241,0.2)" : "var(--passo-fundo, rgba(255,255,255,0.06))",
-                  border: locked ? "2px dashed var(--passo-borda, rgba(255,255,255,0.12))" : done ? "2px solid var(--primary, #6366f1)" : active ? "2px solid rgba(99,102,241,0.8)" : "2px solid var(--passo-borda, rgba(255,255,255,0.12))",
-                  color: locked ? "var(--passo-travado-cor, rgba(255,255,255,0.2))" : done ? "#fff" : active ? "rgba(99,102,241,1)" : "var(--text-muted)",
-                  boxShadow: active ? "0 0 0 4px rgba(99,102,241,0.15)" : "none",
+                  background: locked ? "var(--passo-travado-fundo, rgba(255,255,255,0.03))" : done ? "var(--accent)" : active ? "color-mix(in srgb, var(--accent) 20%, transparent)" : "var(--passo-fundo, rgba(255,255,255,0.06))",
+                  border: locked ? "2px dashed var(--passo-borda, rgba(255,255,255,0.12))" : done ? "2px solid var(--accent)" : active ? "2px solid color-mix(in srgb, var(--accent) 80%, transparent)" : "2px solid var(--passo-borda, rgba(255,255,255,0.12))",
+                  color: locked ? "var(--passo-travado-cor, rgba(255,255,255,0.2))" : done ? "var(--accent-tinta)" : active ? "color-mix(in srgb, var(--accent) 100%, transparent)" : "var(--text-muted)",
+                  boxShadow: active ? "0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent)" : "none",
                   cursor: locked ? "not-allowed" : clickable ? "pointer" : "default",
                   opacity: locked ? 0.5 : 1,
                 }}
@@ -313,7 +313,7 @@ function StepIndicator({ current, onStepClick, lockedSteps = [], steps = STEPS }
               </span>
             </div>
             {i < steps.length - 1 && (
-              <div style={{ flex: 1, height: "2px", marginBottom: "18px", marginLeft: "8px", marginRight: "8px", background: done ? "var(--primary, #6366f1)" : "var(--passo-trilho, rgba(255,255,255,0.08))", borderRadius: "2px", transition: "background 0.4s ease" }} />
+              <div style={{ flex: 1, height: "2px", marginBottom: "18px", marginLeft: "8px", marginRight: "8px", background: done ? "var(--accent)" : "var(--passo-trilho, rgba(255,255,255,0.08))", borderRadius: "2px", transition: "background 0.4s ease" }} />
             )}
           </div>
         );
@@ -354,14 +354,14 @@ function AtributosSection({ atributos, selecionados, onChange, disabled }) {
                   <label key={atr.id} style={{
                     display: "flex", alignItems: "center", gap: "8px", padding: "8px 12px",
                     borderRadius: "8px", cursor: disabled ? "not-allowed" : "pointer",
-                    border: checked ? "1px solid rgba(99,102,241,0.5)" : "1px solid var(--linha-08, rgba(255,255,255,0.08))",
-                    background: checked ? "rgba(99,102,241,0.12)" : "var(--sup-02, rgba(255,255,255,0.02))",
+                    border: checked ? "1px solid color-mix(in srgb, var(--accent) 50%, transparent)" : "1px solid var(--linha-08, rgba(255,255,255,0.08))",
+                    background: checked ? "color-mix(in srgb, var(--accent) 12%, transparent)" : "var(--sup-02, rgba(255,255,255,0.02))",
                     transition: "all 0.15s ease", fontSize: "13px", userSelect: "none",
                     opacity: disabled ? 0.55 : 1,
                   }}>
                     <input
                       type="checkbox" checked={checked} onChange={() => toggle(atr.id)} disabled={disabled}
-                      style={{ accentColor: "var(--primary, #6366f1)", width: "14px", height: "14px", flexShrink: 0 }}
+                      style={{ accentColor: "var(--primary, var(--accent))", width: "14px", height: "14px", flexShrink: 0 }}
                     />
                     {atr.descricao}
                   </label>
@@ -458,7 +458,7 @@ function PropertyPreviewCard({ form, previewItems, cardRef }) {
             </span>
           )}
           {form.aceitaPermuta && (
-            <span style={{ position: "absolute", bottom: previewUrls.length > 1 ? "28px" : "10px", left: "10px", fontSize: "10px", fontWeight: "600", color: "#fff", background: "rgba(99,102,241,0.75)", backdropFilter: "blur(4px)", padding: "3px 8px", borderRadius: "999px" }}>
+            <span style={{ position: "absolute", bottom: previewUrls.length > 1 ? "28px" : "10px", left: "10px", fontSize: "10px", fontWeight: "600", color: "#fff", background: "color-mix(in srgb, var(--accent) 75%, transparent)", backdropFilter: "blur(4px)", padding: "3px 8px", borderRadius: "999px" }}>
               Aceita permuta
             </span>
           )}
@@ -557,9 +557,9 @@ function SugestaoCard({ rotulo, texto, onAplicar }) {
           onClick={() => { onAplicar(); setAplicado(true); }}
           style={{
             padding: "5px 14px", borderRadius: "7px", cursor: "pointer", flexShrink: 0, width: "auto",
-            background: aplicado ? "rgba(16,185,129,0.2)" : "rgba(99,102,241,0.15)",
-            border: `1px solid ${aplicado ? "rgba(16,185,129,0.5)" : "rgba(99,102,241,0.4)"}`,
-            color: aplicado ? "#34d399" : "rgba(129,140,248,1)", fontSize: "12px", fontWeight: "600",
+            background: aplicado ? "rgba(16,185,129,0.2)" : "color-mix(in srgb, var(--accent) 15%, transparent)",
+            border: `1px solid ${aplicado ? "rgba(16,185,129,0.5)" : "color-mix(in srgb, var(--accent) 40%, transparent)"}`,
+            color: aplicado ? "#34d399" : "color-mix(in srgb, var(--accent) 100%, transparent)", fontSize: "12px", fontWeight: "600",
           }}
         >
           {aplicado ? <><IconeCheck size={12} /> Aplicado</> : "Aplicar"}
@@ -575,7 +575,7 @@ function SugestaoCard({ rotulo, texto, onAplicar }) {
 function PostAvatar({ url, nome, size = 40, ring }) {
   const inner = url
     ? <img src={url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-    : <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg,#6366f1,#a855f7)", color: "#fff", fontWeight: 700, fontSize: size * 0.42 }}>{(nome || "?").charAt(0).toUpperCase()}</div>;
+    : <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--accent)", color: "var(--accent-tinta, #fff)", fontWeight: 700, fontSize: size * 0.42 }}>{(nome || "?").charAt(0).toUpperCase()}</div>;
   const circle = <div style={{ width: size, height: size, borderRadius: "50%", overflow: "hidden", flexShrink: 0 }}>{inner}</div>;
   if (!ring) return circle;
   return (
@@ -954,7 +954,7 @@ function PhotoGrid({ images, onRemove, onReorder, addInputId, showAddCard, disab
           onDragEnd={() => { dragFrom.current = null; setDragOver(null); }}
           style={{
             position: "relative", borderRadius: "10px", overflow: "hidden",
-            border: dragOver === i ? "2px solid rgba(99,102,241,0.8)" : "2px solid var(--linha-08, rgba(255,255,255,0.08))",
+            border: dragOver === i ? "2px solid color-mix(in srgb, var(--accent) 80%, transparent)" : "2px solid var(--linha-08, rgba(255,255,255,0.08))",
             cursor: "grab", transition: "border-color 0.15s, opacity 0.15s",
             opacity: dragOver === i ? 0.7 : 1,
             aspectRatio: "1",
@@ -1013,9 +1013,9 @@ function PhotoGrid({ images, onRemove, onReorder, addInputId, showAddCard, disab
                 display: "flex", alignItems: "center", gap: "3px", padding: "3px 8px",
                 borderRadius: "999px", cursor: "pointer", border: "none",
                 fontSize: "9px", fontWeight: 700, letterSpacing: "0.03em",
-                background: img.is360 ? "rgba(99,102,241,0.95)" : "rgba(0,0,0,0.6)",
+                background: img.is360 ? "color-mix(in srgb, var(--accent) 95%, transparent)" : "rgba(0,0,0,0.6)",
                 color: img.is360 ? "#fff" : "var(--tinta-85, rgba(255,255,255,0.85))",
-                boxShadow: img.is360 ? "0 2px 8px rgba(99,102,241,0.5)" : "none",
+                boxShadow: img.is360 ? "0 2px 8px color-mix(in srgb, var(--accent) 50%, transparent)" : "none",
               }}
             >
               360°
@@ -1105,7 +1105,7 @@ export function PropertyManagement({ onSubmitProperty, disabled, initialData, lo
                 desc: "Cadastre propriedades, defina valores, envie fotos e gerencie as informações.",
                 /* O índigo de Gerenciar Imóveis no Dashboard: é o mesmo
                    assunto, um nível abaixo. */
-                accent: "#6366f1",
+                accent: "var(--accent)",
               },
               {
                 onClick: () => navigate("/tipos-imovel"),
@@ -1214,7 +1214,7 @@ export function RepublishModal({ platform, onKeep, onReplace, onCancel }) {
             )}
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-            <button type="button" onClick={onKeep} style={{ ...optBase, background: "rgba(99,102,241,0.15)", border: "1px solid rgba(99,102,241,0.4)", color: "#c7d2fe" }}>
+            <button type="button" onClick={onKeep} style={{ ...optBase, background: "color-mix(in srgb, var(--accent) 15%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 40%, transparent)", color: "var(--accent)" }}>
               Manter o original + publicar novo
               <small style={{ fontSize: "12px", fontWeight: 400, opacity: 0.8 }}>Fica com dois posts no {nome}.</small>
             </button>
@@ -2762,7 +2762,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
             display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
             gap: "18px", borderRadius: "inherit", textAlign: "center",
             background: "rgba(10,12,24,0.84)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)",
-            border: "2px dashed rgba(99,102,241,0.75)",
+            border: "2px dashed color-mix(in srgb, var(--accent) 75%, transparent)",
             animation: "fadeIn 0.15s ease",
           }}
         >
@@ -2775,7 +2775,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
           <div style={{
             width: "76px", height: "76px", borderRadius: "50%",
             display: "flex", alignItems: "center", justifyContent: "center",
-            background: "rgba(99,102,241,0.18)", border: "1px solid rgba(99,102,241,0.45)", color: "#a5b4fc",
+            background: "color-mix(in srgb, var(--accent) 18%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 45%, transparent)", color: "var(--accent)",
             animation: "omnimob-drop-pulse 1.2s ease-in-out infinite",
           }}>
             <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -2880,8 +2880,8 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
                   <label htmlFor="foto-upload" style={{
                     display: "inline-flex", alignItems: "center", gap: "8px", padding: "10px 24px",
                     borderRadius: "10px", cursor: disabled ? "not-allowed" : "pointer",
-                    background: "rgba(99,102,241,0.15)", border: "1px solid rgba(99,102,241,0.3)",
-                    color: "rgba(99,102,241,1)", fontSize: "14px", fontWeight: "600",
+                    background: "color-mix(in srgb, var(--accent) 15%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 30%, transparent)",
+                    color: "color-mix(in srgb, var(--accent) 100%, transparent)", fontSize: "14px", fontWeight: "600",
                     opacity: disabled ? 0.55 : 1,
                   }}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -2917,23 +2917,23 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
 
               {canUse360 && temPanoramica && (
                 <p className="hint" style={{ marginTop: "-8px" }}>
-                  Foto panorâmica detectada — já marcamos como <strong style={{ color: "#a5b4fc" }}>360°</strong> para o tour virtual. Clique no selo no canto da foto se quiser desativar.
+                  Foto panorâmica detectada — já marcamos como <strong style={{ color: "var(--accent)" }}>360°</strong> para o tour virtual. Clique no selo no canto da foto se quiser desativar.
                 </p>
               )}
 
               {!canUse360 && temPanoramica && (
-                <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", padding: "14px 16px", borderRadius: "12px", background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.28)", fontSize: "13px", color: "var(--text)", marginTop: "-8px" }}>
+                <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", padding: "14px 16px", borderRadius: "12px", background: "color-mix(in srgb, var(--accent) 8%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 28%, transparent)", fontSize: "13px", color: "var(--text)", marginTop: "-8px" }}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: "1px" }}>
                     <circle cx="12" cy="12" r="10" /><path d="M12 8v8M8 12h8" />
                   </svg>
                   <div style={{ display: "flex", flexDirection: "column", gap: "8px", lineHeight: 1.5 }}>
                     <span>
-                      Detectamos uma <strong>foto panorâmica</strong>. O <strong style={{ color: "#a5b4fc" }}>Tour Virtual 360°</strong> está disponível a partir do plano <strong style={{ color: "#6366f1" }}>Profissional</strong> — no seu plano atual ela será exibida como uma imagem comum.
+                      Detectamos uma <strong>foto panorâmica</strong>. O <strong style={{ color: "var(--accent)" }}>Tour Virtual 360°</strong> está disponível a partir do plano <strong style={{ color: "var(--accent)" }}>Profissional</strong> — no seu plano atual ela será exibida como uma imagem comum.
                     </span>
                     <button
                       type="button"
                       onClick={() => navigate("/configuracoes?ver=plano")}
-                      style={{ alignSelf: "flex-start", width: "auto", padding: "7px 16px", fontSize: "12px", fontWeight: 600, borderRadius: "8px", background: "rgba(99,102,241,0.2)", border: "1px solid rgba(99,102,241,0.45)", color: "#c7d2fe", cursor: "pointer" }}
+                      style={{ alignSelf: "flex-start", width: "auto", padding: "7px 16px", fontSize: "12px", fontWeight: 600, borderRadius: "8px", background: "color-mix(in srgb, var(--accent) 20%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 45%, transparent)", color: "var(--accent)", cursor: "pointer" }}
                     >
                       Conhecer o plano Profissional
                     </button>
@@ -3202,7 +3202,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
                     Comodidades da região
                   </span>
                   {comodidadesLoading ? (
-                    <span style={{ fontSize: "12px", color: "rgba(99,102,241,1)" }}>Analisando a região com IA…</span>
+                    <span style={{ fontSize: "12px", color: "color-mix(in srgb, var(--accent) 100%, transparent)" }}>Analisando a região com IA…</span>
                   ) : comodidadesMsg ? (
                     <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>{comodidadesMsg}</span>
                   ) : null}
@@ -3219,18 +3219,18 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
                       <label key={c.key} style={{
                         display: "flex", alignItems: "center", gap: "8px", padding: "8px 12px",
                         borderRadius: "8px", cursor: disabled ? "not-allowed" : "pointer",
-                        border: checked ? "1px solid rgba(99,102,241,0.5)" : "1px solid var(--linha-08, rgba(255,255,255,0.08))",
-                        background: checked ? "rgba(99,102,241,0.12)" : "var(--sup-02, rgba(255,255,255,0.02))",
+                        border: checked ? "1px solid color-mix(in srgb, var(--accent) 50%, transparent)" : "1px solid var(--linha-08, rgba(255,255,255,0.08))",
+                        background: checked ? "color-mix(in srgb, var(--accent) 12%, transparent)" : "var(--sup-02, rgba(255,255,255,0.02))",
                         transition: "all 0.15s ease", fontSize: "13px", userSelect: "none",
                         opacity: disabled ? 0.55 : 1,
                       }}>
                         <input
                           type="checkbox" checked={checked} onChange={() => toggleComodidade(c.key)} disabled={disabled}
-                          style={{ accentColor: "var(--primary, #6366f1)", width: "14px", height: "14px", flexShrink: 0 }}
+                          style={{ accentColor: "var(--primary, var(--accent))", width: "14px", height: "14px", flexShrink: 0 }}
                         />
                         {/* O ícone acompanha o estado: aceso quando marcado,
                             apagado quando não — o mesmo sinal que a borda dá. */}
-                        <c.Icone size={15} style={{ flexShrink: 0, color: checked ? "#a5b4fc" : "var(--text-muted)" }} />
+                        <c.Icone size={15} style={{ flexShrink: 0, color: checked ? "var(--accent)" : "var(--text-muted)" }} />
                         {c.label}
                       </label>
                     );
@@ -3317,11 +3317,11 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
               <label style={{
                 display: "flex", alignItems: "center", gap: "12px", padding: "14px 16px", borderRadius: "12px",
                 cursor: disabled ? "not-allowed" : "pointer",
-                border: form.aceitaPermuta ? "1px solid rgba(99,102,241,0.5)" : "1px solid var(--linha-08, rgba(255,255,255,0.08))",
-                background: form.aceitaPermuta ? "rgba(99,102,241,0.1)" : "var(--sup-02, rgba(255,255,255,0.02))",
+                border: form.aceitaPermuta ? "1px solid color-mix(in srgb, var(--accent) 50%, transparent)" : "1px solid var(--linha-08, rgba(255,255,255,0.08))",
+                background: form.aceitaPermuta ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "var(--sup-02, rgba(255,255,255,0.02))",
                 transition: "all 0.2s ease", userSelect: "none", opacity: disabled ? 0.55 : 1,
               }}>
-                <input type="checkbox" checked={form.aceitaPermuta} onChange={(e) => set("aceitaPermuta", e.target.checked)} disabled={disabled} style={{ accentColor: "var(--primary, #6366f1)", width: "16px", height: "16px", flexShrink: 0 }} />
+                <input type="checkbox" checked={form.aceitaPermuta} onChange={(e) => set("aceitaPermuta", e.target.checked)} disabled={disabled} style={{ accentColor: "var(--primary, var(--accent))", width: "16px", height: "16px", flexShrink: 0 }} />
                 <div>
                   <span style={{ fontSize: "14px", fontWeight: "500" }}>Aceita permuta</span>
                   <span style={{ display: "block", fontSize: "12px", color: "var(--text-muted)", marginTop: "2px" }}>Proprietário aceita troca parcial ou total</span>
@@ -3737,7 +3737,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
                 <button
                   type="button"
                   onClick={() => { setSavedPropertyId(null); setForm(EMPTY); setStep(0); setPublishResults({}); setPublications([]); setSemIA(false); }}
-                  style={{ display: "flex", alignItems: "center", gap: "6px", padding: "9px 20px", borderRadius: "10px", background: "rgba(99,102,241,0.15)", border: "1px solid rgba(99,102,241,0.3)", color: "rgba(99,102,241,1)", fontSize: "13px", fontWeight: "600", cursor: "pointer", width: "auto" }}
+                  style={{ display: "flex", alignItems: "center", gap: "6px", padding: "9px 20px", borderRadius: "10px", background: "color-mix(in srgb, var(--accent) 15%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 30%, transparent)", color: "color-mix(in srgb, var(--accent) 100%, transparent)", fontSize: "13px", fontWeight: "600", cursor: "pointer", width: "auto" }}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
                   Cadastrar novo imóvel

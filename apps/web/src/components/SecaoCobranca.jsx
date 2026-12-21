@@ -294,8 +294,8 @@ export function SecaoCobranca({ session, Secao }) {
                       style={{
                         display: "inline-flex", alignItems: "center", gap: "7px", cursor: "pointer",
                         padding: "8px 14px", borderRadius: "999px", fontSize: "12.5px",
-                        background: periodo === op.periodo ? "rgba(99,102,241,0.18)" : "transparent",
-                        border: `1px solid ${periodo === op.periodo ? "rgba(99,102,241,0.55)" : "var(--linha-10, rgba(255,255,255,0.1))"}`,
+                        background: periodo === op.periodo ? "color-mix(in srgb, var(--accent) 18%, transparent)" : "transparent",
+                        border: `1px solid ${periodo === op.periodo ? "color-mix(in srgb, var(--accent) 55%, transparent)" : "var(--linha-10, rgba(255,255,255,0.1))"}`,
                         color: periodo === op.periodo ? "var(--text-main)" : "var(--text-muted)",
                       }}
                     >
@@ -320,7 +320,7 @@ export function SecaoCobranca({ session, Secao }) {
                     marginLeft: "auto", cursor: gerando ? "default" : "pointer",
                     padding: "10px 18px", borderRadius: "10px", border: 0,
                     fontSize: "13px", fontWeight: 600, color: "#fff",
-                    background: "var(--accent, #6366f1)", opacity: gerando ? 0.6 : 1,
+                    background: "var(--accent, var(--accent))", opacity: gerando ? 0.6 : 1,
                   }}
                 >
                   {gerando ? "Gerando…" : "Gerar código Pix"}
@@ -492,7 +492,7 @@ function LinhaDePagamento({ p, aoVerRecibo }) {
             href={p.reciboUrl}
             target="_blank"
             rel="noreferrer"
-            style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12.5px", color: "#a5b4fc" }}
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12.5px", color: "var(--accent)" }}
           >
             Fatura <ArrowSquareOut size={13} />
           </a>

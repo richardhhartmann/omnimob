@@ -184,7 +184,7 @@ export function SelectCustom({
 
   const corBorda = invalid
     ? "rgba(239,68,68,0.6)"
-    : aberto ? "rgba(99,102,241,0.7)" : "var(--campo-borda, rgba(255,255,255,0.1))";
+    : aberto ? "color-mix(in srgb, var(--accent) 70%, transparent)" : "var(--campo-borda, rgba(255,255,255,0.1))";
 
   return (
     <div ref={rootRef} style={{ position: "relative", ...style }}>
@@ -207,7 +207,7 @@ export function SelectCustom({
           cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.55 : 1,
           // Neutraliza o `button:hover` global do styles.css (translateY + sombra).
           transform: "none",
-          boxShadow: aberto ? "0 0 0 3px rgba(99,102,241,0.15)" : "none",
+          boxShadow: aberto ? "0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent)" : "none",
           transition: "border-color 0.2s, box-shadow 0.2s",
           ...(flash ? { animation: "field-flash-red 0.5s ease-in-out 0s 4" } : {}),
         }}
@@ -259,7 +259,7 @@ export function SelectCustom({
             border: "1px solid var(--menu-borda, var(--linha-12, rgba(255,255,255,0.12)))", borderRadius: "12px",
             boxShadow: "var(--menu-sombra, 0 22px 48px rgba(0,0,0,0.55))",
             animation: "fadeIn 0.15s ease-out",
-            fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+            fontFamily: "var(--fonte-painel, 'Plus Jakarta Sans'), system-ui, sans-serif",
             color: "var(--menu-cor, #f8fafc)",
           }}
         >
@@ -294,8 +294,8 @@ export function SelectCustom({
                 style={{
                   display: "flex", alignItems: opt.description ? "flex-start" : "center", gap: "10px",
                   padding: t.optPadding, borderRadius: "9px", cursor: "pointer",
-                  background: escolhido && cor ? `${cor}1f` : escolhido ? "rgba(99,102,241,0.14)" : ativo ? "var(--menu-realce, rgba(255,255,255,0.06))" : "transparent",
-                  border: `1px solid ${escolhido ? (cor ? `${cor}59` : "rgba(99,102,241,0.4)") : "transparent"}`,
+                  background: escolhido && cor ? `${cor}1f` : escolhido ? "color-mix(in srgb, var(--accent) 14%, transparent)" : ativo ? "var(--menu-realce, rgba(255,255,255,0.06))" : "transparent",
+                  border: `1px solid ${escolhido ? (cor ? `${cor}59` : "color-mix(in srgb, var(--accent) 40%, transparent)") : "transparent"}`,
                   transition: "background 0.12s",
                 }}
               >
@@ -313,7 +313,7 @@ export function SelectCustom({
                   )}
                 </span>
                 {escolhido && (
-                  <span style={{ color: cor || "#a5b4fc", flexShrink: 0, marginTop: opt.description ? "3px" : 0, display: "flex" }}>
+                  <span style={{ color: cor || "var(--accent)", flexShrink: 0, marginTop: opt.description ? "3px" : 0, display: "flex" }}>
                     <IconCheck />
                   </span>
                 )}

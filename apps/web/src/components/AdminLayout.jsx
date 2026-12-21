@@ -2027,9 +2027,9 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
 .ds-topo__icone {
   flex: none; width: 34px; height: 34px; border-radius: 10px;
   display: flex; align-items: center; justify-content: center;
-  color: var(--modulo-acento, #6366f1);
-  background: color-mix(in srgb, var(--modulo-acento, #6366f1) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--modulo-acento, #6366f1) 22%, transparent);
+  color: var(--modulo-acento, var(--accent));
+  background: color-mix(in srgb, var(--modulo-acento, var(--accent)) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--modulo-acento, var(--accent)) 22%, transparent);
 }
 /* Em tela estreita ele sai: ali a largura toda e do titulo. */
 @media (max-width: 560px) {
@@ -2129,16 +2129,16 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
      moldura, e aqui ele competia com o proprio icone preenchido. Cinza a 50%
      sobre o quase-preto da barra da o degrau sem virar uma cor. */
   --s-ativo: rgba(70,70,70,0.5);
-  --s-accent: #818cf8;
+  --s-accent: var(--accent);
   --s-sombra: 24px 0 60px -24px rgba(0,0,0,0.75);
-  /* Vem do perfil do tenant (inline, logo acima no JSX). O #4f46e5 é só a rede
+  /* Vem do perfil do tenant (inline, logo acima no JSX). O var(--accent-hover) é só a rede
      de segurança para quando a sessão ainda não trouxe a cor. */
-  --s-avatar: var(--tenant-primary, #4f46e5);
+  --s-avatar: var(--tenant-primary, var(--accent-hover));
   --s-avatar-ink: var(--tenant-primary-ink, #fff);
   --s-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   display: flex; min-height: 100vh;
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--fonte-painel, 'Plus Jakarta Sans'), 'Inter', system-ui, sans-serif;
   position: relative;
   /* O espaco da faixa fixa do topo. Com o box-sizing border-box global
      (styles.css, no reset) ele entra DENTRO dos 100vh e nao cria rolagem. */
@@ -2386,7 +2386,7 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
 .ds-shell[data-tema="claro"] .ds-mod:not(.ds-mod--arte-clara) .ds-mod__palavra {
   display: block;
   font-size: 15px; font-weight: 700; letter-spacing: -0.015em;
-  color: var(--modulo-acento, #6366f1); white-space: nowrap;
+  color: var(--modulo-acento, var(--accent)); white-space: nowrap;
 }
 
 /* Em tela estreita a faixa aperta, e o nome da imobiliaria dentro do rolo do
@@ -2430,7 +2430,7 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
   /* O simetrico da pilula: sobre #f6f7f9 quem da o degrau e a tinta ESCURA a
      8%. O cinza a 50% do tema escuro, aqui, seria mais claro que o fundo. */
   --s-ativo: rgba(15,23,42,0.08);
-  --s-accent: #4f46e5;
+  --s-accent: var(--accent-hover);
   /* A sombra preta a 75% do escuro vira uma nuvem cinza sobre fundo claro.
      Aqui ela encolhe e clareia — mesma funcao, tinta de novo invertida. */
   --s-sombra: 18px 0 40px -22px rgba(15,23,42,0.30);
@@ -2465,7 +2465,7 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
   background:
     radial-gradient(880px 460px at 82% -6%, rgba(139,92,246,0.11), transparent 68%),
     radial-gradient(560px 340px at 14% 2%, rgba(212,175,55,0.075), transparent 62%),
-    radial-gradient(700px 500px at 98% 92%, rgba(99,102,241,0.07), transparent 70%);
+    radial-gradient(700px 500px at 98% 92%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%);
 }
 
 /* Acima da iluminação. A sidebar já tinha z-index próprio; o conteúdo não. */
@@ -2649,7 +2649,7 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
 .ds-mod {
   flex-shrink: 0;
   border-bottom: 1px solid var(--s-border);
-  background: color-mix(in srgb, var(--modulo-acento, #6366f1) 7%, transparent);
+  background: color-mix(in srgb, var(--modulo-acento, var(--accent)) 7%, transparent);
 }
 .ds-mod__atual, .ds-mod.is-solo {
   display: flex; align-items: center; gap: 10px;
@@ -2819,9 +2819,10 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
 .ds-group { display: flex; flex-direction: column; gap: 6px; }
 .ds-side:not(.is-aberta):not(.is-fechando) .ds-group { gap: 10px; }
 .ds-side:not(.is-aberta):not(.is-fechando) .ds-nav { padding: 10px 3px; gap: 12px; }
+/* Rótulo de seção em letra de texto, pequeno e apagado: a ordem da barra já
+   diz que é um grupo, e a caixa alta espaçada em mono era enfeite de modelo. */
 .ds-group__label {
-  font-family: var(--s-mono); font-size: 8.5px; letter-spacing: 0.16em;
-  text-transform: uppercase; color: var(--s-rotulo); font-weight: 600;
+  font-size: 12px; color: var(--s-rotulo); font-weight: 500;
   padding: 4px 25px 5px;
 }
 /* O .ds-group__rule foi embora. Ver o comentario no JSX: com o nome de cada
@@ -2873,7 +2874,7 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
 }
 .ds-shell .ds-secao__seletor:hover, .ds-secao.is-aberto .ds-secao__seletor { background: var(--s-hover); }
 .ds-shell .ds-secao__seletor > svg:first-child { flex: none; color: var(--s-text); }
-.ds-shell .ds-secao__seletor.is-secao > svg:first-child { color: var(--modulo-acento, #6366f1); }
+.ds-shell .ds-secao__seletor.is-secao > svg:first-child { color: var(--modulo-acento, var(--accent)); }
 .ds-secao__nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ds-shell .ds-secao__seta { flex: none; color: var(--s-rotulo); }
 .ds-secao__opcoes {
@@ -2890,16 +2891,16 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
 }
 .ds-shell .ds-secao__opcao:hover { background: var(--s-hover); color: var(--s-strong); transform: none; }
 .ds-shell .ds-secao__opcao.is-atual { color: var(--s-strong); font-weight: 600; }
-.ds-shell .ds-secao__opcao > svg:first-child { flex: none; color: var(--modulo-acento, #6366f1); }
+.ds-shell .ds-secao__opcao > svg:first-child { flex: none; color: var(--modulo-acento, var(--accent)); }
 .ds-secao__opcao > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ds-shell .ds-secao__marca { flex: none; color: var(--modulo-acento, #6366f1); }
+.ds-shell .ds-secao__marca { flex: none; color: var(--modulo-acento, var(--accent)); }
 .ds-shell .ds-secao__opcao--editar { margin-top: 3px; border-top: 1px solid var(--s-border); border-radius: 0 0 8px 8px; padding-top: 9px; }
 .ds-shell .ds-secao__opcao--editar > svg:first-child { color: var(--s-text); }
 .ds-secao-vazia { margin: 0; padding: 4px 25px; font-size: 12px; line-height: 1.5; color: var(--s-text); }
 .ds-secao-vazia strong { color: var(--s-strong); font-weight: 600; }
 .ds-shell .ds-secao-vazia button {
   display: inline; width: auto; padding: 0; border: 0; background: none; cursor: pointer;
-  font: inherit; font-weight: 600; color: var(--modulo-acento, #6366f1); text-decoration: underline; text-underline-offset: 2px;
+  font: inherit; font-weight: 600; color: var(--modulo-acento, var(--accent)); text-decoration: underline; text-underline-offset: 2px;
 }
 .ds-shell .ds-personalizar {
   display: flex; align-items: center; gap: 10px; width: auto;
@@ -3103,7 +3104,7 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
   top: 4px;
   bottom: 6px;
   width: 1px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--modulo-acento, #818cf8) 45%, transparent), var(--s-sep));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--modulo-acento, var(--accent)) 45%, transparent), var(--s-sep));
   transform: scaleY(0);
   transform-origin: top;
   transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0.04s;
@@ -3209,7 +3210,7 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .ds-profile__role {
-  font-family: var(--s-mono); font-size: 8.5px; letter-spacing: 0.1em; text-transform: uppercase;
+  font-size: 11.5px;
   color: var(--s-text); line-height: 1.3;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }

@@ -21,7 +21,7 @@ import { podeVerAgenda } from "../utils/agenda.js";
 
    ── A FORMA DE UM GRUPO ──
 
-     { label?: "IMÓVEIS", itens: [ { key, Icon, label, active, onClick|href,
+     { label?: "Imóveis", itens: [ { key, Icon, label, active, onClick|href,
                                      badge?, beta?, subitens?, bloqueado? } ] }
 
    `label` ausente = grupo sem título (o primeiro, com o Dashboard). Grupo que
@@ -98,7 +98,7 @@ export function gruposDoHub(ctx) {
       ],
     },
     {
-      label: "IMÓVEIS",
+      label: "Imóveis",
       itens: cargo?.gerenciarImoveis ? [
         {
           key: "imoveis-novo", Icon: Buildings, label: "Gerenciar Imóveis",
@@ -121,7 +121,7 @@ export function gruposDoHub(ctx) {
       ] : [],
     },
     {
-      label: "RELACIONAMENTO",
+      label: "Relacionamento",
       itens: [
         /* Um item só para tudo que é leitura do que aconteceu: leads, relatório
            mensal, funil e comissões. O rótulo é "Relatórios" e o destino é a
@@ -148,14 +148,14 @@ export function gruposDoHub(ctx) {
       ],
     },
     {
-      label: "GESTÃO",
+      label: "Gestão",
       itens: [
         podeVerAgenda(cargo) && { key: "agenda", Icon: CalendarDots, label: "Agenda", active: p === "/agenda", onClick: () => navigate("/agenda") },
         cargo?.gerenciarFinanceiro && { key: "financeiro", Icon: Wallet, label: "Financeiro", active: p === "/financeiro", onClick: () => navigate("/financeiro") },
       ],
     },
     {
-      label: "EQUIPE",
+      label: "Equipe",
       itens: [
         cargo?.gerenciarUsuarios && { key: "usuarios", Icon: UserSquare, label: "Usuários", active: flags.isUsuarios, onClick: () => navigate("/usuarios") },
         cargo?.gerenciarCargos && { key: "cargos", Icon: Shield, label: "Cargos", active: flags.isCargos, onClick: () => navigate("/cargos") },
@@ -166,7 +166,7 @@ export function gruposDoHub(ctx) {
       ],
     },
     {
-      label: "VITRINE",
+      label: "Vitrine",
       itens: [
         itemDeConfiguracoes(ctx),
         cargo?.editarPagina && { key: "editar-pagina", Icon: PencilSimple, label: "Editar Página", active: flags.isShowcaseEditor, href: showcaseEditorLink, beta: true },
@@ -212,7 +212,7 @@ export function gruposDoFlow(ctx) {
       ],
     },
     {
-      label: "CAPTAÇÃO",
+      label: "Captação",
       itens: [
         cargo?.gerenciarCaptacao && {
           key: "flow-captacao", Icon: Broadcast, label: "Fontes de Captação",
@@ -225,7 +225,7 @@ export function gruposDoFlow(ctx) {
       ],
     },
     {
-      label: "NEGÓCIOS",
+      label: "Negócios",
       itens: [
         cargo?.gerenciarNegocios && {
           key: "flow-funil", Icon: Kanban, label: "Funil de Vendas",
@@ -239,7 +239,7 @@ export function gruposDoFlow(ctx) {
       ],
     },
     {
-      label: "CONTRATOS",
+      label: "Contratos",
       itens: [
         cargo?.gerenciarContratos && {
           key: "flow-contratos", Icon: FileText, label: "Contratos",
@@ -269,7 +269,7 @@ export function gruposDoFlow(ctx) {
       ],
     },
     {
-      label: "CONFIGURAÇÃO",
+      label: "Configuração",
       itens: [
         /* O MESMÍSSIMO item do Hub — ver `itemDeConfiguracoes`. Uma segunda
            tela de configuração, com plano, cobrança e domínio duplicados, é a

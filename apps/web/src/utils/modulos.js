@@ -83,7 +83,7 @@ export const FLOW = "FLOW";
    ── O ACENTO SAI DA LOGO, E NÃO O CONTRÁRIO ──
 
    `acento` é o que o item ativo da barra e os realces pintam, e ele COPIA a cor
-   do wordmark: índigo no Hub (a cor que o painel sempre teve) e o rosa da
+   do wordmark: o latão do logo no Hub e o rosa da
    palavra "flow" no Flow.
 
    O Flow chegou a nascer verde-azulado, antes de a arte existir. Ficou errado
@@ -114,14 +114,15 @@ export const MODULOS = [
     descricao:
       "Onde a imobiliária cadastra os imóveis, monta a vitrine pública, recebe os " +
       "interessados e organiza a equipe.",
-    acento: "#6366f1",
-    acentoSuave: "rgba(99,102,241,0.14)",
+    /* O latão do logo. Variável, e não cor: o tom muda com o tema (ver
+       "IDENTIDADE DO PAINEL" no styles.css), e tudo que lê o acento o usa em CSS. */
+    acento: "var(--accent)",
+    acentoSuave: "color-mix(in srgb, var(--accent) 14%, transparent)",
     /* A tinta que vai SOBRE o acento cheio — hoje, a faixa que corre no menu de
-       módulos. Preto tem mais contraste matemático nos dois acentos, mas no
-       índigo a palavra fica pesada e some do conjunto; branco é o que a marca
-       usa. Declarada por módulo, e não fixa no CSS, porque a resposta muda com
-       a cor: no rosa do Flow o preto continua sendo o melhor. */
-    tinta: "#ffffff",
+       módulos. Declarada por módulo, e não fixa no CSS, porque a resposta muda
+       com a cor: no latão ela segue o tema (escura no escuro, branca no claro);
+       no rosa do Flow o preto é o melhor. */
+    tinta: "var(--accent-tinta)",
     /* Para onde a pessoa vai ao entrar neste módulo. Função e não string: no
        Hub o destino depende de `verPainelGestor`, e cravar "/" mandaria o
        gestor para a tela errada toda vez que ele trocasse de módulo. */

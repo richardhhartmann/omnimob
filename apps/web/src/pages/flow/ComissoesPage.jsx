@@ -88,7 +88,7 @@ export function ComissoesPage({ session }) {
           <StatGrid>
             <StatCard label="Vendido no mês" value={reais(dados.totais.vendido, { curto: true })} accent="#14b8a6" icon={<Coins size={19} weight="fill" />} />
             <StatCard label="Comissão total" value={reais(dados.totais.comissao, { curto: true })} accent="#d4af37" icon={<Coins size={19} weight="fill" />} />
-            <StatCard label="Ficou com a casa" value={reais(dados.totais.imobiliaria, { curto: true })} accent="#6366f1" icon={<Coins size={19} weight="fill" />} />
+            <StatCard label="Ficou com a casa" value={reais(dados.totais.imobiliaria, { curto: true })} accent="var(--accent)" icon={<Coins size={19} weight="fill" />} />
             <StatCard label="Foi para a equipe" value={reais(dados.totais.corretores, { curto: true })} accent="#10b981" icon={<Coins size={19} weight="fill" />} />
           </StatGrid>
 

@@ -467,7 +467,7 @@ ${HORARIO_ATENDIMENTO_CSS}
   color: #cbd5e1; font-family: inherit; font-size: 12.5px; font-weight: 600;
 }
 .pi-tema:hover { background: var(--sup-06, rgba(255,255,255,0.06)); color: #f1f5f9; box-shadow: none; transform: none; }
-.pi-tema.is-ativo { border-color: rgba(129,140,248,0.55); background: rgba(129,140,248,0.12); color: #f1f5f9; }
+.pi-tema.is-ativo { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: #f1f5f9; }
 .pi-tema__amostra {
   width: 15px; height: 15px; border-radius: 5px; flex-shrink: 0;
   border: 1px solid var(--linha-22, rgba(255,255,255,0.22));

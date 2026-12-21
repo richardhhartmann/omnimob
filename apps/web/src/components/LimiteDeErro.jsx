@@ -80,7 +80,7 @@ const CSS = `
 .lim-erro {
   min-height: 100vh; display: grid; place-items: center; padding: 24px;
   background: #0a0a0b; color: #e8e8ee;
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--fonte-painel, 'Plus Jakarta Sans'), 'Inter', system-ui, sans-serif;
 }
 /* Dentro do painel a moldura continua de pé, no tema dela. */
 .lim-erro.is-dentro { min-height: 60vh; background: transparent; color: inherit; }

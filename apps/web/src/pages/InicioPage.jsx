@@ -57,7 +57,7 @@ const AUSENTE = "—";
 function Indicador({ icone, cor, rotulo, valor, apoio, comparacao }) {
   return (
     <div className="ig-card">
-      <span className="ig-card__icone" style={{ background: `${cor}1f`, color: cor }}>{icone}</span>
+      <span className="ig-card__icone" style={{ background: `color-mix(in srgb, ${cor} 12%, transparent)`, color: cor }}>{icone}</span>
       <div className="ig-card__corpo">
         <strong className="ig-card__valor">{valor}</strong>
         <span className="ig-card__rotulo">{rotulo}</span>
@@ -97,7 +97,7 @@ const HUMOR = {
   BOM:      { cor: "#10b981", Icone: TrendUp },
   ATENCAO:  { cor: "#f59e0b", Icone: Target },
   RUIM:     { cor: "#ef4444", Icone: TrendDown },
-  NEUTRO:   { cor: "#6366f1", Icone: Sparkle },
+  NEUTRO:   { cor: "var(--accent)", Icone: Sparkle },
 };
 
 function LeituraDaIA({ analise }) {
@@ -227,7 +227,7 @@ export function InicioPage({ session }) {
       {carregando ? <SkeletonStats count={4} /> : dados ? (
         <div className="ig-grade" data-tour="gestor-indicadores">
           <Indicador
-            icone={<Users size={20} weight="fill" />} cor="#6366f1"
+            icone={<Users size={20} weight="fill" />} cor="var(--accent)"
             rotulo="Interessados hoje" valor={dados.hoje.interessados}
             comparacao={contraOntem(dados.hoje.interessados, dados.hoje.interessadosOntem)}
           />

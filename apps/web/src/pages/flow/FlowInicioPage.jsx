@@ -232,7 +232,7 @@ export function FlowInicioPage({ session }) {
         ) : null}
         {cargo?.gerenciarNegocios ? (
           <AtalhoFlow
-            Icon={ListChecks} cor="#6366f1"
+            Icon={ListChecks} cor="var(--accent)"
             titulo="Todos os negócios"
             texto={
               emAberto.quantidade

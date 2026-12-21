@@ -74,7 +74,7 @@ export const MODAL_CSS = `
 
 .pm-resumo {
   border-radius: 13px; padding: 14px 16px;
-  background: rgba(99,102,241,0.09); border: 1px solid rgba(99,102,241,0.22);
+  background: color-mix(in srgb, var(--accent) 9%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
   animation: pmResumo 0.3s var(--ease-out) both;
 }
 @keyframes pmResumo {

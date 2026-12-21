@@ -133,8 +133,8 @@ export const ABAS_PAGAMENTO_CSS = `
   padding: 0; margin: 0; border: 0;
 }
 .pgto-aba:hover { color: #e2e8f0; }
-.pgto-aba.is-on { background: #6366f1; border-color: #6366f1; color: #fff; }
-.pgto-aba:focus-within { outline: 2px solid rgba(99,102,241,0.7); outline-offset: 2px; }
+.pgto-aba.is-on { background: var(--accent); border-color: var(--accent); color: var(--accent-tinta, #fff); }
+.pgto-aba:focus-within { outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); outline-offset: 2px; }
 .pgto-aba__icone { display: inline-flex; }
 
 /* No celular a linha de tres vira coluna: com 320px de largura, tres colunas

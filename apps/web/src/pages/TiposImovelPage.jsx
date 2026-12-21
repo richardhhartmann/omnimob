@@ -53,20 +53,20 @@ function AreaFieldsEditor({ value, onChange }) {
             <label key={opt.key} style={{
               display: "flex", alignItems: "center", gap: "10px", padding: "10px 14px",
               borderRadius: "10px", cursor: "pointer",
-              border: checked ? "1px solid rgba(99,102,241,0.5)" : "1px solid var(--linha-08, rgba(255,255,255,0.08))",
-              background: checked ? "rgba(99,102,241,0.10)" : "var(--sup-02, rgba(255,255,255,0.02))",
+              border: checked ? "1px solid color-mix(in srgb, var(--accent) 50%, transparent)" : "1px solid var(--linha-08, rgba(255,255,255,0.08))",
+              background: checked ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "var(--sup-02, rgba(255,255,255,0.02))",
               transition: "all 0.15s", userSelect: "none",
             }}>
               <input
                 type="checkbox"
                 checked={checked}
                 onChange={() => toggle(opt.key)}
-                style={{ accentColor: "#6366f1", width: "14px", height: "14px", flexShrink: 0 }}
+                style={{ accentColor: "var(--accent)", width: "14px", height: "14px", flexShrink: 0 }}
               />
               <div style={{ minWidth: 0 }}>
                 <span style={{ fontSize: "13px", fontWeight: 500 }}>{opt.label}</span>
                 {isPrincipal && (
-                  <span style={{ display: "block", fontSize: "10px", fontWeight: 600, color: "#818cf8", marginTop: "2px" }}>
+                  <span style={{ display: "block", fontSize: "10px", fontWeight: 600, color: "var(--accent)", marginTop: "2px" }}>
                     principal · obrigatório
                   </span>
                 )}
@@ -818,9 +818,9 @@ export function TiposImovelPage({ session }) {
                       ) : fields.map((k, i) => (
                         <span key={k} style={{
                           fontSize: "11px", fontWeight: "600", padding: "2px 9px", borderRadius: "20px",
-                          background: i === 0 ? "rgba(99,102,241,0.18)" : "var(--sup-07, rgba(255,255,255,0.07))",
-                          color: i === 0 ? "#a5b4fc" : "var(--text-muted)",
-                          border: i === 0 ? "1px solid rgba(99,102,241,0.3)" : "1px solid transparent",
+                          background: i === 0 ? "color-mix(in srgb, var(--accent) 18%, transparent)" : "var(--sup-07, rgba(255,255,255,0.07))",
+                          color: i === 0 ? "var(--accent)" : "var(--text-muted)",
+                          border: i === 0 ? "1px solid color-mix(in srgb, var(--accent) 30%, transparent)" : "1px solid transparent",
                         }}>
                           {i === 0 ? <IconeEstrela size={10} style={{ marginRight: 4, color: "#d4af37" }} /> : null}{AREA_LABEL[k] ?? k}
                         </span>

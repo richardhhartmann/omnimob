@@ -992,7 +992,7 @@ export const CHAMADOS_CSS = `
 .dl-root .wa-compor .wa-icone-btn { width: 42px; height: 42px; }
 .dl-root .wa-enviar {
   flex: none; width: 42px; height: 42px; padding: 0; border-radius: 999px; border: 0; box-shadow: none;
-  background: var(--accent); color: #fff; cursor: pointer;
+  background: var(--accent); color: var(--accent-tinta, #fff); cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
   transition: background 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
 }

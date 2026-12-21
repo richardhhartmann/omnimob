@@ -175,11 +175,11 @@ function PhotoCarousel({ images }) {
               key={img.id || i}
               type="button"
               onClick={() => setIdx(i)}
-              style={{ position: "relative", width: "52px", height: "52px", flexShrink: 0, borderRadius: "8px", overflow: "hidden", padding: 0, cursor: "pointer", border: i === idx ? "2px solid #6366f1" : "2px solid var(--linha-12, rgba(255,255,255,0.12))", background: "none" }}
+              style={{ position: "relative", width: "52px", height: "52px", flexShrink: 0, borderRadius: "8px", overflow: "hidden", padding: 0, cursor: "pointer", border: i === idx ? "2px solid var(--accent)" : "2px solid var(--linha-12, rgba(255,255,255,0.12))", background: "none" }}
             >
               <img src={img.url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
               {img.is360 && (
-                <span style={{ position: "absolute", bottom: "2px", right: "2px", fontSize: "7px", fontWeight: 800, color: "#fff", background: "rgba(99,102,241,0.95)", padding: "1px 4px", borderRadius: "999px", lineHeight: 1.3 }}>360°</span>
+                <span style={{ position: "absolute", bottom: "2px", right: "2px", fontSize: "7px", fontWeight: 800, color: "#fff", background: "color-mix(in srgb, var(--accent) 95%, transparent)", padding: "1px 4px", borderRadius: "999px", lineHeight: 1.3 }}>360°</span>
               )}
             </button>
           ))}
@@ -382,7 +382,7 @@ export function PropertyInsightsPage({ session }) {
                 </span>
               )}
               {property?.finalidade && (
-                <span style={{ fontSize: "10px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.05em", color: "#a5b4fc", background: "rgba(99,102,241,0.15)", padding: "3px 10px", borderRadius: "999px" }}>
+                <span style={{ fontSize: "10px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--accent)", background: "color-mix(in srgb, var(--accent) 15%, transparent)", padding: "3px 10px", borderRadius: "999px" }}>
                   {FINALIDADE_LABEL[property.finalidade]}
                 </span>
               )}
@@ -392,7 +392,7 @@ export function PropertyInsightsPage({ session }) {
                 </span>
               )}
               {property?.aceitaPermuta && (
-                <span style={{ fontSize: "10px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.05em", color: "#818cf8", background: "rgba(99,102,241,0.12)", padding: "3px 10px", borderRadius: "999px" }}>
+                <span style={{ fontSize: "10px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--accent)", background: "color-mix(in srgb, var(--accent) 12%, transparent)", padding: "3px 10px", borderRadius: "999px" }}>
                   Aceita permuta
                 </span>
               )}
@@ -512,7 +512,7 @@ export function PropertyInsightsPage({ session }) {
         <Section title="Atributos">
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
             {atributos.map((a) => (
-              <span key={a} style={{ fontSize: "13px", color: "#c7d2fe", background: "rgba(99,102,241,0.12)", border: "1px solid rgba(99,102,241,0.25)", padding: "6px 12px", borderRadius: "999px" }}>
+              <span key={a} style={{ fontSize: "13px", color: "var(--accent)", background: "color-mix(in srgb, var(--accent) 12%, transparent)", border: "1px solid color-mix(in srgb, var(--accent) 25%, transparent)", padding: "6px 12px", borderRadius: "999px" }}>
                 {a}
               </span>
             ))}

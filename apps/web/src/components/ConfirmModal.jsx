@@ -11,9 +11,9 @@ const TONS = {
   danger:  { ico: "#f87171", icoBg: "rgba(239,68,68,0.12)", icoBorda: "rgba(239,68,68,0.2)",
              borda: "rgba(239,68,68,0.35)", fundo: "rgba(239,68,68,0.15)", texto: "#fca5a5",
              fundoHover: "rgba(239,68,68,0.28)" },
-  primary: { ico: "#a5b4fc", icoBg: "rgba(99,102,241,0.14)", icoBorda: "rgba(99,102,241,0.24)",
-             borda: "rgba(99,102,241,0.45)", fundo: "rgba(99,102,241,0.20)", texto: "#c7d2fe",
-             fundoHover: "rgba(99,102,241,0.34)" },
+  primary: { ico: "var(--accent)", icoBg: "color-mix(in srgb, var(--accent) 14%, transparent)", icoBorda: "color-mix(in srgb, var(--accent) 24%, transparent)",
+             borda: "color-mix(in srgb, var(--accent) 45%, transparent)", fundo: "color-mix(in srgb, var(--accent) 20%, transparent)", texto: "var(--accent)",
+             fundoHover: "color-mix(in srgb, var(--accent) 34%, transparent)" },
 };
 
 export function ConfirmModal({ open, message, confirmLabel = "Confirmar", tone = "danger", onConfirm, onCancel }) {

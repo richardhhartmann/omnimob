@@ -112,7 +112,7 @@ export function MarcaDaguaConfig({ logoUrl, ativa, opacidade, onAtiva, onOpacida
           <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "14px 16px", borderRadius: "12px", background: "var(--sup-02, rgba(255,255,255,0.02))", border: "1px solid var(--linha-08, rgba(255,255,255,0.08))" }}>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "10px" }}>
               <span style={{ fontSize: "13px", fontWeight: 600 }}>Intensidade da marca</span>
-              <span style={{ fontSize: "13px", fontWeight: 700, fontVariantNumeric: "tabular-nums", color: "var(--accent, #818cf8)" }}>
+              <span style={{ fontSize: "13px", fontWeight: 700, fontVariantNumeric: "tabular-nums", color: "var(--accent, var(--accent))" }}>
                 {valor}%
               </span>
             </div>
@@ -123,7 +123,7 @@ export function MarcaDaguaConfig({ logoUrl, ativa, opacidade, onAtiva, onOpacida
               step={5}
               value={valor}
               onChange={(e) => onOpacidade(Number(e.target.value))}
-              style={{ width: "100%", accentColor: "var(--accent, #818cf8)" }}
+              style={{ width: "100%", accentColor: "var(--accent, var(--accent))" }}
               aria-label="Intensidade da marca d'água"
             />
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "var(--text-muted)" }}>

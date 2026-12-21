@@ -102,7 +102,7 @@ export const PRIMEIRO_ACESSO_CSS = `
   background: rgba(5,7,12,0.76);
   backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
   animation: paVeu 0.26s ease both;
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--fonte-painel, 'Plus Jakarta Sans'), 'Inter', system-ui, sans-serif;
 }
 @keyframes paVeu { from { opacity: 0; } to { opacity: 1; } }
 
@@ -123,8 +123,8 @@ export const PRIMEIRO_ACESSO_CSS = `
    olho cair primeiro nela e só depois no título. */
 .pa-icone {
   width: 58px; height: 58px; border-radius: 999px; display: grid; place-items: center;
-  margin-bottom: 14px; color: var(--accent-soft, #a5b4fc);
-  background: rgba(99,102,241,0.15); border: 1px solid rgba(99,102,241,0.42);
+  margin-bottom: 14px; color: var(--accent-soft, var(--accent));
+  background: color-mix(in srgb, var(--accent) 15%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
   animation: paBussola 3.4s ease-in-out 0.5s infinite;
 }
 @keyframes paBussola {
@@ -137,7 +137,7 @@ export const PRIMEIRO_ACESSO_CSS = `
 .pa-eyebrow {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 9.5px; letter-spacing: 0.15em; text-transform: uppercase;
-  color: #818cf8; margin-bottom: 10px;
+  color: var(--accent); margin-bottom: 10px;
 }
 .pa-titulo {
   margin: 0 0 10px; font-size: 22px; font-weight: 700; letter-spacing: -0.025em;
@@ -154,7 +154,7 @@ export const PRIMEIRO_ACESSO_CSS = `
   position: relative; padding-left: 21px; font-size: 12.5px; line-height: 1.55; color: #cbd5e1;
 }
 .pa-lista li::before {
-  color: #818cf8; content: ""; position: absolute; left: 0; top: 0.34em; width: 12px; height: 12px; background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='4' y1='12' x2='19' y2='12'/%3E%3Cpolyline points='12.5 5.5 19 12 12.5 18.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='4' y1='12' x2='19' y2='12'/%3E%3Cpolyline points='12.5 5.5 19 12 12.5 18.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  color: var(--accent); content: ""; position: absolute; left: 0; top: 0.34em; width: 12px; height: 12px; background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='4' y1='12' x2='19' y2='12'/%3E%3Cpolyline points='12.5 5.5 19 12 12.5 18.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='4' y1='12' x2='19' y2='12'/%3E%3Cpolyline points='12.5 5.5 19 12 12.5 18.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 .pa-caixa .pa-botao {
@@ -164,9 +164,9 @@ export const PRIMEIRO_ACESSO_CSS = `
   transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 .pa-caixa .pa-botao--primario {
-  background: #6366f1; border: 1px solid #6366f1; color: #fff;
+  background: var(--accent); border: 1px solid var(--accent); color: var(--accent-tinta, #fff);
 }
-.pa-caixa .pa-botao--primario:hover { background: #818cf8; border-color: #818cf8; color: #fff; box-shadow: none; transform: none; }
+.pa-caixa .pa-botao--primario:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-tinta, #fff); box-shadow: none; transform: none; }
 .pa-caixa .pa-botao--fraco {
   margin-top: 9px; background: transparent; border: 1px solid transparent; color: #64748b;
 }

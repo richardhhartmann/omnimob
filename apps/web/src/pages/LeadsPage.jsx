@@ -247,7 +247,7 @@ export function LeadsPage({ session }) {
      casca nasceu. Ela passa pela casca também, e não "por ser igual": duas
      molduras parecidas divergem, e aí o modelo deixa de ser modelo. */
   const metricas = [
-    { label: "Total de leads", value: stats.total, accent: "#6366f1", icon: (
+    { label: "Total de leads", value: stats.total, accent: "var(--accent)", icon: (
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
     ) },
     { label: "Com WhatsApp", value: stats.whats, accent: "#25d366", icon: <IconWhats /> },
@@ -351,8 +351,8 @@ export function LeadsPage({ session }) {
               onClick={() => setContactFilter(opt.key)}
               style={{
                 width: "auto", padding: "7px 14px", borderRadius: "7px", border: "none", fontSize: "13px", fontWeight: "600", cursor: "pointer",
-                background: contactFilter === opt.key ? "rgba(99,102,241,0.25)" : "transparent",
-                color: contactFilter === opt.key ? "#fff" : "var(--text-muted)",
+                background: contactFilter === opt.key ? "color-mix(in srgb, var(--accent) 25%, transparent)" : "transparent",
+                color: contactFilter === opt.key ? "var(--text-main)" : "var(--text-muted)",
                 transition: "all 0.2s",
               }}
             >
@@ -410,7 +410,7 @@ export function LeadsPage({ session }) {
                     <span style={{ fontSize: "15px", fontWeight: "600" }}>
                       {lead.name || <span style={{ color: "var(--text-muted)", fontWeight: "400" }}>Sem nome</span>}
                     </span>
-                    <span style={{ fontSize: "10px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.05em", color: "#a5b4fc", background: "rgba(99,102,241,0.15)", padding: "2px 8px", borderRadius: "999px" }}>
+                    <span style={{ fontSize: "10px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--accent)", background: "color-mix(in srgb, var(--accent) 15%, transparent)", padding: "2px 8px", borderRadius: "999px" }}>
                       {lead.source === "showcase" ? "Vitrine" : lead.source === "visita" ? "Pedido de visita" : (lead.source || "Lead")}
                     </span>
                     <span style={{ fontSize: "12px", color: "var(--text-muted)" }} title={formatDate(lead.createdAt)}>
@@ -478,7 +478,7 @@ export function LeadsPage({ session }) {
                   </div>
 
                   {lead.message ? (
-                    <p style={{ margin: 0, fontSize: "13px", color: "var(--text-muted)", lineHeight: "1.5", background: "var(--sup-03, rgba(255,255,255,0.03))", padding: "10px 12px", borderRadius: "8px", borderLeft: "2px solid rgba(99,102,241,0.4)" }}>
+                    <p style={{ margin: 0, fontSize: "13px", color: "var(--text-muted)", lineHeight: "1.5", background: "var(--sup-03, rgba(255,255,255,0.03))", padding: "10px 12px", borderRadius: "8px", borderLeft: "2px solid color-mix(in srgb, var(--accent) 40%, transparent)" }}>
                       {lead.message}
                     </p>
                   ) : null}

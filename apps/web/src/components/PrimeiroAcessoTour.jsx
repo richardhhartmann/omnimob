@@ -294,12 +294,12 @@ const CSS_ESPERA = `
   background: rgba(6, 8, 15, 0.72);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   color: #cbd5e1; font-size: 14px; font-weight: 500;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: var(--fonte-painel, 'Plus Jakarta Sans'), system-ui, sans-serif;
 }
 .pat-espera__giro {
   width: 16px; height: 16px; border-radius: 50%;
   border: 2px solid var(--linha-18, rgba(255,255,255,0.18));
-  border-top-color: #818cf8;
+  border-top-color: var(--accent);
   animation: pat-gira 0.7s linear infinite;
 }
 @keyframes pat-gira { to { transform: rotate(360deg); } }
@@ -361,7 +361,7 @@ const CSS_CONCLUIDO = `
   background: rgba(5,7,12,0.76);
   backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
   animation: tcVeu 0.26s ease both;
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--fonte-painel, 'Plus Jakarta Sans'), 'Inter', system-ui, sans-serif;
 }
 @keyframes tcVeu { from { opacity: 0; } to { opacity: 1; } }
 
@@ -393,10 +393,10 @@ const CSS_CONCLUIDO = `
 .tc-caixa .tc-botao {
   width: auto; padding: 11px 22px; border-radius: 999px; cursor: pointer;
   font-family: inherit; font-size: 13px; font-weight: 600;
-  background: #6366f1; border: 1px solid #6366f1; color: #fff;
+  background: var(--accent); border: 1px solid var(--accent); color: var(--accent-tinta, #fff);
   box-shadow: none; transform: none; transition: background 0.18s ease;
 }
-.tc-caixa .tc-botao:hover { background: #818cf8; border-color: #818cf8; color: #fff; box-shadow: none; transform: none; }
+.tc-caixa .tc-botao:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-tinta, #fff); box-shadow: none; transform: none; }
 /* O principal como link (a demonstracao manda para o teste gratis): mesma
    pilula, sem sublinhado. O secundario e o "continuar explorando", discreto. */
 .tc-caixa a.tc-botao { text-decoration: none; display: inline-flex; align-items: center; }

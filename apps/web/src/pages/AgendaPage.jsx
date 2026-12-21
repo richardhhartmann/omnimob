@@ -18,7 +18,7 @@ import { useFiltrosLembrados } from "../utils/filtrosLembrados.js";
    `state` da navegação (`{ novo: {…} }`). */
 
 const TIPOS = [
-  { value: "VISITA", label: "Visita", color: "#6366f1" }, { value: "REUNIAO", label: "Reunião", color: "#06b6d4" },
+  { value: "VISITA", label: "Visita", color: "var(--accent)" }, { value: "REUNIAO", label: "Reunião", color: "#06b6d4" },
   { value: "VISTORIA", label: "Vistoria", color: "#f59e0b" }, { value: "OUTRO", label: "Outro", color: "#94a3b8" },
 ];
 const STATUS = [{ value: "MARCADO", label: "Marcado" }, { value: "REALIZADO", label: "Realizado" }, { value: "CANCELADO", label: "Cancelado" }];

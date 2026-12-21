@@ -656,7 +656,7 @@ const CSS = `
   background: rgba(5,5,7,0.74);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   animation: bvVeu 0.24s ease both;
-  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  font-family: var(--fonte-painel, 'Plus Jakarta Sans'), 'Inter', system-ui, sans-serif;
 }
 @keyframes bvVeu { from { opacity: 0; } to { opacity: 1; } }
 .bv-veu.is-saindo { animation: bvVeuSai 260ms ease both; pointer-events: none; }

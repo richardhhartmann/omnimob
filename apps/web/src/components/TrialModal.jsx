@@ -883,7 +883,7 @@ const CSS = `${MODAL_CSS}
   padding: 28px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 50% 8%, rgba(99,102,241,0.13), transparent 34%),
+    radial-gradient(circle at 50% 8%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 34%),
     rgba(3,4,8,0.76);
   backdrop-filter: blur(18px) saturate(0.85);
   -webkit-backdrop-filter: blur(18px) saturate(0.85);
@@ -898,7 +898,7 @@ const CSS = `${MODAL_CSS}
   --tm-texto: #f6f6f8;
   --tm-suave: #aaaab5;
   --tm-fraco: #72727e;
-  --tm-indigo: #818cf8;
+  --tm-indigo: var(--accent);
   --tm-indigo-soft: #c4b5fd;
   --tm-mint: #5eead4;
   --tm-gold: #d4af37;
@@ -913,13 +913,13 @@ const CSS = `${MODAL_CSS}
 
   color: var(--tm-texto);
   background:
-    radial-gradient(circle at 12% 0%, rgba(99,102,241,0.10), transparent 30%),
+    radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 30%),
     linear-gradient(145deg, rgba(18,18,24,0.985), rgba(9,9,12,0.99));
   border: 1px solid rgba(255,255,255,0.11);
   border-radius: 30px;
   box-shadow:
     0 50px 120px -42px rgba(0,0,0,0.92),
-    0 16px 44px -24px rgba(99,102,241,0.34),
+    0 16px 44px -24px color-mix(in srgb, var(--accent) 34%, transparent),
     inset 0 1px 0 rgba(255,255,255,0.055);
 
   display: flex;
@@ -1050,7 +1050,7 @@ const CSS = `${MODAL_CSS}
   overflow: hidden;
   border-right: 1px solid var(--tm-linha);
   background:
-    radial-gradient(circle at 0% 16%, rgba(99,102,241,.17), transparent 40%),
+    radial-gradient(circle at 0% 16%, color-mix(in srgb, var(--accent) 17%, transparent), transparent 40%),
     linear-gradient(180deg, rgba(255,255,255,.018), transparent);
 }
 
@@ -1065,7 +1065,7 @@ const CSS = `${MODAL_CSS}
   border: 1px solid rgba(212,175,55,.16);
   box-shadow:
     0 0 0 26px rgba(212,175,55,.025),
-    0 0 0 58px rgba(99,102,241,.022);
+    0 0 0 58px color-mix(in srgb, var(--accent) 2%, transparent);
   pointer-events: none;
 }
 
@@ -1208,9 +1208,9 @@ const CSS = `${MODAL_CSS}
   height: 46px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(129,140,248,.25);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
   border-radius: 14px;
-  background: rgba(99,102,241,.10);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
   color: var(--tm-indigo-soft);
   transition: color .2s ease, border-color .2s ease, background .2s ease;
 }
@@ -1307,7 +1307,7 @@ const CSS = `${MODAL_CSS}
   overflow: hidden;
   border-right: 1px solid var(--tm-linha);
   background:
-    radial-gradient(circle at 10% 10%, rgba(99,102,241,.14), transparent 38%),
+    radial-gradient(circle at 10% 10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 38%),
     rgba(255,255,255,.012);
 }
 
@@ -1393,9 +1393,9 @@ const CSS = `${MODAL_CSS}
 .tm-etapas .is-on { color: var(--tm-texto); }
 .tm-etapas .is-on b {
   color: #fff;
-  background: rgba(99,102,241,.24);
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
   border-color: rgba(196,181,253,.55);
-  box-shadow: 0 0 0 4px rgba(99,102,241,.08);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 8%, transparent);
 }
 
 .tm-aside-card {
@@ -1517,9 +1517,9 @@ const CSS = `${MODAL_CSS}
 }
 
 .pm-caixa .pm-entrada:focus {
-  border-color: rgba(129,140,248,.72);
+  border-color: color-mix(in srgb, var(--accent) 72%, transparent);
   background: rgba(255,255,255,.052);
-  box-shadow: 0 0 0 3px rgba(99,102,241,.12);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .pm-caixa .pm-entrada::placeholder { color: #62626e; }
@@ -1571,11 +1571,11 @@ const CSS = `${MODAL_CSS}
   display: grid;
   gap: 13px;
   padding: 15px;
-  border: 1px solid rgba(129,140,248,.22);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
   border-radius: 15px;
   background:
-    radial-gradient(circle at 100% 0%, rgba(99,102,241,.10), transparent 42%),
-    rgba(99,102,241,.045);
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 42%),
+    color-mix(in srgb, var(--accent) 4%, transparent);
 }
 
 .pm-resumo__topo {
@@ -1765,8 +1765,8 @@ const CSS = `${MODAL_CSS}
 
 .dl-root .tm-ficha.is-on {
   color: #eeeeff;
-  background: rgba(99,102,241,.16);
-  border-color: rgba(129,140,248,.42);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
 }
 
 .tm-ficha__check,
@@ -1887,7 +1887,7 @@ const CSS = `${MODAL_CSS}
   top: -80px;
   left: 50%;
   translate: -50% 0;
-  background: radial-gradient(ellipse, rgba(99,102,241,.20), transparent 70%);
+  background: radial-gradient(ellipse, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%);
   pointer-events: none;
 }
 
@@ -1897,11 +1897,11 @@ const CSS = `${MODAL_CSS}
   margin-bottom: 18px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(129,140,248,.36);
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
   border-radius: 20px;
-  background: rgba(99,102,241,.12);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--tm-indigo-soft);
-  box-shadow: 0 16px 42px -24px rgba(99,102,241,.9);
+  box-shadow: 0 16px 42px -24px color-mix(in srgb, var(--accent) 90%, transparent);
 }
 
 .tm-pronto .pm-eyebrow { margin-bottom: 12px; }
@@ -2109,7 +2109,7 @@ const CSS = `${MODAL_CSS}
     padding: 52px 20px 22px;
     border-bottom: 1px solid var(--tm-linha);
     background:
-      radial-gradient(circle at 10% 0%, rgba(99,102,241,.14), transparent 42%),
+      radial-gradient(circle at 10% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 42%),
       transparent;
   }
 
@@ -2228,7 +2228,7 @@ const CSS = `${MODAL_CSS}
     border-right: 0;
     border-bottom: 1px solid var(--tm-linha);
     background:
-      radial-gradient(circle at 8% 0%, rgba(99,102,241,.13), transparent 42%),
+      radial-gradient(circle at 8% 0%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 42%),
       rgba(255,255,255,.012);
   }
 
