@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import {
-  ArrowsClockwise, CreditCard, Image as ImagemIcone, Lifebuoy, Lightbulb, Question, WarningCircle, X,
+  ArrowsClockwise, CreditCard, PlayCircle, Image as ImagemIcone, Lifebuoy, Lightbulb, Question, WarningCircle, X,
 } from "@phosphor-icons/react";
 import { abrirChamado, avisarQueChamadosMudaram, CATEGORIAS_CHAMADO, EMAIL_SUPORTE } from "../utils/suporte";
+import { api } from "../api";
 import { uploadToCloudinary } from "../utils/uploadToCloudinary";
 import { capturarTela, printComoArquivo } from "../utils/capturarTela";
 import { comprimirImagem, imagensDaAreaDeTransferencia } from "../utils/imagemDoChamado";
@@ -75,7 +76,7 @@ function lerRascunho() {
   }
 }
 
-export function AjudaModal({ open, passoInicial = "menu", onClose, tourDaTela, aoReverTour, contexto }) {
+export function AjudaModal({ open, passoInicial = "menu", onClose, tourDaTela, aoReverTour, contexto, preenchido = null }) {
   const interno = Boolean(contexto?.suporte);
   // "menu" → "chamado" → "feito"
   const [vista, setVista] = useState("menu");
@@ -102,16 +103,24 @@ export function AjudaModal({ open, passoInicial = "menu", onClose, tourDaTela, a
     if (open && passoInicial === "chamado") setVista("chamado");
   }, [open, passoInicial]);
 
-  /* O rascunho volta ao reabrir. */
+  /* O rascunho volta ao reabrir. O chamado que nasce de um erro vem pronto e
+     não toca no rascunho que a pessoa já tinha. */
   useEffect(() => {
-    if (open) setForm(lerRascunho());
-  }, [open]);
+    if (open) setForm(preenchido || lerRascunho());
+  }, [open, preenchido]);
+
+  const [aulas, setAulas] = useState([]);
+  const [aula, setAula] = useState(null);
+  const slug = contexto?.tenantSlug;
+  useEffect(() => {
+    if (open && slug) api.videoaulas(slug).then((r) => setAulas(r.videoaulas)).catch(() => {});
+  }, [open, slug]);
 
   /* E é regravado a cada tecla, enquanto não virou chamado. */
   useEffect(() => {
-    if (!open || vista === "feito") return;
+    if (!open || vista === "feito" || preenchido) return;
     try { localStorage.setItem(RASCUNHO, JSON.stringify(form)); } catch { /* cheio ou bloqueado */ }
-  }, [open, vista, form]);
+  }, [open, vista, form, preenchido]);
 
   /* Reabrir tem que reabrir do começo: sem isto, quem mandou um chamado e
      voltou depois encontraria a tela de recibo do chamado anterior. */
@@ -119,6 +128,7 @@ export function AjudaModal({ open, passoInicial = "menu", onClose, tourDaTela, a
     if (open) return;
     const t = setTimeout(() => {
       setVista("menu");
+      setAula(null);
       setPrint(null);
       setIncluirPrint(true);
       setImagens([]);
@@ -224,7 +234,7 @@ export function AjudaModal({ open, passoInicial = "menu", onClose, tourDaTela, a
         rota: contexto?.rota,
       });
       if (r.enviado) {
-        try { localStorage.removeItem(RASCUNHO); } catch { /* nada */ }
+        if (!preenchido) { try { localStorage.removeItem(RASCUNHO); } catch { /* nada */ } }
         setForm(FORM_VAZIO);
         avisarQueChamadosMudaram();
       }
@@ -260,7 +270,7 @@ export function AjudaModal({ open, passoInicial = "menu", onClose, tourDaTela, a
       />
 
       <div className={`aj-palco${open ? " is-aberto" : ""}`} role="presentation">
-        <div className={`aj-caixa${vista === "chamado" ? " is-larga" : ""}`} role="dialog" aria-modal="true" aria-label="Ajuda">
+        <div className={`aj-caixa${vista === "chamado" || vista === "aulas" ? " is-larga" : ""}`} role="dialog" aria-modal="true" aria-label="Ajuda">
           <div className="aj-topo">
             <span className="aj-selo" aria-hidden="true">
               <img src="/logo_alt.webp" alt="" />
@@ -272,7 +282,7 @@ export function AjudaModal({ open, passoInicial = "menu", onClose, tourDaTela, a
                   ? (interno ? "Abrir um chamado interno" : "Abrir um chamado")
                   : vista === "feito"
                     ? (recibo?.enviado ? `Chamado ${interno ? "interno " : ""}#${recibo.numero} aberto` : "Guardamos o seu texto")
-                    : "Como podemos ajudar?"}
+                    : vista === "aulas" ? (aula?.titulo || "Videoaulas") : "Como podemos ajudar?"}
               </p>
               {vista === "chamado" ? (
                 <span className="aj-subtitulo">
@@ -312,6 +322,17 @@ export function AjudaModal({ open, passoInicial = "menu", onClose, tourDaTela, a
                 </button>
               ) : null}
 
+              {aulas.length ? (
+                <button type="button" className="aj-opcao" onClick={() => setVista("aulas")}>
+                  <span className="aj-opcao__icone" aria-hidden="true"><PlayCircle size={17} /></span>
+                  <span className="aj-opcao__texto">
+                    <strong>Videoaulas</strong>
+                    <small>{aulas.length === 1 ? aulas[0].titulo : `${aulas.length} vídeos curtos mostrando como fazer.`}</small>
+                  </span>
+                  <span className="aj-opcao__seta" aria-hidden="true">→</span>
+                </button>
+              ) : null}
+
               <button type="button" className="aj-opcao" onClick={() => setVista("chamado")}>
                 <span className="aj-opcao__icone" aria-hidden="true">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -333,6 +354,24 @@ export function AjudaModal({ open, passoInicial = "menu", onClose, tourDaTela, a
                 </span>
                 <span className="aj-opcao__seta" aria-hidden="true">→</span>
               </Link>
+            </div>
+          ) : null}
+
+          {/* ── Videoaulas ────────────────────────────────────────────────── */}
+          {vista === "aulas" ? (
+            <div className="aj-opcoes">
+              {aula ? (
+                <>
+                  <iframe className="aj-aula" title={aula.titulo} src={`https://www.youtube-nocookie.com/embed/${aula.youtubeId}?autoplay=1&rel=0`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+                  {aula.descricao ? <p className="aj-vazio">{aula.descricao}</p> : null}
+                </>
+              ) : aulas.map((a) => (
+                <button key={a.id} type="button" className="aj-opcao" onClick={() => setAula(a)}>
+                  <span className="aj-opcao__icone" aria-hidden="true"><PlayCircle size={17} /></span>
+                  <span className="aj-opcao__texto"><strong>{a.titulo}</strong>{a.descricao ? <small>{a.descricao}</small> : null}</span>
+                </button>
+              ))}
+              <button type="button" className="aj-voltar" onClick={() => (aula ? setAula(null) : setVista("menu"))}>← Voltar</button>
             </div>
           ) : null}
 
@@ -638,6 +677,8 @@ const CSS = `
 .aj-caixa .aj-fechar:hover { background: rgba(212,175,55,0.26); color: #fff; box-shadow: none; transform: none; }
 
 /* ── Opções ── */
+.aj-aula { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 13px; background: #000; }
+.aj-caixa .aj-voltar { width: auto; align-self: flex-start; padding: 6px 2px; background: none; border: 0; color: #c4b5fd; font: inherit; font-size: 13px; box-shadow: none; transform: none; cursor: pointer; }
 .aj-opcoes { display: flex; flex-direction: column; gap: 10px; }
 .aj-caixa .aj-opcao {
   display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left;

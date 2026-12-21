@@ -188,7 +188,7 @@ tenantRouter.get(
   },
 );
 
-tenantRouter.get("/me", requireTenant, async (req, res) => {
+tenantRouter.get("/me", requireAuth, requireTenant, async (req, res) => {
   try {
     /* ── `semSegredos`, e não `req.tenant` cru ────────────────────────────
        Esta rota devolvia a linha inteira do banco. O `tenantMiddleware` põe em
@@ -693,7 +693,7 @@ tenantRouter.post(
       return res.json({ enviado: true, para: tenant.email, periodo: relatorio.periodo });
     } catch (err) {
       console.error("[POST /tenants/me/relatorio-mensal/enviar]", err);
-      return res.status(500).json({ error: "Erro ao enviar o relatório.", detail: err.message });
+      return res.status(500).json({ error: "Erro ao enviar o relatório." });
     }
   },
 );

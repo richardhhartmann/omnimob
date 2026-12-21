@@ -2,6 +2,7 @@ import {
   Shield, Buildings, UserCircle, UserSquare,
   ClockCounterClockwise, PencilSimple, ShareNetwork, ChartPieSlice,
   SignIn, Kanban, FileText, Scales, CurrencyCircleDollar, Coins, Broadcast, Receipt,
+  Wallet, Trash, DownloadSimple,
 } from "@phosphor-icons/react";
 import { planoLiberaRedes } from "./planos";
 import { IconeRelatorios } from "./iconesRelatorios";
@@ -14,6 +15,7 @@ export const PERMISSOES = [
   { key: "gerenciarImoveis",  label: "Gerenciar Imóveis",     Icon: Buildings },
   { key: "verRelatorios",     label: "Ver Relatórios",        Icon: IconeRelatorios },
   { key: "gerenciarClientes", label: "Gerenciar Clientes",    Icon: UserCircle },
+  { key: "gerenciarFinanceiro", label: "Financeiro",          Icon: Wallet },
   { key: "verAuditoria",      label: "Registro de Atividade", Icon: ClockCounterClockwise },
   { key: "editarPagina",      label: "Editar Página",         Icon: PencilSimple },
   { key: "publicarRedes",     label: "Publicar em Redes",     Icon: ShareNetwork },
@@ -61,8 +63,23 @@ export function gruposDePermissao(plano, { temFlow = false } = {}) {
 
 export const TODAS_AS_PERMISSOES = [...PERMISSOES, ...PERMISSOES_FLOW];
 
+/* O que o cargo pode FAZER nas telas que já alcança. Nascem ligadas, ao
+   contrário das permissões, e por isso não entram na contagem delas: um cargo
+   que só tem estas duas não abre tela nenhuma. */
+export const CAPACIDADES = [
+  { key: "excluirRegistros", label: "Excluir Registros", Icon: Trash },
+  { key: "exportarDados",    label: "Exportar Dados",    Icon: DownloadSimple },
+];
+
+/** Capacidades e restrições de um cargo, ou o padrão de um cargo novo. */
+export const acessoDoCargo = (c = {}) => ({
+  ...Object.fromEntries(CAPACIDADES.map(({ key }) => [key, c[key] !== false])),
+  horarioAcesso: c.horarioAcesso ?? null,
+  ipsPermitidos: c.ipsPermitidos ?? [],
+});
+
 export function cargoVazio() {
-  const f = { descricao: "" };
+  const f = { descricao: "", ...acessoDoCargo() };
   for (const p of TODAS_AS_PERMISSOES) f[p.key] = false;
   return f;
 }

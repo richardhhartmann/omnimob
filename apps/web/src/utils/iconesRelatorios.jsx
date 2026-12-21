@@ -1,4 +1,4 @@
-import { ChartLineUp, Users, ChartBar, Funnel, CurrencyCircleDollar, FunnelSimple } from "@phosphor-icons/react";
+import { ChartLineUp, Users, ChartBar, Funnel, CurrencyCircleDollar, FunnelSimple, Target, Sparkle } from "@phosphor-icons/react";
 
 /* Ícones de Relatórios, num lugar só.
 
@@ -17,6 +17,8 @@ export const ICONES_RELATORIOS = {
   MENSAL: ChartBar,
   FUNIL: Funnel,
   COMISSOES: CurrencyCircleDollar,
+  METAS: Target,
+  ASSISTENTE: Sparkle,
 };
 
 /* Ícone por permissão de cargo. Só as que TÊM um destino visível na interface

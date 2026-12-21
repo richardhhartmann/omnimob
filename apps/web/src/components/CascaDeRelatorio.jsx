@@ -1,5 +1,7 @@
+import { useOutletContext } from "react-router-dom";
 import { StatCard, StatGrid } from "./adminUi.jsx";
 import { SkeletonStats } from "./Skeleton";
+import { AcoesDoRelatorio } from "./AcoesDoRelatorio.jsx";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -38,6 +40,9 @@ export function CascaDeRelatorio({
   metricas = [],
   /* A barra de filtros, no mesmo painel de vidro que a de Leads. */
   filtros,
+  /* `{ session, chave, filtros }` do relatório em tabela: põe Excel, PDF e
+     e-mail na barra. Ver `AcoesDoRelatorio`. */
+  exportar,
   erro,
   carregando = false,
   tourCabecalho,
@@ -46,6 +51,7 @@ export function CascaDeRelatorio({
 }) {
   /* O nome do relatório sobe para a faixa do painel, como o de toda tela. */
   useTituloDaTela({ titulo, subtitulo });
+  const abrirChamadoDoErro = useOutletContext()?.abrirChamadoDoErro;
 
   return (
     /* ── SEM `main-content` AQUI ──────────────────────────────────────────
@@ -62,7 +68,12 @@ export function CascaDeRelatorio({
           cabeçalho que ela marcava mudou de lugar, não de existência. */}
       <div data-tour={tourCabecalho} aria-hidden="true" />
 
-      {erro ? <div className="error" style={{ marginBottom: "16px" }}>{erro}</div> : null}
+      {erro ? (
+        <div className="error erro-com-acao">
+          <span>{erro}</span>
+          {abrirChamadoDoErro ? <button type="button" className="btn-secundario" onClick={() => abrirChamadoDoErro(erro)}>Abrir chamado</button> : null}
+        </div>
+      ) : null}
 
       {/* O esqueleto ocupa a mesma faixa que os números vão ocupar, então nada
           pula de lugar quando eles chegam. Só aparece se este relatório TIVER
@@ -77,7 +88,7 @@ export function CascaDeRelatorio({
         )
       ) : null}
 
-      {filtros ? (
+      {filtros || exportar ? (
         <div
           className="glass-panel"
           style={{
@@ -86,6 +97,7 @@ export function CascaDeRelatorio({
           }}
         >
           {filtros}
+          {exportar ? <AcoesDoRelatorio {...exportar} /> : null}
         </div>
       ) : null}
 

@@ -2,6 +2,8 @@ import { useSearchParams, useNavigate } from "react-router-dom";
 import { LeadsPage } from "./LeadsPage";
 import { RelatorioMensal } from "../components/RelatorioMensal";
 import { FunilDeVendas, Comissoes } from "../components/FunilVendas";
+import { MetasDoMes } from "../components/MetasDoMes.jsx";
+import { AssistenteDeDados } from "../components/AssistenteDeDados.jsx";
 import { FunilAtendimento } from "../components/FunilAtendimento.jsx";
 import { ICONES_RELATORIOS, IconeRelatorios } from "../utils/iconesRelatorios";
 import { GradeDeMenu } from "../components/GradeDeMenu.jsx";
@@ -57,6 +59,8 @@ export function RelatoriosPage({ session }) {
     : view === "MENSAL" ? <RelatorioMensal session={session} />
     : view === "FUNIL" ? <FunilDeVendas session={session} />
     : view === "COMISSOES" ? <Comissoes session={session} />
+    : view === "METAS" ? <MetasDoMes session={session} />
+    : view === "ASSISTENTE" ? <AssistenteDeDados session={session} />
     : null;
 
   return (

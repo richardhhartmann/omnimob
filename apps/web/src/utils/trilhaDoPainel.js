@@ -2,6 +2,7 @@ import {
   House, ChartPieSlice, Buildings, SquaresFour, UserCircle, UserSquare, Shield,
   GearSix, PlusCircle, PencilSimple, Tag, ClockCounterClockwise,
   Kanban, Handshake, FileText, Scroll, Broadcast, Coins, SealCheck, Lifebuoy,
+  CalendarDots, Wallet,
 } from "@phosphor-icons/react";
 import { IconeRelatorios } from "./iconesRelatorios";
 
@@ -49,6 +50,8 @@ export const TELAS_DO_PAINEL = {
 
   "/relatorios": { rotulo: "Relatórios", Icone: IconeRelatorios, pai: "/" },
   "/clientes": { rotulo: "Clientes", Icone: UserCircle, pai: "/" },
+  "/agenda": { rotulo: "Agenda", Icone: CalendarDots, pai: "/" },
+  "/financeiro": { rotulo: "Financeiro", Icone: Wallet, pai: "/" },
   "/usuarios": { rotulo: "Usuários", Icone: UserSquare, pai: "/" },
   "/cargos": { rotulo: "Cargos", Icone: Shield, pai: "/" },
   "/auditoria": { rotulo: "Registro de Atividade", Icone: ClockCounterClockwise, pai: "/" },

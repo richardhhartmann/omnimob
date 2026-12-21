@@ -1,9 +1,8 @@
 import jwt from "jsonwebtoken";
+import { JWT_SECRET } from "../services/segredos.js";
 import { plataforma } from "../db.js";
 import { preencherContexto } from "../services/auditoria.js";
 import { permissoesVazias, PERMISSOES_SUPER_ADMIN } from "../services/permissoesSuperAdmin.js";
-
-const JWT_SECRET = process.env.JWT_SECRET || "omnimob-dev-secret";
 
 /* ────────────────────────────────────────────────────────────────────────────
    O token diz QUEM; o banco diz SE AINDA VALE e O QUE ALCANÇA.

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext, useNavigate, useParams, useLocation } from "react-router-dom";
 import { api } from "../api";
+import { naHora } from "../utils/naHora.js";
 import { BtnAtivar, BtnDesativar, BtnEditar, BtnExcluir, BtnNovo, BtnReenviarConvite } from "../components/ActionIcons";
 import { Avatar, Chip, EmptyState, FilterTabs, SearchInput, StatCard, StatGrid, StatusPill } from "../components/adminUi";
 import { useConfirm } from "../components/ConfirmModal";
@@ -367,11 +368,10 @@ export function UsuariosPage({ session }) {
   async function toggleAtivo(u) {
     try {
       if (u.ativo) {
-        await api.desativarUsuario(tenantSlug, u.id);
-        setUsuarios((prev) => prev.map((x) => x.id === u.id ? { ...x, ativo: false } : x));
+        await naHora(setUsuarios, u.id, { ativo: false }, () => api.desativarUsuario(tenantSlug, u.id));
         showToast?.(`${u.nome} foi desativado.`);
       } else {
-        const updated = await api.updateUsuario(tenantSlug, u.id, { ativo: true });
+        const updated = await naHora(setUsuarios, u.id, { ativo: true }, () => api.updateUsuario(tenantSlug, u.id, { ativo: true }));
         setUsuarios((prev) => prev.map((x) => x.id === updated.id ? updated : x));
         showToast?.(`${updated.nome} foi reativado.`);
       }
@@ -392,8 +392,7 @@ export function UsuariosPage({ session }) {
     );
     if (!ok) return;
     try {
-      await api.excluirUsuario(tenantSlug, u.id);
-      setUsuarios((prev) => prev.filter((x) => x.id !== u.id));
+      await naHora(setUsuarios, u.id, null, () => api.excluirUsuario(tenantSlug, u.id));
       showToast?.(`${u.nome} foi excluído.`);
     } catch (err) {
       // Recusa por histórico ou por ser o último gestor volta explicada pela

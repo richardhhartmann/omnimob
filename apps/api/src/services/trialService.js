@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import { JWT_SECRET } from "./segredos.js";
 import { getGlobalPrisma } from "./tenantRegistry.js";
 import { provisionTenant, senhaTemporaria } from "./provisioningService.js";
 import { sendEmail } from "./notificationService.js";
@@ -109,8 +110,6 @@ export function fimDoTrial(inicio = new Date()) {
    `trialExistenteParaEmail`, que também serve de trava de abuso: um teste por
    e-mail. */
 const VALIDADE_CONVITE = "30m";
-const JWT_SECRET = process.env.JWT_SECRET || "omnimob-dev-secret";
-
 export function assinarConvite(dados, proposito = "trial") {
   return jwt.sign({ ...dados, proposito }, JWT_SECRET, { expiresIn: VALIDADE_CONVITE });
 }

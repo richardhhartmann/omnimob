@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { BotaoGoogle } from "../components/BotaoGoogle.jsx";
+import { DesafioAntirrobo } from "../components/DesafioAntirrobo.jsx";
 import { CascaDeAcesso, DivisorDeAcesso, UltimoUtilizado } from "../components/CascaDeAcesso.jsx";
 import { GOOGLE, SENHA, lerUltimoAcesso, registrarUltimoAcesso } from "../utils/ultimoAcesso";
 import { Button, Field, useSaidaDeAuth } from "../styles/omnimobKit";
@@ -21,6 +22,8 @@ const AVISOS_DE_ENTRADA = {
      cada requisição. Antes, quem fosse desativado seguia usando o painel até o
      token vencer — não havia momento em que este recado pudesse aparecer. */
   "acesso-revogado": "Seu acesso foi encerrado. Fale com o administrador da sua imobiliária.",
+  "acesso-restrito": "Seu cargo não entra no painel neste horário ou a partir desta rede. Fale com o administrador da sua imobiliária.",
+  "inatividade": "Você ficou um tempo sem usar o painel e a sessão foi encerrada. Entre novamente para continuar.",
   "conta-inativa": "A conta da sua imobiliária está desativada. Assine um plano para voltar a usar o painel.",
 };
 
@@ -53,6 +56,9 @@ export function LoginPage({ onLogin }) {
   const [aviso] = useState(() => AVISOS_DE_ENTRADA[local.state?.motivo] || "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  /* A chave do desafio, quando o servidor passa a exigi-lo; `vez` muda a cada
+     tentativa, porque a resposta só vale uma vez. */
+  const [desafio, setDesafio] = useState(null); // { chave, vez, resposta }
   const { saindo, sair } = useSaidaDeAuth();
 
   /* Qual caminho funcionou nesta máquina da última vez. Lido UMA vez, na
@@ -109,7 +115,7 @@ export function LoginPage({ onLogin }) {
     setLoading(true);
     setError("");
     try {
-      const session = await api.login(form);
+      const session = await api.login(desafio ? { ...form, captcha: desafio.resposta } : form);
       if (!validarTenant(session)) return;
       /* Só depois de a sessão vir. Gravar no envio marcaria como "último
          utilizado" um caminho que acabou de recusar a senha. */
@@ -117,6 +123,7 @@ export function LoginPage({ onLogin }) {
       // A troca de sessão só acontece quando a tela terminar de sair.
       sair(() => onLogin(session));
     } catch (err) {
+      setDesafio((d) => (err?.body?.captcha ? { chave: err.body.captcha, vez: (d?.vez || 0) + 1, resposta: "" } : null));
       if (err?.body?.forcaAlterarSenha) {
         // Cai na tela de definir nova senha.
         setNovaSenhaFor({ login: err.body.login || form.login, senhaAtual: form.senha });
@@ -218,8 +225,10 @@ export function LoginPage({ onLogin }) {
         />
       </Field>
 
+      {desafio ? <DesafioAntirrobo key={desafio.vez} chave={desafio.chave} aoResolver={(resposta) => setDesafio((d) => d && { ...d, resposta })} /> : null}
+
       <UltimoUtilizado marcado={ultimoAcesso === SENHA}>
-        <Button as="button" type="submit" variant="accent" className="dl-btn--block" disabled={loading}>
+        <Button as="button" type="submit" variant="accent" className="dl-btn--block" disabled={loading || (desafio && !desafio.resposta)}>
           {loading ? "Entrando…" : "Acessar painel"}
         </Button>
       </UltimoUtilizado>
@@ -265,8 +274,8 @@ function DefinirSenhaCard({ alvo, onConcluir, onCancelar }) {
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
-    if (novaSenha.length < 6) {
-      setError("A nova senha deve ter ao menos 6 caracteres.");
+    if (novaSenha.length < 8) {
+      setError("A nova senha deve ter ao menos 8 caracteres.");
       return;
     }
     if (novaSenha !== confirmar) {
@@ -306,7 +315,7 @@ function DefinirSenhaCard({ alvo, onConcluir, onCancelar }) {
          senha é obrigatória. */
       saindo={saindo}
     >
-      <Field label="Nova senha" hint="Mínimo de 6 caracteres.">
+      <Field label="Nova senha" hint="Mínimo de 8 caracteres.">
         <input
           className="dl-input"
           type="password"

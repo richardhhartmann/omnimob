@@ -40,7 +40,7 @@ import { prisma } from "../db.js";
 
 export async function exportarTudo(tenantId) {
   const [
-    tenant, imoveis, clientes, usuarios, leads, vendas, perfis, tipos, cargos,
+    tenant, imoveis, clientes, usuarios, leads, vendas, perfis, tipos, cargos, contas, agenda, metas,
   ] = await Promise.all([
     prisma.tenant.findUnique({
       where: { id: tenantId },
@@ -99,6 +99,9 @@ export async function exportarTudo(tenantId) {
     prisma.perfilBusca.findMany({ where: { tenantId }, orderBy: { createdAt: "asc" } }),
     prisma.tipoImovel.findMany({ where: { tenantId }, orderBy: { descricao: "asc" } }),
     prisma.cargo.findMany({ where: { tenantId }, orderBy: { descricao: "asc" } }),
+    prisma.lancamento.findMany({ where: { tenantId }, orderBy: { vencimento: "asc" } }),
+    prisma.compromisso.findMany({ where: { tenantId }, orderBy: { inicio: "asc" } }),
+    prisma.metaCorretor.findMany({ where: { tenantId }, orderBy: [{ ano: "asc" }, { mes: "asc" }] }),
   ]);
 
   return {
@@ -128,6 +131,9 @@ export async function exportarTudo(tenantId) {
       comissao: v.comissao === null ? null : Number(v.comissao),
     })),
     perfisDeBusca: perfis,
+    contas: contas.map((c) => ({ ...c, valor: Number(c.valor) })),
+    agenda,
+    metas: metas.map((m) => ({ ...m, valor: Number(m.valor) })),
     catalogos: {
       tiposDeImovel: tipos.map((t) => t.descricao),
       cargos: cargos.map((c) => c.descricao),

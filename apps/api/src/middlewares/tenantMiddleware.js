@@ -1,8 +1,7 @@
 import jwt from "jsonwebtoken";
+import { JWT_SECRET } from "../services/segredos.js";
 import { prisma } from "../db.js";
 import { preencherContexto } from "../services/auditoria.js";
-
-const JWT_SECRET = process.env.JWT_SECRET || "omnimob-dev-secret";
 
 /* `aceitaSuspenso` abre a exceção para as duas rotas de reativação — ver a
    situação da conta e assinar. Sem ela a conta vencida não conseguiria pagar:

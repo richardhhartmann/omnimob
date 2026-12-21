@@ -187,6 +187,7 @@ export const RECURSOS_PLANOS = [
   { label: "IA enriquece o cadastro e gera divulgação do imóvel", plans: ["PREMIUM"] },
   { label: "Resumo de lead e sugestão de resposta pronta com IA", plans: ["PREMIUM"] },
   { label: "Reescrita das descrições do acervo em massa com IA", plans: ["PREMIUM"] },
+  { label: "Perguntas em português respondidas com os números da imobiliária", plans: ["PREMIUM"] },
 ];
 
 export function normalizePlano(plano) {

@@ -36,7 +36,10 @@ import { TrilhaDaFaixa } from "./TrilhaDaFaixa.jsx";
 import { lerHistorico, registrarTela } from "../utils/historicoDeTelas";
 import { BuscaDeAtalhos } from "./BuscaDeAtalhos.jsx";
 import { ProvedorDeCabecalho } from "../utils/contextoDeCabecalho.jsx";
+import { BarraInferior } from "./BarraInferior.jsx";
+import { LimiteDeErro } from "./LimiteDeErro.jsx";
 import { ModalRascunhosDeImovel } from "./RascunhosDeImovel.jsx";
+import { degrausAte } from "../utils/trilhaDoPainel";
 import { ModalPreferencias, ModalMeusDados } from "./ModaisDoPerfil.jsx";
 import { TEMAS, observarSistema, temaEfetivo, temaEscolhido } from "../utils/temaDoPainel";
 import { sincronizarComOServidor } from "../utils/layoutCentrado";
@@ -205,6 +208,9 @@ function NavItem({ Icon, label, active, onClick, href, collapsed, external, badg
     </span>
   );
 }
+
+// A mesma largura do `@media` da `.ds-inferior`.
+const noCelular = () => window.matchMedia("(max-width: 640px)").matches;
 
 // ── Toast ─────────────────────────────────────────────────────────────────────
 const TOAST_META = {
@@ -418,7 +424,7 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
     const guardado = lerDoUsuario(CHAVES.barraAberta, tenantId, session?.usuario?.id);
     /* Recolhida é o padrão: é o estado que devolve a tela inteira ao conteúdo,
        e com os rótulos embaixo dos ícones ele não esconde mais nada. */
-    return guardado === "1";
+    return guardado === "1" && !noCelular();
   });
   /* ── O FECHAMENTO TAMBÉM ANIMA ──────────────────────────────────────────────
      A largura da barra leva 0,2s nos dois sentidos, mas só a abertura parecia
@@ -436,7 +442,7 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
   const alternarBarra = useCallback(() => {
     setBarraAberta((v) => {
       const proximo = !v;
-      gravarNoUsuario(CHAVES.barraAberta, tenantId, session?.usuario?.id, proximo ? "1" : "0");
+      if (!noCelular()) gravarNoUsuario(CHAVES.barraAberta, tenantId, session?.usuario?.id, proximo ? "1" : "0");
       setBarraFechando(!proximo);
       return proximo;
     });
@@ -447,6 +453,8 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
     const id = setTimeout(() => setBarraFechando(false), 200);
     return () => clearTimeout(id);
   }, [barraFechando]);
+  // No celular a barra é uma gaveta por cima da tela: escolheu, fechou.
+  useEffect(() => { if (noCelular()) setBarraAberta(false); }, [location.pathname, location.search]);
 
   // ── Fila de modais de entrada ─────────────────────────────────────────────────
   /* O tour só entra depois que o aviso de conta se resolve (ver o JSX abaixo).
@@ -506,14 +514,35 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
   useEffect(() => { if (menuPerfil) lerChamados(); }, [menuPerfil, lerChamados]);
   /* "Abrir chamado" de dentro de uma tela (Meus chamados) cai no MESMO modal
      do menu — um segundo formulário seria a mesma regra em dois lugares. */
-  const abrirChamadoNoModal = useCallback(() => { setAjudaEm("chamado"); setAjudaAberta(true); }, []);
+  const [chamadoPronto, setChamadoPronto] = useState(null);
+  const abrirChamadoNoModal = useCallback(() => { setChamadoPronto(null); setAjudaEm("chamado"); setAjudaAberta(true); }, []);
+  /* O mesmo formulário, já preenchido com o erro que a pessoa acabou de ver. */
+  const abrirChamadoDoErro = useCallback((mensagem) => {
+    const tela = degrausAte(window.location.pathname, () => {}).pop()?.rotulo || "o painel";
+    const quando = new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+    setChamadoPronto({
+      categoria: "problema",
+      assunto: `Erro em ${tela}`,
+      descricao: `Ao usar ${tela}, apareceu este erro em ${quando}:\n"${String(mensagem).trim()}"\n\nO que eu estava fazendo: `,
+    });
+    setAjudaEm("chamado");
+    setAjudaAberta(true);
+  }, []);
+
+  /* O "instalar" do navegador só existe no painel: na vitrine ele ofereceria a
+     Omnimob ao cliente da imobiliária. */
+  useEffect(() => {
+    if (demo || document.querySelector('link[rel="manifest"]')) return;
+    document.head.append(Object.assign(document.createElement("link"), { rel: "manifest", href: "/manifest.webmanifest" }));
+  }, [demo]);
 
   // ── Toast ─────────────────────────────────────────────────────────────────────
   const [toasts, setToasts] = useState([]);
   const showToast = useCallback((message, type = "success") => {
     const id = Date.now() + Math.random();
     setToasts((prev) => [...prev, { id, message, type }]);
-    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3500);
+    // O erro fica mais: há o que ler e um botão para clicar.
+    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), type === "error" ? 8000 : 3500);
   }, []);
 
   /* Escrita recusada na demonstração (o cliente HTTP avisa por evento — ver
@@ -1250,6 +1279,7 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
         onClose={() => setAjudaAberta(false)}
         tourDaTela={tourDaTela}
         aoReverTour={() => setPedidoTour((n) => n + 1)}
+        preenchido={chamadoPronto}
         contexto={{ rota: p, tenantSlug, usuario: session?.usuario?.login || userName, suporte: session?.suporte || null }}
       />
 
@@ -1646,7 +1676,7 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
                 usuario={session?.usuario}
                 tenant={session?.tenant}
                 ancoraRef={perfilRef}
-                aoAbrirAjuda={() => { setAjudaEm("menu"); setAjudaAberta(true); }}
+                aoAbrirAjuda={() => { setChamadoPronto(null); setAjudaEm("menu"); setAjudaAberta(true); }}
                 aoAbrirChamado={abrirChamadoNoModal}
                 aoAbrirSuporte={(numero) => navigate(numero ? `/suporte/${numero}` : "/suporte")}
                 aoAbrirNovidades={() => setPedidoNovidades({ chave: null })}
@@ -1753,12 +1783,22 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
                   o mesmo item, e elas divergiriam na primeira opção nova.
                   `aoMudarRascunhos` é como o formulário avisa que gravou ou
                   descartou um, sem esperar o próximo foco na janela. */}
-              <Outlet context={{ showToast, menuDeImoveis, aoMudarRascunhos: lerRascunhos, abrirChamado: abrirChamadoNoModal }} />
+              {/* Uma tela que quebra não derruba a moldura: dá para sair dela e para avisar o suporte. */}
+              <LimiteDeErro aoAbrirChamado={demo ? null : abrirChamadoDoErro}>
+                <Outlet context={{ showToast, menuDeImoveis, aoMudarRascunhos: lerRascunhos, abrirChamado: abrirChamadoNoModal, abrirChamadoDoErro: demo ? null : abrirChamadoDoErro }} />
+              </LimiteDeErro>
             </ProvedorDeAtalhos>
           </div>
         </main>
         </div>
         </ProvedorDeCabecalho>
+
+        {isShowcaseEditor ? null : (
+          <>
+            {barraAberta ? <div className="ds-veu" onClick={alternarBarra} aria-hidden="true" /> : null}
+            <BarraInferior grupos={gruposDaBarra} menuAberto={barraAberta} aoAbrirMenu={alternarBarra} />
+          </>
+        )}
 
         {/* ── Toasts ───────────────────────────────────────────────────────────── */}
         <div className="ds-toasts">
@@ -1770,6 +1810,7 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
                   <meta.Icon size={15} weight="fill" />
                 </span>
                 <span>{toast.message}</span>
+                {toast.type === "error" && !demo ? <button type="button" className="ds-toast__acao" onClick={() => abrirChamadoDoErro(toast.message)}>Abrir chamado</button> : null}
               </div>
             );
           })}
@@ -3241,6 +3282,37 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
   animation: toastIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .ds-toast__icon { display: flex; flex-shrink: 0; }
+.ds-shell .ds-toast__acao {
+  flex: none; width: auto; min-height: 0; padding: 5px 10px; border-radius: 8px; border: 1px solid currentColor;
+  background: transparent; color: inherit; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; box-shadow: none; transform: none; opacity: 0.85;
+}
+.ds-shell .ds-toast__acao:hover { background: transparent; opacity: 1; box-shadow: none; transform: none; }
+
+/* ── CELULAR: ATALHOS EMBAIXO, MENU EM GAVETA ─────────────────────────────── */
+.ds-side__interno, .ds-nav { scrollbar-width: thin; scrollbar-color: var(--s-hover) transparent; }
+.ds-inferior, .ds-veu { display: none; }
+@media (max-width: 640px) {
+  .ds-shell { --s-rail: 0px; }
+  .ds-side:not(.is-aberta):not(.is-fechando) .ds-side__interno { visibility: hidden; }
+  .ds-side.is-aberta .ds-side__interno, .ds-side.is-fechando .ds-side__interno { background: var(--s-bg); }
+  .ds-veu { display: block; position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,0.55); }
+  .ds-inferior {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+    padding: 4px 4px env(safe-area-inset-bottom, 0px); background: var(--s-bg); border-top: 1px solid var(--s-border);
+  }
+  .ds-shell .ds-inferior button {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    width: 100%; min-height: 52px; padding: 4px 2px; border: 0; border-radius: 10px; background: transparent; color: var(--s-text);
+    font: inherit; font-size: 10.5px; font-weight: 500; box-shadow: none; transform: none;
+  }
+  .ds-shell .ds-inferior button:hover { background: transparent; box-shadow: none; transform: none; }
+  .ds-shell .ds-inferior button.is-active { color: var(--s-strong); font-weight: 650; }
+  .ds-inferior span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ds-inferior i { position: absolute; top: 6px; left: calc(50% + 9px); width: 7px; height: 7px; border-radius: 50%; background: #ef4444; }
+  .ds-shell .ds-coluna .main-content:not(.main-content--editor-vitrine) { padding-bottom: 88px; }
+  .ds-toasts { left: 12px; right: 12px; bottom: 72px; }
+  .ds-toast { max-width: none; }
+}
 
 .ds-shell[data-tema="claro"] .ds-toast {
   color: #0f172a;

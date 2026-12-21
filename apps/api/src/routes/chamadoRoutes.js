@@ -5,7 +5,7 @@ import { requireAuth } from "../middlewares/authMiddleware.js";
 import { requireTenant } from "../middlewares/tenantMiddleware.js";
 import { CARGO_ADMIN } from "../services/cargosPadrao.js";
 import {
-  avisarChamadoInterno,
+  avisarEquipe,
   COM_CONTAGEM,
   COM_CONVERSA,
   contadoresDoCliente,
@@ -186,7 +186,7 @@ chamadoRouter.post("/", async (req, res) => {
       },
     });
 
-    if (chamado.interno) avisarChamadoInterno(chamado, { imobiliaria: req.tenant.name });
+    avisarEquipe(chamado, { imobiliaria: req.tenant.name });
     return res.status(201).json(serializar(chamado));
   } catch (err) {
     console.error("[chamados] falha ao abrir:", err);

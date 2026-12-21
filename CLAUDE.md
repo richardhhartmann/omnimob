@@ -206,7 +206,10 @@ omnimob/
   (`POST /usuarios` → e-mail com link de uso único → `POST /api/admin/convite`)
   reaproveita a impressão digital da senha do "esqueci a senha". O
   Administrador da plataforma não é excluído, renomeado, nem perde
-  `verUsuarios`/`verCargos`/`gerenciarUsuarios` (`CHAVES_DA_PLATAFORMA`)
+  `verUsuarios`/`verCargos`/`gerenciarUsuarios` (`CHAVES_DA_PLATAFORMA`).
+  Também: `GET /pessoas` (achar uma pessoa em qualquer imobiliária, com sessões e
+  atividade), `GET /telemetria` (quanto cada rota demora e quantas vezes falha),
+  `/videoaulas`, `GET /diagnostico/banco` (a distância até o banco, em ms)
 - `/api/social/*` — publicação e OAuth Meta (+ webhook em `/api/social/webhook`)
 - `/api/ai/*` — geração de conteúdo com IA (Gemini)
 - `/api/v1/*` — **a API da imobiliária**, autenticada por CHAVE (não por JWT).
@@ -218,6 +221,27 @@ omnimob/
   importação por planilha; ver `formatosImportacao.js`
 - `/api/webhooks-saida/*` — webhooks de saída (Profissional+). O inverso do
   feed: o evento é nosso, e nós avisamos
+- `/api/relatorios/*` — **os relatórios em forma de tabela**, montados uma vez
+  em `services/relatorios.js` para quatro leitores: Excel, PDF, e-mail agendado
+  e o assistente. `GET /:chave/dados` (o que a tela exporta: a lista FILTRADA
+  inteira, e não a página), `GET|PUT /metas` (a meta de venda por corretor; quem
+  escreve é `verPainelGestor`), `/agendados` (receber por e-mail todo dia, toda
+  segunda ou todo dia 1; só Profissional+). Ver e baixar é de todo plano
+- `/api/financeiro/*` — **contas a pagar e a receber** da imobiliária
+  (`gerenciarFinanceiro`): parcelas (o centavo que sobra vai na primeira), baixa,
+  excluir só esta ou "esta e as próximas", e `GET /fluxo` (mês a mês). É
+  controle: nada ali paga nem cobra ninguém
+- `/api/agenda/*` — **a agenda da equipe**: visitas, reuniões e vistorias por
+  semana ou mês, com aviso de choque de horário (409, e a pessoa pode "marcar
+  assim mesmo"). Cada um vê os seus; `verPainelGestor` vê e marca para todos. O
+  PEDIDO de visita da vitrine continua sendo um lead: vira compromisso pelo
+  botão "Agendar"
+- `/api/notificacoes/*` — o aviso de lead novo no navegador (Web Push). O push
+  vai **vazio**: quem escreve o texto é o `public/sw.js`, e nenhum dado de
+  cliente passa pelo servidor do Google ou da Mozilla. Sem as chaves `VAPID_*`
+  a opção some das Preferências
+- `/api/videoaulas` — os vídeos da Ajuda (YouTube), cadastrados na aba Videoaulas
+  do super-admin e cortados pelo módulo que a imobiliária tem
 - `/api/flow/*` — **o Omniflow**. Negócios e funil, documentos, as duas
   validações setoriais, minutas, contratos e assinatura digital, comissões e as
   fontes de captação. Atrás de `requireFlow` (a conta contratou?) e, por rota,
@@ -291,6 +315,12 @@ de função pura os pegaria. Cada arquivo cria imobiliárias descartáveis com s
 | `test/contasEComunicados.test.js` | o comunicado de um cliente não aparece para outro (nem marcado pelo id real) e abre uma vez; o pedido de e-mail só preenche, nunca troca; a sessão aparece no primeiro uso e "encerrar" derruba na requisição seguinte (e só com `encerrarSessoes`); o consumo de IA entra no Controle de Uso |
 | `test/editorVitrine.test.js` | o rascunho não aparece no ar antes do "Publicar"; publicar não apaga o que outra tela gravou no `showcaseConfig`; duas abas: a versão velha recebe 409 e não apaga a outra; chave fora da lista (`puck`, `widgets`, `plano`) é recusada; teto de versões; B não abre a versão de A pelo id real |
 | `test/barraLateral.test.js` | as seções da barra lateral: a de A não mexe na de B; lixo é recusado sem apagar a que estava; apagar a última seção volta a nulo ("nunca personalizou") |
+| `test/listas.test.js` | as listas que vinham cortadas: a busca e os filtros rodam no servidor e alcançam a página seguinte; o total é o da lista filtrada; A não conta os da B |
+| `test/relatorios.test.js` | a exportação respeita filtro, permissão do cargo e `exportarDados`; a agenda de envio não manda duas vezes; meta por corretor |
+| `test/gestao.test.js` | financeiro e agenda: parcelas que somam o total, baixa, choque de horário, cliente e imóvel de outra imobiliária recusados, cada corretor nos seus compromissos |
+| `test/acessoPorCargo.test.js` | horário e IP do cargo valem em TODA requisição e nunca barram o Administrador; `excluirRegistros` cobrado na rota; sessão que cai por inatividade |
+| `test/segurancaBasica.test.js` | produção sem `JWT_SECRET` não sobe; senha curta ou óbvia é recusada; o captcha só aparece para quem está errando |
+| `test/cacheDaVitrine.test.js` | o cache da vitrine: publicar limpa, a de uma imobiliária não serve a outra |
 | `test/interessados.test.js` | o interesse da landing é guardado mesmo sem destino de e-mail; a aba lista e marca atendido; a régua do Controle de Uso (ativa, esfriando, parada, nunca) |
 
 **Segurança — o que o token NÃO decide:** `requireAuth` lê o usuário do banco a
@@ -300,7 +330,22 @@ sete dias — a permissão do *cargo* já era relida, mas o *vínculo* da pessoa
 o cargo, não. `requireTenant` recusa imobiliária desativada. Segredo de terceiro
 (o token da página do Facebook) é cifrado em repouso por `services/cofre.js`
 (AES-256-GCM, chave em `CRYPTO_SECRET`) e nunca sai nas respostas —
-`tenantRoutes` filtra por `SEGREDOS_DO_TENANT`. `helmet` carimba os cabeçalhos.
+`tenantRoutes` filtra por `SEGREDOS_DO_TENANT`. `helmet` carimba os cabeçalhos da
+API, e o `vercel.json` os do front.
+
+- **Produção sem `JWT_SECRET` não sobe** (`services/segredos.js`): o valor de
+  desenvolvimento está neste repositório, que é público.
+- **Senha nova tem no mínimo 8 caracteres** (`services/regraDeSenha.js`); quem
+  tem uma antiga mais curta continua entrando.
+- **O cargo pode ter horário e IP de entrada** (`services/restricaoDeAcesso.js`),
+  cobrados a cada requisição. O Administrador nunca é barrado.
+- **`Cargo.excluirRegistros` e `Cargo.exportarDados`** são CAPACIDADES: o que se
+  faz dentro das telas que o cargo já abre. Nascem ligadas e ficam fora de
+  `PERMISSOES`, porque não abrem tela nenhuma.
+- **`Tenant.inatividadeMin`** derruba a sessão parada (nulo = só os sete dias).
+- **O IP é o do `CF-Connecting-IP`**, e só no Render (`middlewares/ipDoCliente.js`).
+- **Turnstile no login** a partir da terceira senha errada
+  (`services/captchaDoLogin.js`); sem as chaves `TURNSTILE_*`, não existe.
 
 **Trilha de auditoria (`services/auditoria.js`):** extensão do Prisma Client
 aplicada em `db.js`, mais `AsyncLocalStorage` para saber quem é a pessoa. Roda
@@ -441,6 +486,19 @@ invisíveis porque com um cliente só o sintoma não aparece.
   do `Cargo`) e o e-mail de cada um com o seu recorte. Porte do
   `modules/dashboard/novidades.py` do VYA; o desenho dos slides é o mesmo do
   PPTX (`web/components/novidades/`)
+- `cacheDaVitrine.js` — a resposta pública da vitrine guardada na memória (1 min
+  fresca, 5 min tolerada). Quem limpa é a trilha de auditoria: rota nova não
+  precisa lembrar.
+- `telemetria.js` — duração e falha por rota DECLARADA, gravadas de minuto em
+  minuto e guardadas por 60 dias. Aparece no Controle de Uso › Telemetria.
+- `chatIA.js` — "Pergunte aos seus dados" (Premium). A IA não vê o banco: ela
+  pede um RELATÓRIO, montado pela mesma função do Excel, com a imobiliária da
+  sessão e só os que o cargo abre. CPF, e-mail e telefone não vão ao Google.
+  ⚠ ainda não conferido contra o Gemini de verdade.
+- `relatoriosAgendados.js` — sem variável para ligar nem trava de instância: cada
+  envio é TOMADO no banco antes de sair.
+- `leads.js`, `imoveis.js`, `vendas.js` — os filtros e resumos que a tela, a
+  exportação e a IA leem do mesmo lugar.
 - `provisioningService.js`, `migrationService.js`, `healthService.js`, `notificationService.js` (stub).
 
 **Camada do Flow (`src/services/flow/`):**
@@ -488,9 +546,8 @@ invisíveis porque com um cliente só o sintoma não aparece.
 > cofre (`infisical run`); sem eles, o `.env` local vale como sempre. `COFRE=0`
 > desliga; ver "Variáveis de ambiente: o cofre" em `docs/CONTRIBUINDO.md`.
 >
-> Modelos prontos para copiar: `apps/api/.env.example` e `apps/web/.env.example`
-> (só chaves; entram no repositório — variável nova entra LÁ, senão ninguém
-> fica sabendo). Para a `PLATAFORMA_DATABASE_URL` dos devs, use o role restrito
+> Não há mais `.env.example`: a lista das variáveis é a tabela abaixo. Variável
+> nova entra AQUI, senão ninguém fica sabendo. Para a `PLATAFORMA_DATABASE_URL` dos devs, use o role restrito
 > de `docs/plataforma-role.sql`, e não a credencial principal de produção.
 
 **`apps/api/.env`** — obrigatórias:
@@ -501,7 +558,7 @@ invisíveis porque com um cliente só o sintoma não aparece.
 | `DIRECT_URL` | — | Supabase `:5432` (migrations) | idem, do projeto de produção |
 | `PLATAFORMA_DATABASE_URL` | — | **a `DATABASE_URL` de produção** (pooler) | vazia — é o próprio banco |
 | `PORT` | — | `4000` | `4000` |
-| `JWT_SECRET` | — | qualquer string | segredo forte e distinto do de dev |
+| `JWT_SECRET` | — | qualquer string | segredo forte e distinto do de dev — **sem ele a API não sobe** |
 | `CRYPTO_SECRET` | — | opcional (cai no `JWT_SECRET`) | **distinto do `JWT_SECRET`** — cifra o token da página do Meta |
 | `APP_URL` | **FRONT** | `http://localhost:5173` | `https://omnimob.app` |
 | `FRONTEND_URL` | **FRONT** | `http://localhost:5173` | `https://omnimob.app` |
@@ -523,6 +580,8 @@ invisíveis porque com um cliente só o sintoma não aparece.
 | `CONTATO_EMAIL` | — | destino do formulário de contato | idem |
 | `CHAMADOS_INTERNOS_EMAIL` | — | opcional (cai no `CONTATO_EMAIL`) | quem recebe o chamado INTERNO — a equipe pedindo ao desenvolvimento — e os erros do navegador e do servidor (`avisoDeErro.js`) |
 | `NOVIDADES_TOKEN` | — | opcional | segredo longo; a chave da rotina de terça que entrega o rascunho das Novidades — **vazia, a porta não existe** |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | — | opcional; `npm run vapid` gera o par | par próprio; sem ele o aviso de lead no navegador não aparece. **Trocar o par derruba quem já ligou** |
+| `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | — | opcional | as duas do painel do Cloudflare — sem elas o login não pede captcha |
 | `DEMO_TENANT_SLUG` | — | `demonstracao` (`npm run demonstracao` cria) | idem — o mesmo script, rodado contra produção; vazia = demonstração indisponível |
 
 **Sobre o banco da PLATAFORMA (`PLATAFORMA_DATABASE_URL`):** `SuperAdmin` e
@@ -649,6 +708,13 @@ Modelos principais:
 | `SessaoUsuario` | A sessão do painel pelo `jti`, registrada no primeiro uso (`services/sessoes.js`) |
 | `InteresseComercial` | Quem pediu contato comercial pela landing, com o resultado do e-mail (`envio`) e a marcação de atendido. Da Omnimob, sem `tenantId` |
 | `Novidade` / `NovidadeVisto` | A apresentação da semana (chave = a terça, `AAAA-MM-DD`; `RASCUNHO` → `PUBLICADO`) e cada vez que alguém a abriu. Sem `tenantId` na `Novidade` de propósito: é da Omnimob, e o corte é por pessoa em `services/novidades.js` |
+| `Lancamento` | A conta a pagar ou a receber. `grupo` junta as parcelas |
+| `Compromisso` | A agenda: visita, reunião ou vistoria, com responsável, cliente e imóvel |
+| `MetaCorretor` | A meta de venda do mês, uma por corretor |
+| `RelatorioAgendado` | O relatório que a pessoa pediu por e-mail, com `proximoEm` |
+| `InscricaoPush` | O navegador que aceitou aviso de lead. `endpoint` único: o mesmo computador com outra pessoa passa a ser dela |
+| `Videoaula` | Vídeo da Ajuda. Da Omnimob, sem `tenantId` |
+| `TelemetriaRota` | Chamadas, erros e tempo por dia e rota. Sem id nem cliente |
 | `Negocio` | **Flow.** O negócio no funil. `codigo` é inteiro sequencial porque é um id que PESSOAS dizem em voz alta. Guarda as duas travas (quem validou e quando) e o split congelado |
 | `NegocioEvento` | Histórico do negócio, com `usuarioNome` copiado |
 | `NegocioDocumento` | Comprovação cadastral. Arquivo no Cloudinary; `verificado` é separado de "existe o arquivo" |
@@ -706,6 +772,11 @@ esbuild que já vem dentro do Vite, então nenhuma dependência nova entrou.
 | `test/dadosEstruturados.test.js` | o JSON-LD: endereço oculto não vaza, número ausente não vira zero, e o anúncio só vira `Product` com preço E foto (sem os dois, o Rich Results Test acusa erro) |
 | `test/autosave.test.js` | a trava do autosave do editor (`puck/autosave.js`): abrir sem mexer não grava (a normalização do Puck dispara `onChange` sozinha); uma gravação de cada vez; a falha volta a ser pendente; `agora()` espera tudo antes de publicar |
 | `test/barraLateral.test.js` | a barra personalizada: a seção mostra só o escolhido com o pai em volta; chave que o cargo não alcança não reabre nada; criar, renomear, mover e apagar seções |
+| `test/naHora.test.js` | a lista que muda no clique: a recusa do servidor desfaz só aquela mudança |
+| `test/barraInferior.test.js` | as quatro telas da barra do celular: só as que o cargo alcança |
+| `test/avisoNoNavegador.test.js` | o `sw.js`: aviso sem dado de cliente, e o clique não tira ninguém de uma tela com trabalho |
+| `test/agenda.test.js` | as contas de semana e mês no fuso de Brasília |
+| `test/exportar.test.js` | o Excel e o PDF gerados no navegador |
 | `test/relatosDaParede.test.js` | a parede "Por que Omnimob": reais primeiro, exemplos completando as 24 vagas, o exemplo desligado devolvendo a vaga — a mesma função na landing e na aba do super-admin |
 
 ### Rotas principais (App.jsx)
@@ -736,6 +807,9 @@ esbuild que já vem dentro do Vite, então nenhuma dependência nova entrou.
 /                               → DashboardPage (admin)
 /leads                          → LeadsPage
 /auditoria                      → AuditoriaPage (registro de atividade)
+/financeiro                     → FinanceiroPage (contas e mês a mês)
+/agenda                         → AgendaPage (semana e mês)
+/relatorios?ver=assistente      → "Pergunte aos seus dados" (Premium), dentro dos relatórios
 /suporte[/:numero]              → SuportePage — os chamados da imobiliária e a
                                   conversa de cada um (lista e conversa são a
                                   MESMA página). Abrir chamado continua sendo o
@@ -1129,6 +1203,21 @@ para responder (ver o PR da tarefa).
 > envolve o `Suspense` (não o contrário: o Suspense espera, não captura) e
 > oferece recarregar em vez de deixar a tela em branco.
 
+**O painel no celular (≤640px)** troca a barra lateral por uma gaveta e ganha a
+`components/BarraInferior.jsx` (quatro telas + Menu, escolhidas por
+`utils/barraInferior.js` da mesma lista da lateral). Dá para instalar como
+aplicativo: o `manifest.webmanifest` é posto só pelo `AdminLayout`, porque a
+vitrine é da imobiliária, e não da Omnimob. O `public/sw.js` **só avisa de lead**:
+não guarda página nenhuma, para um deploy nunca ficar preso no navegador.
+
+**A lista muda no clique (`utils/naHora.js`).** Ativar, baixar e excluir mexem na
+tela antes de o servidor responder, e a recusa desfaz só aquela mudança. Não
+serve para o que o servidor CALCULA (criar, importar): ali a lista recarrega.
+
+**O erro vira chamado.** O aviso de erro do painel traz "Abrir chamado", com a
+mensagem, a tela e a hora já escritas (`abrirChamadoDoErro` no contexto do
+`Outlet`).
+
 **Orçamento de efeitos (`utils/capacidadeDaMaquina.js` + `components/Efeitos.jsx`).**
 A landing tem dois shaders WebGL de tela cheia e cinco laços de
 `requestAnimationFrame`; em máquina fraca isso trava. Um hook classifica a
@@ -1208,18 +1297,14 @@ Compartilham o que importa (paleta, tipografia, logotipo) via `styles/omnimobKit
   dos clientes, que é exatamente o que o cabeçalho do `pontewhatsapp.js` diz ter
   evitado de propósito
 - Envio automático de mensagem por WhatsApp (a publicação em Facebook/Instagram **já é real** — ver `socialRoutes.js`, que chama a Graph API; falta só o app Meta sair do modo de desenvolvimento)
-- UI de IA no frontend (backend `/api/ai/*` pronto)
-- Notification Service com provedores reais (interface pronta, envio é stub)
-- Backup Service e Scheduler
+- Backup Service (o backup hoje é o do Supabase)
 - Isolamento por schema/banco-por-tenant (seam pronto em `tenantRegistry.js`)
-- **Agenda de visitas.** O que existe é o PEDIDO de visita (data + período no
-  formulário do imóvel → lead com `source: "visita"`, validado em
-  `services/pedidoDeVisita.js` no fuso de SP). Não há calendário, conflito de
-  horário nem lembrete; quando a Agenda existir, o pedido é o que a alimenta
+- **Lembrete da agenda** por e-mail ou aviso, e o pedido de visita da vitrine
+  virando compromisso sozinho (hoje alguém clica em "Agendar")
 - Coordenadas (lat/lng) e busca por raio — hoje endereço é texto
 - Exclusão lógica (`deletedAt`) e retenção/anonimização (LGPD)
-- Módulos ERP: Agenda, Financeiro, Vistorias, Proprietários (Contratos saiu
-  desta lista — é o Omniflow)
+- Módulos ERP: Vistorias com laudo, Proprietários e aluguel com repasse. O
+  Financeiro é controle de contas: não emite boleto nem concilia banco
 - **Os 6 preços NOVOS do Flow no Stripe** (a matriz completa é 3 planos ×
   2 pacotes × 2 períodos = 12; os 6 do Hub já existem). O código já lê
   `STRIPE_PRICE_{BASICO,PROFISSIONAL,PREMIUM}_FLOW[_ANUAL]`; enquanto elas não
@@ -1227,8 +1312,6 @@ Compartilham o que importa (paleta, tipografia, logotipo) via `styles/omnimobKit
   landing — sem erro nenhum, como o preço anual fez quando entrou
 - **O assistente de IA da vitrine no Puck.** A tela saiu com o editor
   clássico; a API (`/api/ai/vitrine`) segue pronta para o porte
-- **A troca de módulo pelo super-admin.** Hoje é `npm run modulos` ou a
-  assinatura; falta a tela
 - **"Recuperar senha" de super-admin** não existe — hoje é o convite (só para
   quem nunca definiu senha) ou mexer no banco. A trilha da plataforma (aba
   Auditoria) registra usuários, cargos e as imobiliárias criadas, editadas ou
@@ -1239,7 +1322,6 @@ Compartilham o que importa (paleta, tipografia, logotipo) via `styles/omnimobKit
   A publicação automática vale para todos os clientes (o VYA deixa desmarcar
   um a um; aqui não)
 - Blog/conteúdo para SEO (o site institucional já existe: `/sobre`, `/contato`, `/termos`, `/privacidade`, `/vitrines`)
-- Testes automatizados e deploy CI/CD (recuperação de senha **já existe** — `POST /api/auth/recuperar-senha`)
 
 > Panorama completo visão × realidade + roadmap: [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md)
 
@@ -1258,6 +1340,7 @@ Compartilham o que importa (paleta, tipografia, logotipo) via `styles/omnimobKit
 | `npm run stripe:limpar -- --slug=…` | Cancela assinaturas do slug no Stripe |
 | `npm run prisma:seed:dev` | Imobiliárias de exemplo + catálogos |
 | `npm run versao` | A versão do HEAD (`-- --semana AAAA-MM-DD` dá a MAIOR.SEMANA de uma terça; `-- --gravar` é o do build) |
+| `npm run vapid` | Gera o par de chaves do aviso no navegador e imprime. Uma vez por ambiente |
 | `npm run novidades -- <pasta>` | Entrega `<pasta>/conteudo.json` como rascunho das Novidades (`--conferir` só valida). Precisa de `NOVIDADES_TOKEN`; `OMNIMOB_API_URL` troca o destino |
 | `npm run vitrines-classicas` | Conta as vitrines no editor novo, no formato antigo (coordenadas) e nunca personalizadas, e lista as do formato antigo. `-- --slug=X --voltar` devolve uma ao formato antigo (tira a chave `puck` e o rascunho; as versões ficam). Ensaio por padrão; `--aplicar` grava |
 | `npm run demonstracao` | A imobiliária `demonstracao` do "Ver por dentro": a `imobiliaria-centro` do seed com outro slug, logins `demo-*`, **fotos de imóvel de verdade** (Unsplash, escolhidas por tipo), Premium com os dois módulos, EM_DIA e sem vencimento (não cai na faxina). Idempotente; a senha do `demo-admin` é aleatória e sai UMA vez (`-- --senha-nova` gera outra). `INFISICAL_ENV=prod` para produção. O seed exporta as funções e aceita os dados por parâmetro justamente para este script não duplicá-lo |

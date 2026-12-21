@@ -11,11 +11,15 @@ import {
   GearSix,
   PencilSimple,
   ArrowSquareOut,
-  ClockCounterClockwise,
+  ClockCounterClockwise, CalendarDots, Wallet,
 } from "@phosphor-icons/react";
+import { podeVerAgenda } from "../utils/agenda.js";
 import { api } from "../api";
+import { naHora } from "../utils/naHora.js";
 import { PropertyManagement } from "../components/PropertyForm";
 import { PropertyList } from "../components/PropertyList";
+import { Paginacao } from "../components/Paginacao.jsx";
+import { useValorAtrasado } from "../utils/useValorAtrasado.js";
 import { uploadToCloudinary } from "../utils/uploadToCloudinary";
 import { comMarcaDagua } from "../utils/marcaDagua";
 import { GradeDeMenu } from "../components/GradeDeMenu.jsx";
@@ -53,21 +57,21 @@ function HomePage({ session }) {
   const [kpis, setKpis] = useState(null);
   useEffect(() => {
     if (!tenantSlug) return;
-    const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    /* Só os contadores, que o servidor faz sobre a base inteira. Contar aqui
+       somava apenas a página que tinha vindo. */
     Promise.all([
       cargo?.gerenciarImoveis
-        ? api.listProperties(tenantSlug, { limit: 500 }).catch(() => null)
+        ? api.listProperties(tenantSlug, { limit: 1, status: "ACTIVE" }).catch(() => null)
         : Promise.resolve(null),
       cargo?.verRelatorios
-        ? api.listLeads(tenantSlug, { page: 1, limit: 100 }).catch(() => null)
+        ? api.listLeads(tenantSlug, { page: 1, limit: 1 }).catch(() => null)
         : Promise.resolve(null),
-    ]).then(([propsResult, leadsResult]) => {
-      const props = propsResult?.properties ?? (Array.isArray(propsResult) ? propsResult : []);
-      const activeProps = props.filter((p) => p.status === "ACTIVE").length;
-      const allLeads = leadsResult?.leads ?? [];
-      const totalLeads = leadsResult?.total ?? allLeads.length;
-      const recentLeads = allLeads.filter((l) => new Date(l.createdAt).getTime() >= sevenDaysAgo).length;
-      setKpis({ activeProps, totalLeads, recentLeads });
+    ]).then(([imoveis, leads]) => {
+      setKpis({
+        activeProps: imoveis?.total ?? 0,
+        totalLeads: leads?.total ?? 0,
+        recentLeads: leads?.recentes ?? 0,
+      });
     });
   }, [tenantSlug]);
 
@@ -114,6 +118,20 @@ function HomePage({ session }) {
       description: "Gerencie os clientes cadastrados na imobiliária.",
       onClick: () => navigate("/clientes"),
       accent: "#06b6d4",
+    },
+    podeVerAgenda(cargo) && {
+      icon: <CalendarDots size={32} weight="duotone" />,
+      title: "Agenda",
+      description: "Visitas, reuniões e vistorias da equipe.",
+      onClick: () => navigate("/agenda"),
+      accent: "#0ea5e9",
+    },
+    cargo?.gerenciarFinanceiro && {
+      icon: <Wallet size={32} weight="duotone" />,
+      title: "Financeiro",
+      description: "Contas a pagar e a receber, mês a mês.",
+      onClick: () => navigate("/financeiro"),
+      accent: "#22c55e",
     },
     cargo?.gerenciarUsuarios && {
       icon: <UserSquare size={32} weight="duotone" />,
@@ -179,53 +197,80 @@ function HomePage({ session }) {
 
 // ─── Lista de imóveis ─────────────────────────────────────────────────────────
 
+const FILTROS_DE_IMOVEL = { busca: "", tipo: "", cidade: "", precoMin: "", precoMax: "", quartos: "" };
+const IMOVEIS_POR_PAGINA = 24;
+
 export function ImovelListPage({ session }) {
   const navigate = useNavigate();
   const ctx = useOutletContext();
   const showToast = ctx?.showToast;
   const tenantSlug = session?.tenant?.slug || "";
   const [properties, setProperties] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [total, setTotal] = useState(0);
+  const [pagina, setPagina] = useState(1);
+  const [filtros, setFiltros] = useState(FILTROS_DE_IMOVEL);
+  const [opcoes, setOpcoes] = useState({ cidades: [], tipos: [] });
+  const filtrosAplicados = useValorAtrasado(filtros);
+  const filtrando = Object.values(filtros).some(Boolean);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  /* A última consulta feita. Digitar rápido põe duas no ar, e sem esta marca a
+     mais lenta — a mais velha — podia chegar por último e vencer. */
+  const consulta = useRef(0);
   /* Só a PRIMEIRA carga avisa quantos imóveis vieram. `loadProperties` também
      roda depois de excluir, ativar e reescrever em massa — e essas ações já têm
      o toast delas. Sem esta trava, cada exclusão daria dois avisos seguidos: o
      da exclusão e um "12 imóveis carregados" logo atrás. */
   const jaContou = useRef(false);
 
-  async function loadProperties() {
-    if (!tenantSlug) { setProperties([]); return; }
-    setLoading(true);
+  async function loadProperties(emSilencio = false) {
+    if (!tenantSlug) { setProperties([]); setLoading(false); return; }
+    const minha = (consulta.current += 1);
+    if (!emSilencio) setLoading(true);
     setError("");
     try {
-      const result = await api.listProperties(tenantSlug);
-      const lista = result.properties ?? result;
-      setProperties(lista);
+      const result = await api.listProperties(tenantSlug, { page: pagina, limit: IMOVEIS_POR_PAGINA, ...filtrosAplicados });
+      if (minha !== consulta.current) return;
+      /* Excluir o único imóvel da última página deixaria a tela vazia num
+         número de página que não existe mais. */
+      if (result.properties.length === 0 && pagina > 1) { setPagina(Math.max(1, Math.ceil(result.total / IMOVEIS_POR_PAGINA))); return; }
+      setProperties(result.properties);
+      setTotal(result.total);
       if (!jaContou.current) {
         jaContou.current = true;
-        const n = lista.length;
+        const n = result.total;
         showToast?.(
           n === 0 ? "Nenhum imóvel cadastrado ainda."
           : n === 1 ? "1 imóvel carregado."
-          : `${n} imóveis carregados.`,
+          : `${n} imóveis no acervo.`,
         );
       }
     } catch (err) {
+      if (minha !== consulta.current) return;
       setError(err.message);
       showToast?.(err.message, "error");
     } finally {
-      setLoading(false);
+      if (minha === consulta.current) setLoading(false);
     }
   }
 
-  useEffect(() => { loadProperties(); }, [tenantSlug]);
+  useEffect(() => { loadProperties(); }, [tenantSlug, pagina, filtrosAplicados]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!tenantSlug) return;
+    api.filtrosDeImovel(tenantSlug).then(setOpcoes).catch(() => {});
+  }, [tenantSlug]);
+
+  function mudarFiltro(campo, valor) {
+    setFiltros((f) => ({ ...f, [campo]: valor }));
+    setPagina(1);
+  }
 
   async function handleDelete(propertyId, canais = []) {
-    setLoading(true);
     setError("");
     try {
-      const r = await api.deleteProperty(tenantSlug, propertyId, canais);
-      await loadProperties();
+      const r = await naHora(setProperties, propertyId, null, () => api.deleteProperty(tenantSlug, propertyId, canais));
+      loadProperties(true);
 
       /* O imóvel foi apagado mesmo que algum canal tenha falhado — a mensagem
          precisa dizer as duas coisas. Um "excluído com sucesso" seco esconderia
@@ -239,23 +284,18 @@ export function ImovelListPage({ session }) {
     } catch (err) {
       setError(err.message);
       showToast?.(err.message, "error");
-    } finally {
-      setLoading(false);
     }
   }
 
   async function handleToggleStatus(propertyId, nextStatus) {
-    setLoading(true);
     setError("");
     try {
-      await api.updateProperty(tenantSlug, propertyId, { status: nextStatus });
-      await loadProperties();
+      await naHora(setProperties, propertyId, { status: nextStatus }, () => api.updateProperty(tenantSlug, propertyId, { status: nextStatus }));
+      loadProperties(true);
       showToast?.(nextStatus === "ACTIVE" ? "Imóvel ativado." : "Imóvel desativado.");
     } catch (err) {
       setError(err.message);
       showToast?.(err.message, "error");
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -292,7 +332,13 @@ export function ImovelListPage({ session }) {
         onPublishSuccess={loadProperties}
         disabled={!tenantSlug || loading}
         loading={loading && properties.length === 0}
+        total={total}
+        filtros={filtros}
+        filtrando={filtrando}
+        opcoes={opcoes}
+        onFiltrar={mudarFiltro}
       />
+      <Paginacao pagina={pagina} porPagina={IMOVEIS_POR_PAGINA} total={total} aoMudar={setPagina} nome="imóveis" disabled={loading} />
     </>
   );
 }

@@ -50,7 +50,7 @@ export function NegocioNovoPage({ session }) {
        sequência, e em produção cada uma custa perto de um segundo — o
        formulário levaria três para ficar utilizável. */
     Promise.all([
-      api.listProperties(tenantSlug).catch(() => []),
+      api.listarOpcoesDeImovel(tenantSlug).catch(() => []),
       api.listClientes(tenantSlug).catch(() => []),
       api.listUsuarios(tenantSlug).catch(() => []),
     ]).then(([i, c, u]) => {

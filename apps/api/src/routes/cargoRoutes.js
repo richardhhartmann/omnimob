@@ -1,9 +1,13 @@
 import { Router } from "express";
+import prismaPkg from "@prisma/client";
 import { prisma } from "../db.js";
 import { requireAuth } from "../middlewares/authMiddleware.js";
 import { requirePermissao } from "../middlewares/permissaoMiddleware.js";
 import { requireTenant } from "../middlewares/tenantMiddleware.js";
-import { PERMISSOES, alcancaOHub, CHAVES_DA_CASA } from "../services/cargosPadrao.js";
+import { PERMISSOES, CAPACIDADES, alcancaOHub, CHAVES_DA_CASA } from "../services/cargosPadrao.js";
+import { normalizarHorario, normalizarIps } from "../services/restricaoDeAcesso.js";
+
+const { Prisma } = prismaPkg;
 
 export const cargoRouter = Router();
 cargoRouter.use(requireAuth);
@@ -53,6 +57,25 @@ const NAO_REMOVIVEIS_DO_PROPRIO = {
   gerenciarCargos: "Gerenciar Cargos",
 };
 
+/* Capacidades, horário e rede: iguais na criação e na edição. O Administrador
+   não as recebe — com elas, um erro trancaria a casa inteira. Devolve a
+   mensagem de erro, ou nulo. */
+function aplicarRestricoes(data, corpo, administrador) {
+  for (const c of CAPACIDADES) if (administrador) data[c] = true; else if (corpo[c] !== undefined) data[c] = Boolean(corpo[c]);
+  if (administrador) { data.horarioAcesso = Prisma.DbNull; data.ipsPermitidos = []; return null; }
+  if (corpo.horarioAcesso !== undefined) {
+    const horario = normalizarHorario(corpo.horarioAcesso);
+    if (horario === undefined) return "Horário inválido: escolha ao menos um dia e um fim depois do início.";
+    data.horarioAcesso = horario ?? Prisma.DbNull;
+  }
+  if (corpo.ipsPermitidos !== undefined) {
+    const ips = normalizarIps(corpo.ipsPermitidos);
+    if (ips === undefined) return "Algum endereço IP não é válido. Use, por exemplo, 200.10.20.30 ou 200.10.20.0/24.";
+    data.ipsPermitidos = ips;
+  }
+  return null;
+}
+
 cargoRouter.get("/", async (req, res) => {
   try {
     const cargos = await prisma.cargo.findMany({
@@ -89,6 +112,8 @@ cargoRouter.post("/", async (req, res) => {
       for (const chave of CHAVES_DA_CASA) data[chave] = true;
     }
     data.acessarPainel = alcancaOHub(data);
+    const erroDeRestricao = aplicarRestricoes(data, perms, ehAdministrador({ descricao }));
+    if (erroDeRestricao) return res.status(400).json({ error: erroDeRestricao });
 
     const cargo = await prisma.cargo.create({ data });
     return res.status(201).json({ ...cargo, ehAdministrador: ehAdministrador(cargo) });
@@ -156,6 +181,8 @@ cargoRouter.put("/:id", async (req, res) => {
        porque as outras permissões dele não estariam ali para contar.
        Ver `alcancaOHub`. */
     data.acessarPainel = alcancaOHub({ ...cargo, ...data });
+    const erroDeRestricao = aplicarRestricoes(data, perms, ehAdministrador({ descricao: data.descricao ?? cargo.descricao }));
+    if (erroDeRestricao) return res.status(400).json({ error: erroDeRestricao });
 
     const updated = await prisma.cargo.update({ where: { id: cargoId }, data });
     return res.json({ ...updated, ehAdministrador: ehAdministrador(updated) });

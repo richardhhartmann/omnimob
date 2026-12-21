@@ -73,9 +73,15 @@ export const PERMISSOES = [
   "verAuditoria",
   "publicarRedes",
   "verPainelGestor",
+  "gerenciarFinanceiro",
   // ─── Omnimob Flow ───
   ...PERMISSOES_FLOW_LISTA,
 ];
+
+/* As CAPACIDADES: o que se faz DENTRO das telas que o cargo já abre. Fora de
+   `PERMISSOES` porque nascem ligadas e não abrem tela nenhuma — lá dentro, um
+   cargo só do Flow passaria a "alcançar o Hub" (ver `alcancaOHub`). */
+export const CAPACIDADES = ["excluirRegistros", "exportarDados"];
 
 /* `verConfiguracoes`, `verCobranca`, `gerenciarCargos`, `verAuditoria` e
    `verPainelGestor` aparecem SÓ no Administrador, e é deliberado: são as chaves

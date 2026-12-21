@@ -109,9 +109,37 @@ function doArquivo() {
   }
 }
 
+/* A última saída, para o servidor que não tem o .git nem o arquivo do build: o
+   próprio GitHub conta os commits da versão no ar. O Render diz o repositório e
+   o commit. Repositório privado responde 404, e a versão segue "dev". */
+let doGitHub = null;
+export async function carregarHistoricoDoGitHub() {
+  const repo = process.env.RENDER_GIT_REPO_SLUG;
+  const sha = process.env.RENDER_GIT_COMMIT;
+  if (!repo || !sha || historico()) return;
+  try {
+    const commits = [];
+    for (let pagina = 1; pagina <= 20; pagina += 1) {
+      const url = `https://api.github.com/repos/${repo}/commits?sha=${sha}&since=${new Date(INICIO * 1000).toISOString()}&per_page=100&page=${pagina}`;
+      const r = await fetch(url, { headers: { Accept: "application/vnd.github+json", "User-Agent": "omnimob" }, signal: AbortSignal.timeout(10_000) });
+      if (!r.ok) throw new Error(`GitHub respondeu ${r.status}`);
+      const lote = await r.json();
+      commits.push(...lote);
+      if (lote.length < 100) break;
+    }
+    doGitHub = montarHistorico(commits.reverse().map((c) => ({
+      commit: c.sha, ts: Date.parse(c.commit.committer.date) / 1000,
+      autor: c.commit.author.name, titulo: c.commit.message.split("\n")[0], arquivos: [],
+    })));
+    atual = null;
+  } catch (erro) {
+    console.warn(`[versao] sem histórico: ${erro.message}`);
+  }
+}
+
 /** O histórico do git quando há um (dev), senão o que o build gravou. */
 export function historico() {
-  return historicoDoGit() || doArquivo();
+  return historicoDoGit() || doArquivo() || doGitHub;
 }
 
 let atual = null;

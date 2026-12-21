@@ -4,6 +4,7 @@ import { canaisAutomaticos } from "../services/publicacaoAutomatica.js";
 import { dispararPublicacaoAutomatica } from "../services/disparoAutomatico.js";
 import prismaPkg from "@prisma/client";
 import { prisma } from "../db.js";
+import { filtroDaLista } from "../services/imoveis.js";
 import { opcoesDeRemocao, removerDosCanais } from "../services/remocaoDeCanais.js";
 import { requireAuth } from "../middlewares/authMiddleware.js";
 import { requirePermissao } from "../middlewares/permissaoMiddleware.js";
@@ -17,10 +18,14 @@ const { PropertyStatus, MetricEventType, TipoContrato } = prismaPkg;
 
 const TODOS_TIPOS_CONTRATO = Object.values(TipoContrato);
 
-const requireImoveis = [requireAuth, requirePermissao("gerenciarImoveis")];
+const requireImoveis = requirePermissao("gerenciarImoveis");
 
 export const propertyRouter = Router();
-propertyRouter.use(requireTenant);
+/* As DUAS portas, e não só a do tenant: `requireTenant` confere o token e a
+   imobiliária, mas é o `requireAuth` que relê a pessoa no banco. Sem ele, as
+   rotas de leitura e as de foto aceitavam sessão encerrada, usuário desativado
+   e até a sessão de demonstração, que não pode escrever em nada. */
+propertyRouter.use(requireTenant, requireAuth);
 
 const PROPERTY_INCLUDE = {
   publications: { orderBy: { createdAt: "asc" } },
@@ -114,7 +119,7 @@ propertyRouter.get("/tipos", async (req, res) => {
     return res.json(tipos);
   } catch (err) {
     console.error("[GET /properties/tipos]", err);
-    return res.status(500).json({ error: "Erro ao listar tipos de imovel.", detail: err.message });
+    return res.status(500).json({ error: "Erro ao listar tipos de imovel." });
   }
 });
 
@@ -221,22 +226,53 @@ propertyRouter.delete("/atributos/:id", requireImoveis, async (req, res) => {
 
 // ─── Listagem ─────────────────────────────────────────────────────────────────
 
+/* O acervo inteiro em quatro campos, para quem só precisa ESCOLHER um imóvel
+   (registrar venda, abrir negócio). Sem fotos nem atributos, mil imóveis cabem
+   numa resposta só — e o seletor não esconde os mais antigos. */
+propertyRouter.get("/opcoes", async (req, res) => {
+  try {
+    const properties = await prisma.property.findMany({
+      where: { tenantId: req.tenant.id },
+      orderBy: { title: "asc" },
+      select: { id: true, title: true, city: true, status: true },
+    });
+    return res.json({ properties });
+  } catch (err) {
+    console.error("[GET /properties/opcoes]", err);
+    return res.status(500).json({ error: "Erro ao listar imoveis." });
+  }
+});
+
+/* As cidades e os tipos que existem no acervo todo, para os filtros da lista. */
+propertyRouter.get("/filtros", async (req, res) => {
+  try {
+    const where = { tenantId: req.tenant.id };
+    const [cidades, tipos] = await Promise.all([
+      prisma.property.groupBy({ by: ["city"], where }),
+      prisma.property.groupBy({ by: ["propertyType"], where }),
+    ]);
+    const limpar = (linhas, campo) =>
+      linhas.map((l) => l[campo]).filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
+    return res.json({ cidades: limpar(cidades, "city"), tipos: limpar(tipos, "propertyType") });
+  } catch (err) {
+    console.error("[GET /properties/filtros]", err);
+    return res.status(500).json({ error: "Erro ao carregar os filtros." });
+  }
+});
+
 propertyRouter.get("/", async (req, res) => {
   try {
-    const page = Math.max(1, Number(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
+    const page = Math.max(1, Math.trunc(Number(req.query.page)) || 1);
+    const limit = Math.min(100, Math.max(1, Math.trunc(Number(req.query.limit)) || 20));
     const skip = (page - 1) * limit;
-    const { status } = req.query;
-
-    const where = {
-      tenantId: req.tenant.id,
-      ...(status ? { status } : {}),
-    };
+    const where = filtroDaLista(req.query, req.tenant.id);
 
     const [properties, total] = await Promise.all([
       prisma.property.findMany({
         where,
-        orderBy: { createdAt: "desc" },
+        /* O `id` desempata: importação grava centenas no mesmo instante, e sem
+           ele a mesma linha podia sair em duas páginas e outra em nenhuma. */
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         include: PROPERTY_INCLUDE,
         skip,
         take: limit,
@@ -248,7 +284,7 @@ propertyRouter.get("/", async (req, res) => {
     return res.json({ properties: safe, total, page, limit });
   } catch (err) {
     console.error("[GET /properties]", err);
-    return res.status(500).json({ error: "Erro ao listar imoveis.", detail: err.message });
+    return res.status(500).json({ error: "Erro ao listar imoveis." });
   }
 });
 
@@ -298,7 +334,7 @@ propertyRouter.get("/portais/pendencias", async (req, res) => {
     });
   } catch (err) {
     console.error("[GET /properties/portais/pendencias]", err);
-    return res.status(500).json({ error: "Erro ao conferir os anúncios.", detail: err.message });
+    return res.status(500).json({ error: "Erro ao conferir os anúncios." });
   }
 });
 
@@ -656,7 +692,7 @@ propertyRouter.post("/", requireImoveis, async (req, res) => {
     return res.status(201).json(gate360Property(property, req.tenant.plano));
   } catch (err) {
     console.error("[POST /properties]", err);
-    return res.status(500).json({ error: "Erro ao criar imovel.", detail: err.message });
+    return res.status(500).json({ error: "Erro ao criar imovel." });
   }
 });
 
@@ -743,7 +779,7 @@ propertyRouter.put("/:id", requireImoveis, async (req, res) => {
     return res.json(gate360Property(property, req.tenant.plano));
   } catch (err) {
     console.error("[PUT /properties/:id]", err);
-    return res.status(500).json({ error: "Erro ao atualizar imovel.", detail: err.message });
+    return res.status(500).json({ error: "Erro ao atualizar imovel." });
   }
 });
 
@@ -827,7 +863,7 @@ propertyRouter.post("/:id/ai/gerar", requireImoveis, async (req, res) => {
     return res.json({ resultados, erros });
   } catch (err) {
     console.error("[POST /properties/:id/ai/gerar]", err);
-    return res.status(500).json({ error: "Erro ao gerar conteúdo com IA.", detail: err.message });
+    return res.status(500).json({ error: "Erro ao gerar conteúdo com IA." });
   }
 });
 
@@ -849,7 +885,7 @@ propertyRouter.post("/ai/comodidades", requireImoveis, async (req, res) => {
     return res.json(resultado);
   } catch (err) {
     console.error("[POST /properties/ai/comodidades]", err);
-    return res.status(500).json({ error: "Erro ao inferir comodidades com IA.", detail: err.message });
+    return res.status(500).json({ error: "Erro ao inferir comodidades com IA." });
   }
 });
 
@@ -990,7 +1026,7 @@ propertyRouter.get("/:id/images", async (req, res) => {
   }
 });
 
-propertyRouter.post("/:id/images", async (req, res) => {
+propertyRouter.post("/:id/images", requireImoveis, async (req, res) => {
   try {
     const { url, publicId, is360 } = req.body || {};
     if (!url || typeof url !== "string") {
@@ -1030,7 +1066,7 @@ propertyRouter.post("/:id/images", async (req, res) => {
   }
 });
 
-propertyRouter.put("/:id/images/reorder", async (req, res) => {
+propertyRouter.put("/:id/images/reorder", requireImoveis, async (req, res) => {
   try {
     const { order } = req.body;
     if (!Array.isArray(order)) return res.status(400).json({ error: "order deve ser um array de IDs." });
@@ -1049,7 +1085,7 @@ propertyRouter.put("/:id/images/reorder", async (req, res) => {
 });
 
 // Marca/desmarca uma imagem existente como panorâmica 360° (Profissional+).
-propertyRouter.patch("/:id/images/:imageId", async (req, res) => {
+propertyRouter.patch("/:id/images/:imageId", requireImoveis, async (req, res) => {
   try {
     const { is360 } = req.body || {};
     if (typeof is360 !== "boolean") {
@@ -1074,7 +1110,7 @@ propertyRouter.patch("/:id/images/:imageId", async (req, res) => {
   }
 });
 
-propertyRouter.delete("/:id/images/:imageId", async (req, res) => {
+propertyRouter.delete("/:id/images/:imageId", requireImoveis, async (req, res) => {
   try {
     const image = await prisma.propertyImage.findFirst({
       where: {

@@ -1,4 +1,4 @@
-import { planoLiberaFunil } from "./planos";
+import { planoLiberaFunil, planoLiberaIA } from "./planos";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Quais relatórios este tenant enxerga.
@@ -88,6 +88,25 @@ export const RELATORIOS = [
     /* Comissões saem das mesmas vendas do funil e moram no mesmo arquivo
        (`components/FunilVendas.jsx`), então é a mesma porta de plano. */
     liberado: planoLiberaFunil,
+  },
+  {
+    chave: "METAS",
+    acao: "relatorios.metas",
+    param: "metas",
+    title: "Metas",
+    desc: "O que cada corretor combinou para o mês e quanto já fechou.",
+    accent: "#6366f1",
+    /* Lê as mesmas vendas: a mesma porta de plano. */
+    liberado: planoLiberaFunil,
+  },
+  {
+    chave: "ASSISTENTE",
+    acao: "relatorios.assistente",
+    param: "assistente",
+    title: "Pergunte aos seus dados",
+    desc: "Escreva a pergunta e a IA responde com os números destes relatórios.",
+    accent: "#ec4899",
+    liberado: planoLiberaIA,
   },
 ];
 

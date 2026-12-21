@@ -1,4 +1,5 @@
 import { prisma } from "../db.js";
+import { esquecerVitrine } from "./cacheDaVitrine.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
    O que a vitrine sabe sobre a imobiliária de verdade.
@@ -41,6 +42,7 @@ const cache = new Map(); // tenantId → { em, dados }
 export function limparCacheDaVitrine(tenantId) {
   if (tenantId) cache.delete(tenantId);
   else cache.clear();
+  esquecerVitrine(tenantId);
 }
 
 /* ── Endereço ────────────────────────────────────────────────────────────────

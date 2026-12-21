@@ -4,10 +4,11 @@ import { planoLiberaFunil } from "../utils/planos";
 import { RegistrarVenda } from "./RegistrarVenda";
 import { SkeletonFunil, SkeletonComissoes } from "./Skeleton";
 import { CascaDeRelatorio } from "./CascaDeRelatorio.jsx";
+import { hojeISO, useFiltrosLembrados } from "../utils/filtrosLembrados.js";
 import { Eye, ChatCircleText, Handshake, CurrencyCircleDollar, UsersThree } from "@phosphor-icons/react";
 
 /* ────────────────────────────────────────────────────────────────────────────
-   Funil de vendas e comissões — Profissional e Premium.
+   Funil de vendas e comissões.
 
    Os dois leem o MESMO endpoint (`/api/vendas/resumo`). Não é economia: é a
    garantia de que "quantas vendas" dá o mesmo número nas duas telas. Dois
@@ -24,9 +25,6 @@ function brl(n) {
 
 function inicioDoAno() {
   return `${new Date().getFullYear()}-01-01`;
-}
-function hojeISO() {
-  return new Date().toISOString().slice(0, 10);
 }
 
 /** Aviso comum às duas telas quando o plano não libera. */
@@ -51,7 +49,7 @@ function Periodo({ de, ate, setDe, setAte }) {
     background: "var(--sup-05, rgba(255,255,255,0.05))", border: "1px solid var(--linha-12, rgba(255,255,255,0.12))", color: "inherit",
   };
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "9px", flexWrap: "wrap", marginBottom: "18px" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: "9px", flexWrap: "wrap" }}>
       <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>Período</span>
       <input type="date" value={de} onChange={(e) => setDe(e.target.value)} style={campo} />
       <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>até</span>
@@ -64,8 +62,7 @@ function Periodo({ de, ate, setDe, setAte }) {
 function useResumo(session) {
   const tenantSlug = session?.tenant?.slug || "";
   const liberado = planoLiberaFunil(session?.tenant?.plano);
-  const [de, setDe] = useState(inicioDoAno());
-  const [ate, setAte] = useState(hojeISO());
+  const [{ de, ate }, mudarPeriodo] = useFiltrosLembrados("vendas", session, { de: inicioDoAno(), ate: hojeISO() });
   const [dados, setDados] = useState(null);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState("");
@@ -88,7 +85,7 @@ function useResumo(session) {
 
   return {
     liberado, dados, carregando, erro,
-    filtro: { de, ate, setDe, setAte },
+    filtro: { de, ate, setDe: (v) => mudarPeriodo({ de: v }), setAte: (v) => mudarPeriodo({ ate: v }) },
     recarregar: () => setRecarga((n) => n + 1),
   };
 }
@@ -126,6 +123,7 @@ export function FunilDeVendas({ session }) {
       metricas={metricas}
       carregando={carregando}
       erro={erro}
+      exportar={{ session, chave: "vendas", filtros: { de: filtro.de, ate: filtro.ate } }}
       filtros={
         <>
           <Periodo {...filtro} />
@@ -214,6 +212,7 @@ export function Comissoes({ session }) {
       metricas={metricas}
       carregando={carregando}
       erro={erro}
+      exportar={{ session, chave: "comissoes", filtros: { de: filtro.de, ate: filtro.ate } }}
       filtros={<Periodo {...filtro} />}
     >
       <div className="glass-panel" style={{ padding: "22px 24px" }}>

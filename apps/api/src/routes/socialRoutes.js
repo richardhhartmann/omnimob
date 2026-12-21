@@ -53,7 +53,12 @@ function validarState(state) {
 // ─── GET /api/social/oauth/url ────────────────────────────────────────────────
 // Retorna a URL do Meta OAuth para redirecionar o navegador.
 
-socialRouter.get("/oauth/url", requireTenant, async (req, res) => {
+/* Ligar uma página do Facebook é ESCRITA, ainda que comece num GET: quem
+   termina o caminho grava o token da página na imobiliária. Por isso pede a
+   permissão de Configurações, onde o botão mora, e recusa a demonstração, que o
+   bloqueio por método não pegaria aqui. */
+socialRouter.get("/oauth/url", requireAuth, requireTenant, requirePermissao("verConfiguracoes"), async (req, res) => {
+  if (req.authDemo) return res.status(403).json({ error: "Isto é uma demonstração: nada aqui pode ser alterado.", code: "SOMENTE_DEMO" });
   if (!META_APP_ID) {
     return res.status(501).json({ error: "Integração Meta não configurada. Defina META_APP_ID no .env da API." });
   }
@@ -200,7 +205,7 @@ socialRouter.get("/oauth/callback", async (req, res) => {
 
 // ─── GET /api/social/status ───────────────────────────────────────────────────
 
-socialRouter.get("/status", requireTenant, async (req, res) => {
+socialRouter.get("/status", requireAuth, requireTenant, async (req, res) => {
   const tenant = await prisma.tenant.findUnique({
     where: { id: req.tenant.id },
     select: { facebookPageId: true, facebookPageName: true, instagramBusinessId: true },

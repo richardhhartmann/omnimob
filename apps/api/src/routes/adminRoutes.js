@@ -1,6 +1,7 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { JWT_SECRET } from "../services/segredos.js";
 import rateLimit from "express-rate-limit";
 import { prisma, plataforma, plataformaExterna } from "../db.js";
 import {
@@ -45,6 +46,8 @@ import { CARGO_ADMIN } from "../services/cargosPadrao.js";
 import { historico, versaoAtual } from "../services/versao.js";
 import { chaveValida, configDasNovidades, normalizarNovidade, publicarNovidade, resumoDaNovidade } from "../services/novidades.js";
 import { controleDeUso } from "../services/controleDeUso.js";
+import { lerTelemetria } from "../services/telemetria.js";
+import { idDoYoutube } from "./videoaulaRoutes.js";
 import { dispositivoDe } from "../services/sessoes.js";
 import { LIMITE_DA_PAREDE, publicavel, relatosNoAr } from "../services/relatosDaParede.js";
 import {
@@ -57,8 +60,6 @@ import {
   serializarChamado,
   serializarMensagem,
 } from "../services/chamados.js";
-
-const JWT_SECRET = process.env.JWT_SECRET || "omnimob-dev-secret";
 
 const STATUS_VALIDOS = ["TRIAL", "EM_DIA", "ATRASADO", "CANCELADO"];
 
@@ -617,7 +618,7 @@ adminRouter.post("/tenants", requirePermissaoAdmin("editarTenant"), async (req, 
     if (err.code === "SLUG_INVALIDO") return res.status(400).json({ error: err.message });
     if (err.code === "SLUG_EM_USO") return res.status(409).json({ error: err.message });
     console.error("[POST /admin/tenants]", err);
-    res.status(500).json({ error: "Erro ao criar tenant.", detail: err.message });
+    res.status(500).json({ error: "Erro ao criar tenant." });
   }
 });
 
@@ -642,7 +643,7 @@ adminRouter.put("/tenants/:id", requirePermissaoAdmin("editarTenant"), async (re
     res.json({ id: t.id });
   } catch (err) {
     console.error("[PUT /admin/tenants/:id]", err);
-    res.status(500).json({ error: "Erro ao atualizar tenant.", detail: err.message });
+    res.status(500).json({ error: "Erro ao atualizar tenant." });
   }
 });
 
@@ -690,7 +691,7 @@ adminRouter.delete("/tenants/:id", requirePermissaoAdmin("excluirTenant"), async
     });
   } catch (err) {
     console.error("[DELETE /admin/tenants/:id]", err);
-    res.status(500).json({ error: "Erro ao excluir tenant.", detail: err.message });
+    res.status(500).json({ error: "Erro ao excluir tenant." });
   }
 });
 
@@ -712,7 +713,7 @@ adminRouter.post("/trials/faxina", requirePermissaoAdmin("excluirTenant"), async
     });
   } catch (err) {
     console.error("[POST /admin/trials/faxina]", err);
-    res.status(500).json({ error: "Erro na faxina de trials.", detail: err.message });
+    res.status(500).json({ error: "Erro na faxina de trials." });
   }
 });
 
@@ -1341,7 +1342,7 @@ adminRouter.post("/tenants/:id/fidelizar", requirePermissaoAdmin("editarTenant")
     });
   } catch (err) {
     console.error("[POST /admin/tenants/:id/fidelizar]", err);
-    res.status(500).json({ error: "Erro ao ativar a assinatura.", detail: err.message });
+    res.status(500).json({ error: "Erro ao ativar a assinatura." });
   }
 });
 
@@ -1923,6 +1924,16 @@ adminRouter.get("/uso", requirePermissaoAdmin("verUso"), async (_req, res) => {
   }
 });
 
+/* Quanto cada rota da API demora e falha (`services/telemetria.js`). */
+adminRouter.get("/telemetria", requirePermissaoAdmin("verUso"), async (req, res) => {
+  try {
+    return res.json(await lerTelemetria(Math.min(60, Math.max(1, Math.trunc(Number(req.query.dias)) || 7))));
+  } catch (err) {
+    console.error("[GET /admin/telemetria]", err);
+    return res.status(500).json({ error: "Erro ao ler a telemetria." });
+  }
+});
+
 /* ─── Interessados da landing ─────────────────────────────────────────────────
    Quem pediu contato comercial pelo site (`POST /public/interesse`), com o
    resultado do e-mail ao comercial — um envio que falhou aparece aqui, em vez
@@ -2128,5 +2139,116 @@ adminRouter.post("/acessos/:jti/encerrar", requirePermissaoAdmin("encerrarSessoe
   } catch (err) {
     console.error("[POST /admin/acessos/:jti/encerrar]", err);
     return res.status(500).json({ error: "Erro ao encerrar a sessão." });
+  }
+});
+
+/* ─── Pessoas ─────────────────────────────────────────────────────────────────
+   Achar uma pessoa em qualquer imobiliária e ver, numa ficha só, o que o
+   suporte hoje junta de quatro abas: acesso, o que fez, chamados e avaliação.
+   Só leitura. */
+adminRouter.get("/pessoas", requirePermissaoAdmin("verAcessos"), async (req, res) => {
+  try {
+    const contem = { contains: String(req.query.busca || "").trim(), mode: "insensitive" };
+    const pessoas = await prisma.usuario.findMany({
+      where: contem.contains ? { OR: [{ nome: contem }, { login: contem }, { email: contem }, { tenant: { name: contem } }] } : {},
+      select: {
+        id: true, nome: true, login: true, email: true, ativo: true, cargo: { select: { descricao: true } }, tenant: { select: { name: true, slug: true } },
+        sessoes: { orderBy: { ultimoUsoEm: "desc" }, take: 1, select: { ultimoUsoEm: true } },
+      },
+      orderBy: { nome: "asc" }, take: 50,
+    });
+    return res.json({ pessoas: pessoas.map(({ sessoes, ...p }) => ({ ...p, ultimoUsoEm: sessoes[0]?.ultimoUsoEm ?? null })) });
+  } catch (err) {
+    console.error("[GET /admin/pessoas]", err);
+    return res.status(500).json({ error: "Erro ao buscar pessoas." });
+  }
+});
+
+adminRouter.get("/pessoas/:id", requirePermissaoAdmin("verAcessos"), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const desde = new Date(Date.now() - 30 * 864e5);
+    const pessoa = await prisma.usuario.findUnique({
+      where: { id },
+      select: {
+        id: true, nome: true, login: true, email: true, googleEmail: true, ativo: true, createdAt: true, bloqueadoAte: true, senha: true,
+        cargo: { select: { descricao: true } }, tenant: { select: { id: true, name: true, slug: true, plano: true } },
+        sessoes: { orderBy: { ultimoUsoEm: "desc" }, take: 10 }, _count: { select: { leadsAtribuidos: true, vendas: true } },
+      },
+    });
+    if (!pessoa) return res.status(404).json({ error: "Pessoa não encontrada." });
+    const [atividade, escritas, chamados, avaliacao, ia] = await Promise.all([
+      prisma.auditoria.findMany({ where: { usuarioId: id }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, acao: true, entidade: true, resumo: true, createdAt: true } }),
+      prisma.auditoria.count({ where: { usuarioId: id, createdAt: { gte: desde } } }),
+      prisma.chamado.findMany({ where: { usuarioId: id, interno: false }, orderBy: { numero: "desc" }, take: 10, select: { numero: true, titulo: true, status: true } }),
+      prisma.avaliacao.findFirst({ where: { usuarioId: id }, select: { nota: true, comentario: true } }),
+      prisma.consumoIA.count({ where: { usuarioId: id, createdAt: { gte: desde } } }),
+    ]);
+    const { senha, sessoes, _count, ...dados } = pessoa;
+    return res.json({
+      ...dados, precisaAtivar: !senha && !dados.googleEmail,
+      numeros: { escritas30d: escritas, ia30d: ia, leads: _count.leadsAtribuidos, vendas: _count.vendas },
+      sessoes: sessoes.map((s) => ({ jti: s.jti, tipo: s.tipo, ip: s.ip, dispositivo: dispositivoDe(s.userAgent), criadaEm: s.criadaEm, ultimoUsoEm: s.ultimoUsoEm, expiraEm: s.expiraEm })),
+      atividade, chamados, avaliacao,
+    });
+  } catch (err) {
+    console.error("[GET /admin/pessoas/:id]", err);
+    return res.status(500).json({ error: "Erro ao abrir a ficha." });
+  }
+});
+
+/* ─── Videoaulas ──────────────────────────────────────────────────────────────
+   Os vídeos da Ajuda. O vídeo mora no YouTube; aqui ficam título, ordem e em
+   qual módulo ele aparece. */
+adminRouter.get("/videoaulas", requirePermissaoAdmin("verTutoriais"), async (_req, res) => {
+  try {
+    return res.json({ videoaulas: await prisma.videoaula.findMany({ orderBy: [{ ordem: "asc" }, { criadoEm: "asc" }] }) });
+  } catch (err) {
+    console.error("[GET /admin/videoaulas]", err);
+    return res.status(500).json({ error: "Erro ao listar as videoaulas." });
+  }
+});
+
+function videoaulaDoCorpo(b = {}) {
+  const titulo = String(b.titulo || "").trim().slice(0, 160);
+  const youtubeId = idDoYoutube(b.endereco);
+  if (!titulo) return { erro: "Dê um título à videoaula." };
+  if (!youtubeId) return { erro: "Cole o endereço de um vídeo do YouTube." };
+  return { data: {
+    titulo, youtubeId, descricao: String(b.descricao || "").trim().slice(0, 500), modulo: b.modulo === "FLOW" ? "FLOW" : "HUB",
+    ordem: Math.min(9999, Math.max(0, Math.trunc(Number(b.ordem)) || 0)), publicada: b.publicada === true,
+  } };
+}
+
+adminRouter.post("/videoaulas", requirePermissaoAdmin("verTutoriais"), async (req, res) => {
+  const { erro, data } = videoaulaDoCorpo(req.body);
+  if (erro) return res.status(400).json({ error: erro });
+  try {
+    return res.status(201).json(await prisma.videoaula.create({ data }));
+  } catch (err) {
+    console.error("[POST /admin/videoaulas]", err);
+    return res.status(500).json({ error: "Erro ao salvar a videoaula." });
+  }
+});
+
+adminRouter.put("/videoaulas/:id", requirePermissaoAdmin("verTutoriais"), async (req, res) => {
+  const { erro, data } = videoaulaDoCorpo(req.body);
+  if (erro) return res.status(400).json({ error: erro });
+  try {
+    return res.json(await prisma.videoaula.update({ where: { id: req.params.id }, data }));
+  } catch (err) {
+    if (err.code === "P2025") return res.status(404).json({ error: "Videoaula não encontrada." });
+    console.error("[PUT /admin/videoaulas/:id]", err);
+    return res.status(500).json({ error: "Erro ao salvar a videoaula." });
+  }
+});
+
+adminRouter.delete("/videoaulas/:id", requirePermissaoAdmin("verTutoriais"), async (req, res) => {
+  try {
+    const { count } = await prisma.videoaula.deleteMany({ where: { id: req.params.id } });
+    return count ? res.status(204).send() : res.status(404).json({ error: "Videoaula não encontrada." });
+  } catch (err) {
+    console.error("[DELETE /admin/videoaulas/:id]", err);
+    return res.status(500).json({ error: "Erro ao excluir a videoaula." });
   }
 });

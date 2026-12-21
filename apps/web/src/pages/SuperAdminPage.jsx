@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Buildings, ChartPieSlice, ClipboardText, ClockCounterClockwise, EnvelopeSimple, GraduationCap, IdentificationBadge, Key, Lifebuoy, Megaphone, ShieldCheck, Sparkle, Star, UserPlus, UsersThree } from "@phosphor-icons/react";
+import { Buildings, ChartPieSlice, ClipboardText, ClockCounterClockwise, EnvelopeSimple, GraduationCap, Gauge, IdentificationBadge, Key, Lifebuoy, Megaphone, MonitorPlay, ShieldCheck, Sparkle, Star, UserFocus, UserPlus, UsersThree } from "@phosphor-icons/react";
 import { api, adminApi, setApiToken } from "../api";
 import { saveSession } from "../session";
 import { AdminShell } from "../components/AdminShell";
@@ -23,6 +23,9 @@ import { AdminInteressadosPage, INTERESSADOS_CSS } from "./admin/AdminInteressad
 import { AdminComunicadosPage, COMUNICADOS_CSS } from "./admin/AdminComunicadosPage";
 import { AdminEmailsPage } from "./admin/AdminEmailsPage";
 import { AdminAcessosPage, ACESSOS_CSS } from "./admin/AdminAcessosPage";
+import { AdminPessoasPage } from "./admin/AdminPessoasPage";
+import { AdminTelemetriaPage } from "./admin/AdminTelemetriaPage";
+import { AdminVideoaulasPage } from "./admin/AdminVideoaulasPage";
 import {
   ACCENT_SOFT,
   Alert,
@@ -160,6 +163,13 @@ const ABAS = [
     icone: <GraduationCap size={16} />,
   },
   {
+    chave: "videoaulas",
+    permissao: "verTutoriais",
+    rotulo: "Videoaulas",
+    nota: "os vídeos da Ajuda do painel",
+    icone: <MonitorPlay size={16} />,
+  },
+  {
     chave: "avaliacoes",
     permissao: "verAvaliacoes",
     rotulo: "Avaliações",
@@ -188,6 +198,13 @@ const ABAS = [
     icone: <ChartPieSlice size={16} />,
   },
   {
+    chave: "telemetria",
+    permissao: "verUso",
+    rotulo: "Telemetria",
+    nota: "quanto cada rota demora e falha",
+    icone: <Gauge size={16} />,
+  },
+  {
     chave: "interessados",
     permissao: "verInteressados",
     rotulo: "Interessados",
@@ -200,6 +217,13 @@ const ABAS = [
     rotulo: "E-mails",
     nota: "quem usa o painel sem e-mail cadastrado",
     icone: <EnvelopeSimple size={16} />,
+  },
+  {
+    chave: "pessoas",
+    permissao: "verAcessos",
+    rotulo: "Pessoas",
+    nota: "a ficha de cada usuário das imobiliárias",
+    icone: <UserFocus size={16} />,
   },
   {
     chave: "acessos",
@@ -262,6 +286,8 @@ const NOTA_DO_FOCO = {
   novidades: "A apresentação é a mesma para todos; o Quem viu mostra só as pessoas deste cliente.",
   interessados: "Esta aba é do site da Omnimob e não muda com o cliente.",
   comunicados: "O formulário já vem para este cliente; a lista mostra todos os avisos.",
+  videoaulas: "As videoaulas são as mesmas para todos e não mudam com o cliente.",
+  telemetria: "A medição é da API inteira e não muda com o cliente.",
   versoes: "As versões são da Omnimob inteira e não mudam com o cliente.",
   usuarios: "Esta aba é da equipe da Omnimob e não muda com o cliente.",
   cargos: "Esta aba é da equipe da Omnimob e não muda com o cliente.",
@@ -762,6 +788,9 @@ export function SuperAdminPage({ session, onLogout }) {
       {painel("comunicados", <AdminComunicadosPage tenants={tenants} foco={foco?.id ? foco : null} />)}
       {painel("emails", <AdminEmailsPage tenantId={foco?.id || ""} />)}
       {painel("acessos", <AdminAcessosPage tenantId={foco?.id || ""} podeEncerrar={Boolean(permissoes.encerrarSessoes)} />)}
+      {painel("pessoas", <AdminPessoasPage foco={foco?.name || ""} podeEncerrar={Boolean(permissoes.encerrarSessoes)} />)}
+      {painel("telemetria", <AdminTelemetriaPage />)}
+      {painel("videoaulas", <AdminVideoaulasPage />)}
       {painel("usuarios", <AdminUsuariosPage podeGerenciar={Boolean(permissoes.gerenciarUsuarios)} euId={eu.id} />)}
       {painel("cargos", <AdminCargosPage meuCargoId={eu.cargoId} />)}
       {painel("seguranca", <AdminSegurancaPage />)}

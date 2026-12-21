@@ -1,13 +1,14 @@
 import {
   House, ChartPieSlice, Buildings, SquaresFour, UserCircle, UserSquare, Shield,
   GearSix, PencilSimple, ArrowSquareOut, PlusCircle, Tag, ClockCounterClockwise,
-  Kanban, Handshake, FileText, Scroll, Broadcast, Coins, SealCheck,
+  Kanban, Handshake, FileText, Scroll, Broadcast, Coins, SealCheck, CalendarDots, Wallet,
 } from "@phosphor-icons/react";
 import { relatoriosVisiveis, PARAMETRO_DE } from "../utils/relatorios";
 import { IconeRelatorios, ICONES_RELATORIOS } from "../utils/iconesRelatorios";
 import { abasVisiveis } from "../utils/abasConfiguracoes";
 import { podeImportar } from "./ImportadorDados.jsx";
 import { FLOW, HUB, flowLibera } from "../utils/modulos";
+import { podeVerAgenda } from "../utils/agenda.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
    A NAVEGAÇÃO DE CADA MÓDULO.
@@ -144,6 +145,13 @@ export function gruposDoHub(ctx) {
           ],
         },
         cargo?.gerenciarClientes && { key: "clientes", Icon: UserCircle, label: "Clientes", active: flags.isClientes, onClick: () => navigate("/clientes") },
+      ],
+    },
+    {
+      label: "GESTÃO",
+      itens: [
+        podeVerAgenda(cargo) && { key: "agenda", Icon: CalendarDots, label: "Agenda", active: p === "/agenda", onClick: () => navigate("/agenda") },
+        cargo?.gerenciarFinanceiro && { key: "financeiro", Icon: Wallet, label: "Financeiro", active: p === "/financeiro", onClick: () => navigate("/financeiro") },
       ],
     },
     {

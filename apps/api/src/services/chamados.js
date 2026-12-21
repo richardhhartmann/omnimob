@@ -45,7 +45,7 @@ import { emailDoUsuario, sendEmail } from "./notificationService.js";
    O chamado INTERNO não avisa o cliente — ele é da equipe para o
    desenvolvimento, e quem está na ficha como autor é o Administrador do
    cliente só porque a sessão é a dele. Ele avisa, na ABERTURA, o
-   desenvolvimento (`avisarChamadoInterno`).
+   desenvolvimento (`avisarEquipe`).
    ──────────────────────────────────────────────────────────────────────────── */
 
 export const STATUS_CHAMADO = ["ABERTO", "EM_ATENDIMENTO", "AGUARDANDO_CLIENTE", "RESOLVIDO"];
@@ -319,16 +319,16 @@ async function avisarCliente(chamado, mensagem) {
 }
 
 /**
- * O chamado interno chega ao desenvolvimento por e-mail, além da fila: quem
- * vai investigar não vive dentro do painel de suporte. Disparado e esquecido —
+ * O chamado novo, interno ou de cliente, chega à equipe por e-mail, além da
+ * fila: ninguém vive dentro do painel de suporte. Disparado e esquecido —
  * o chamado já está gravado, e quem abriu não espera o provedor de e-mail.
  *
  * Destino: `CHAMADOS_INTERNOS_EMAIL`, ou `CONTATO_EMAIL` na falta dela.
  */
-export function avisarChamadoInterno(chamado, { imobiliaria }) {
+export function avisarEquipe(chamado, { imobiliaria }) {
   const para = (process.env.CHAMADOS_INTERNOS_EMAIL || process.env.CONTATO_EMAIL || "").trim();
   if (!para) {
-    console.warn(`[chamados] interno #${chamado.numero}: sem CHAMADOS_INTERNOS_EMAIL nem CONTATO_EMAIL — só na fila.`);
+    console.warn(`[chamados] #${chamado.numero}: sem CHAMADOS_INTERNOS_EMAIL nem CONTATO_EMAIL — só na fila.`);
     return;
   }
   const base = (process.env.APP_URL || "").trim().replace(/\/+$/, "") || "https://omnimob.app";
@@ -337,13 +337,14 @@ export function avisarChamadoInterno(chamado, { imobiliaria }) {
     titulo: chamado.titulo,
     descricao: chamado.descricao,
     categoria: chamado.categoria,
-    abertoPor: chamado.abertoPor,
+    abertoPor: chamado.abertoPor || chamado.usuarioNome,
+    interno: chamado.interno,
     imobiliaria,
     rota: chamado.rota,
     prints: chamado.prints || [],
     link: `${base}/admin`,
   });
   sendEmail({ to: para, subject: modelo.subject, body: modelo.body, html: modelo.html }).catch((e) =>
-    console.error(`[chamados] interno #${chamado.numero}: falha ao avisar o desenvolvimento:`, e.message),
+    console.error(`[chamados] #${chamado.numero}: falha ao avisar a equipe:`, e.message),
   );
 }

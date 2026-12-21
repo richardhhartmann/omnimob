@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
+import { naHora } from "../utils/naHora.js";
 import { PerfisDeBusca } from "../components/PerfisDeBusca.jsx";
 import { useOutletContext, useNavigate, useParams, useLocation } from "react-router-dom";
 import { BtnAtivar, BtnDesativar, BtnEditar, BtnExcluir, BtnNovo } from "../components/ActionIcons";
 import { useConfirm } from "../components/ConfirmModal";
+import { AcoesDoRelatorio } from "../components/AcoesDoRelatorio.jsx";
 import { Avatar, Chip, EmptyState, FilterTabs, SearchInput, StatCard, StatGrid, StatusPill } from "../components/adminUi";
 import { SkeletonStats, SkeletonListRows } from "../components/Skeleton";
 import { formatCep, formatCpf, formatPhone, formatRg, onlyDigits } from "../utils/masks";
 import { ConviteDeCriacao } from "../components/ConviteDeCriacao.jsx";
-import { UserCirclePlus, PlusCircle, PencilSimple } from "@phosphor-icons/react";
+import { UserCirclePlus, PlusCircle, PencilSimple, CalendarPlus } from "@phosphor-icons/react";
 import { degrausAte } from "../utils/trilhaDoPainel";
 import { useSaidaDaTela } from "../components/useSaidaDaTela";
+import { Paginacao } from "../components/Paginacao.jsx";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
 import { mesmoId } from "../utils/mesmoId";
 
@@ -46,6 +49,8 @@ const IconPin = () => (
 const IconMegafone = () => (
   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 11 18-5v12L3 14v-3z" /><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" /></svg>
 );
+
+const CLIENTES_POR_PAGINA = 30;
 
 export function ClientesPage({ session }) {
   const navigate = useNavigate();
@@ -223,11 +228,10 @@ export function ClientesPage({ session }) {
   async function toggleAtivo(c) {
     try {
       if (c.ativo) {
-        await api.desativarCliente(tenantSlug, c.id);
-        setClientes((prev) => prev.map((x) => x.id === c.id ? { ...x, ativo: false } : x));
+        await naHora(setClientes, c.id, { ativo: false }, () => api.desativarCliente(tenantSlug, c.id));
         showToast?.(`${c.nome} foi desativado.`);
       } else {
-        const updated = await api.updateCliente(tenantSlug, c.id, { ativo: true });
+        const updated = await naHora(setClientes, c.id, { ativo: true }, () => api.updateCliente(tenantSlug, c.id, { ativo: true }));
         setClientes((prev) => prev.map((x) => x.id === updated.id ? updated : x));
         showToast?.(`${updated.nome} foi reativado.`);
       }
@@ -247,8 +251,7 @@ export function ClientesPage({ session }) {
     );
     if (!ok) return;
     try {
-      await api.excluirCliente(tenantSlug, c.id);
-      setClientes((prev) => prev.filter((x) => x.id !== c.id));
+      await naHora(setClientes, c.id, null, () => api.excluirCliente(tenantSlug, c.id));
       showToast?.(`${c.nome} foi excluído.`);
     } catch (err) {
       // Recusa por histórico de vendas volta explicada pela API.
@@ -302,6 +305,13 @@ export function ClientesPage({ session }) {
     const passaDivulgacao = !soDivulgacao || c.aceitaDivulgacao;
     return passaStatus && passaDivulgacao;
   }), [clientes, statusFilter, soDivulgacao]);
+
+  /* O servidor manda a lista inteira (os cartões do topo contam sobre ela), mas
+     a tela desenha uma página: mil cartões travavam a rolagem. */
+  const [pagina, setPagina] = useState(1);
+  useEffect(() => { setPagina(1); }, [search, statusFilter, soDivulgacao]);
+  const paginaValida = Math.min(pagina, Math.max(1, Math.ceil(visiveis.length / CLIENTES_POR_PAGINA)));
+  const naTela = visiveis.slice((paginaValida - 1) * CLIENTES_POR_PAGINA, paginaValida * CLIENTES_POR_PAGINA);
 
   /* Vazio por falta de cadastro ou por filtro? Só o primeiro caso merece o
      convite a cadastrar — com a busca preenchida, "o primeiro cliente" pode ser
@@ -504,6 +514,9 @@ export function ClientesPage({ session }) {
         >
           <IconMegafone /> Recebem divulgação
         </button>
+        <AcoesDoRelatorio session={session} chave="clientes" filtros={{
+          busca: search, ativo: { active: "true", inactive: "false" }[statusFilter], divulgacao: soDivulgacao,
+        }} />
       </div>
 
       {initialLoading ? (
@@ -515,7 +528,7 @@ export function ClientesPage({ session }) {
         <EmptyState mensagem="Nenhum cliente encontrado com estes filtros." />
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-          {visiveis.map((c) => {
+          {naTela.map((c) => {
             const whats = (c.whatsapp || c.telefone || "").replace(/\D/g, "");
             const local = c.cidade && c.estado ? `${c.cidade}/${c.estado}` : (c.cidade || c.estado);
             return (
@@ -550,6 +563,9 @@ export function ClientesPage({ session }) {
                   >
                     <IconAlvo /> {perfisDe === c.id ? "Fechar busca" : "O que procura"}
                   </button>
+                  <button type="button" className="pfb__abrir" onClick={() => navigate("/agenda", { state: { novo: { clienteId: c.id, titulo: `Visita: ${c.nome}` } } })}>
+                    <CalendarPlus size={14} /> Agendar
+                  </button>
                   <StatusPill active={c.ativo} />
                   <BtnEditar onClick={() => abrirEditar(c)} />
                   {/* Mesma regra da tela de Usuários: a lixeira só existe para
@@ -579,6 +595,7 @@ export function ClientesPage({ session }) {
               </div>
             );
           })}
+          <Paginacao pagina={paginaValida} porPagina={CLIENTES_POR_PAGINA} total={visiveis.length} aoMudar={setPagina} nome="clientes" />
         </div>
       )}
       </>

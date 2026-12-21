@@ -182,8 +182,8 @@ comando dentro de `infisical run`. Sem o CLI, o mesmo script segue direto e o
   com a Vercel (Secret Syncs, com *Import (Prioritize destino)* no primeiro
   sync e *Disable Secret Deletion* ligado).
 - **Variável nova** entra em dois lugares: no cofre, na pasta do app (todo
-  mundo recebe no próximo `npm run dev`, sem aviso) e no `.env.example` do app
-  (é a lista do que existe).
+  mundo recebe no próximo `npm run dev`, sem aviso) e na tabela "Env vars" do
+  `CLAUDE.md` (é a lista do que existe).
 - `COFRE=0 npm run dev` desliga o cofre naquela execução, para testar um
   `.env` na mão. `INFISICAL_ENV=staging` troca o ambiente.
 - O acesso de quem sai da equipe é removido no painel do Infisical. A senha do

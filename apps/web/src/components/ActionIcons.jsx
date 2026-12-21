@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { registrarNovo } from "../utils/registroDeNovo";
+import { podeExcluir } from "../session";
 import { TeclaDeAtalho } from "./ContextoDeAtalhos.jsx";
 const BASE = {
   display: "inline-flex",
@@ -59,6 +60,7 @@ export function BtnReenviarConvite({ onClick, disabled }) {
 }
 
 export function BtnExcluir({ onClick, disabled }) {
+  if (!podeExcluir()) return null;
   return (
     <IconBtn
       title="Excluir"

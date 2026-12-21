@@ -135,8 +135,8 @@ function DefinirNova({ token, onLogin, convite = false }) {
       setError("As senhas não conferem.");
       return;
     }
-    if (senha.length < 6) {
-      setError("A nova senha deve ter ao menos 6 caracteres.");
+    if (senha.length < 8) {
+      setError("A nova senha deve ter ao menos 8 caracteres.");
       return;
     }
     setLoading(true);
@@ -199,7 +199,7 @@ function DefinirNova({ token, onLogin, convite = false }) {
         ? "Esta senha é a da sua conta no painel. Depois de salvar, você já entra — e nas próximas vezes pode entrar com o seu e-mail."
         : "Depois de salvar, você já entra no painel — não precisa fazer login de novo."}
       error={error}
-      nota="// mínimo de 6 caracteres"
+      nota="// mínimo de 8 caracteres"
       rodape={<Link to="/login" className="ax-alt">Voltar para o login</Link>}
       onSubmit={handleSubmit}
     >

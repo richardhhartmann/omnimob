@@ -76,6 +76,7 @@ async function request(path, options = {}) {
     headers["Authorization"] = `Bearer ${authToken}`;
   }
 
+  const tokenUsado = authToken;
   const response = await ((leitura && buscaAdiantada(path)) || fetch(`${API_URL}${path}`, {
     ...restOptions,
     headers,
@@ -92,6 +93,13 @@ async function request(path, options = {}) {
        salvo na demonstração") em vez de cada formulário inventar o seu. */
     if (response.status === 403 && body?.code === "SOMENTE_DEMO") {
       window.dispatchEvent(new CustomEvent("omnimob:demo-bloqueado", { detail: { path } }));
+    }
+    /* O servidor encerrou a sessão: desativada, parada ou fora do horário do
+       cargo. O `App` leva ao login com o motivo, seja qual for a tela que
+       descobriu. O token vai junto: resposta atrasada da sessão anterior não
+       derruba quem acabou de entrar de novo. */
+    if (response.status === 401 && body?.sessaoEncerrada && tokenUsado) {
+      window.dispatchEvent(new CustomEvent("omnimob:sessao-encerrada", { detail: { code: body.code, token: tokenUsado } }));
     }
     throw error;
   }
@@ -245,13 +253,22 @@ export const api = {
       body: JSON.stringify({ tiposContrato }),
     }),
 
-  listProperties: (tenantSlug, { page = 1, limit = 50, status } = {}) => {
+  /* Paginada: o servidor devolve no máximo 100 por vez, com o `total` ao lado.
+     Os filtros vão junto porque só ele enxerga o acervo inteiro. Para um
+     seletor, use `listarOpcoesDeImovel`. */
+  listProperties: (tenantSlug, { page = 1, limit = 50, ...filtros } = {}) => {
     const params = new URLSearchParams({ page, limit });
-    if (status) params.set("status", status);
+    for (const [chave, valor] of Object.entries(filtros)) if (valor) params.set(chave, valor);
     return request(`/api/properties?${params}`, {
       headers: { "x-tenant-slug": tenantSlug },
     });
   },
+
+  listarOpcoesDeImovel: (tenantSlug) =>
+    request("/api/properties/opcoes", { headers: { "x-tenant-slug": tenantSlug } }),
+
+  filtrosDeImovel: (tenantSlug) =>
+    request("/api/properties/filtros", { headers: { "x-tenant-slug": tenantSlug } }),
 
   createProperty: (tenantSlug, payload) =>
     request("/api/properties", {
@@ -394,11 +411,9 @@ export const api = {
       body: JSON.stringify({ order }),
     }),
 
-  listLeads: (tenantSlug, { page = 1, limit = 20, propertyId, estagio, responsavelId, parados } = {}) => {
+  listLeads: (tenantSlug, { page = 1, limit = 20, parados, ...filtros } = {}) => {
     const params = new URLSearchParams({ page, limit });
-    if (propertyId) params.set("propertyId", propertyId);
-    if (estagio) params.set("estagio", estagio);
-    if (responsavelId) params.set("responsavelId", responsavelId);
+    for (const [chave, valor] of Object.entries(filtros)) if (valor) params.set(chave, valor);
     if (parados) params.set("parados", "1");
     return request(`/api/leads?${params}`, {
       headers: { "x-tenant-slug": tenantSlug },
@@ -446,6 +461,51 @@ export const api = {
     request("/api/auditoria/filtros", { headers: { "x-tenant-slug": tenantSlug } }),
 
   /* ── Perfis de busca e cruzamento ── */
+  // ─── Relatórios em tabela, metas e envio por e-mail ────────────────────────
+  dadosDoRelatorio: (tenantSlug, chave, filtros = {}, formato = "excel") => {
+    const params = new URLSearchParams({ formato });
+    for (const [k, v] of Object.entries(filtros)) if (v) params.set(k, v === true ? "1" : v);
+    return request(`/api/relatorios/${chave}/dados?${params}`, { headers: { "x-tenant-slug": tenantSlug } });
+  },
+  metas: (tenantSlug, mes) => request(`/api/relatorios/metas?mes=${mes}`, { headers: { "x-tenant-slug": tenantSlug } }),
+  salvarMeta: (tenantSlug, payload) =>
+    request("/api/relatorios/metas", { method: "PUT", headers: { "x-tenant-slug": tenantSlug }, body: JSON.stringify(payload) }),
+  relatoriosAgendados: (tenantSlug) => request("/api/relatorios/agendados", { headers: { "x-tenant-slug": tenantSlug } }),
+  agendarRelatorio: (tenantSlug, chave, payload) =>
+    request(`/api/relatorios/agendados/${chave}`, { method: "PUT", headers: { "x-tenant-slug": tenantSlug }, body: JSON.stringify(payload) }),
+  cancelarRelatorio: (tenantSlug, chave) =>
+    request(`/api/relatorios/agendados/${chave}`, { method: "DELETE", headers: { "x-tenant-slug": tenantSlug } }),
+  guardarFiltros: (tela, payload) => request(`/api/auth/meus-filtros/${tela}`, { method: "PUT", body: JSON.stringify(payload) }),
+
+  // ─── Financeiro ────────────────────────────────────────────────────────────
+  listarContas: (tenantSlug, filtros = {}) =>
+    request(`/api/financeiro?${new URLSearchParams(Object.entries(filtros).filter(([, v]) => v))}`, { headers: { "x-tenant-slug": tenantSlug } }),
+  fluxoDeCaixa: (tenantSlug, ano) => request(`/api/financeiro/fluxo?ano=${ano}`, { headers: { "x-tenant-slug": tenantSlug } }),
+  criarConta: (tenantSlug, payload) =>
+    request("/api/financeiro", { method: "POST", headers: { "x-tenant-slug": tenantSlug }, body: JSON.stringify(payload) }),
+  salvarConta: (tenantSlug, id, payload) =>
+    request(`/api/financeiro/${id}`, { method: "PUT", headers: { "x-tenant-slug": tenantSlug }, body: JSON.stringify(payload) }),
+  // `pagoEm` nulo reabre a conta.
+  darBaixa: (tenantSlug, id, pagoEm) =>
+    request(`/api/financeiro/${id}/baixa`, { method: "POST", headers: { "x-tenant-slug": tenantSlug }, body: JSON.stringify({ pagoEm }) }),
+  excluirConta: (tenantSlug, id, { grupo = false } = {}) =>
+    request(`/api/financeiro/${id}${grupo ? "?grupo=1" : ""}`, { method: "DELETE", headers: { "x-tenant-slug": tenantSlug } }),
+
+  // ─── Agenda ────────────────────────────────────────────────────────────────
+  listarAgenda: (tenantSlug, filtros) =>
+    request(`/api/agenda?${new URLSearchParams(Object.entries(filtros).filter(([, v]) => v))}`, { headers: { "x-tenant-slug": tenantSlug } }),
+  salvarCompromisso: (tenantSlug, id, payload) =>
+    request(`/api/agenda${id ? `/${id}` : ""}`, { method: id ? "PUT" : "POST", headers: { "x-tenant-slug": tenantSlug }, body: JSON.stringify(payload) }),
+  excluirCompromisso: (tenantSlug, id) => request(`/api/agenda/${id}`, { method: "DELETE", headers: { "x-tenant-slug": tenantSlug } }),
+
+  // ─── Ajuda, avisos no navegador e assistente ───────────────────────────────
+  videoaulas: (tenantSlug) => request("/api/videoaulas", { headers: { "x-tenant-slug": tenantSlug } }),
+  chaveDosAvisos: () => request("/api/notificacoes/chave"),
+  ligarAvisos: (endpoint) => request("/api/notificacoes/inscricao", { method: "POST", body: JSON.stringify({ endpoint }) }),
+  desligarAvisos: (endpoint) => request("/api/notificacoes/inscricao", { method: "DELETE", body: JSON.stringify({ endpoint }) }),
+  perguntarIA: (tenantSlug, payload) =>
+    request("/api/ai/perguntar", { method: "POST", headers: { "x-tenant-slug": tenantSlug }, body: JSON.stringify(payload) }),
+
   listarPerfisBusca: (tenantSlug, clienteId) => {
     const params = new URLSearchParams();
     if (clienteId) params.set("clienteId", clienteId);
@@ -1441,6 +1501,14 @@ export const adminApi = {
   novidadesConfig: () => adminRequest("/api/admin/novidades-config"),
   salvarNovidadesConfig: (payload) =>
     adminRequest("/api/admin/novidades-config", { method: "PUT", body: JSON.stringify(payload) }),
+
+  telemetria: (dias) => adminRequest(`/api/admin/telemetria?dias=${dias}`),
+  pessoas: (busca = "") => adminRequest(`/api/admin/pessoas?busca=${encodeURIComponent(busca)}`),
+  pessoa: (id) => adminRequest(`/api/admin/pessoas/${encodeURIComponent(id)}`),
+  listVideoaulas: () => adminRequest("/api/admin/videoaulas"),
+  salvarVideoaula: (id, payload) =>
+    adminRequest(`/api/admin/videoaulas${id ? `/${id}` : ""}`, { method: id ? "PUT" : "POST", body: JSON.stringify(payload) }),
+  excluirVideoaula: (id) => adminRequest(`/api/admin/videoaulas/${id}`, { method: "DELETE" }),
 
   // ─── Novidades da semana (revisão e publicação) ───────────────────────────
   listNovidades: () => adminRequest("/api/admin/novidades"),

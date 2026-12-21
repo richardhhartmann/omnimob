@@ -14868,3 +14868,104 @@ ul:has(> [data-puck-layer-tree-id]):not([data-puck-layer-tree-id] ul) {
 }
 .puck-ponte.puck-colocando,
 .puck-ponte.puck-colocando * { cursor: copy !important; }
+
+/* ─── Peças comuns das telas de gestão ───────────────────────────────────────
+   Relatórios, metas, financeiro e agenda. As cores saem de currentColor e dos
+   tokens, para valer nos dois temas e também dentro do modal, que mora fora do
+   painel. */
+.btn-principal, .btn-secundario {
+  width: auto; padding: 9px 15px; border-radius: 9px; gap: 7px;
+  font-size: 13px; font-weight: 600; font-family: inherit;
+}
+.btn-secundario, .btn-secundario.is-perigo {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  color: var(--text-main);
+}
+.btn-secundario.is-ativo { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.btn-secundario.is-perigo { color: #ef4444; }
+.btn-principal { color: #fff; background: #6366f1; }
+html[data-tema-painel="claro"] .modal-cartao .btn-secundario:not(.is-perigo) { color: #334155; }
+.acoes-relatorio { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.campo-periodo { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); }
+.campo-periodo input { width: auto; padding: 7px 10px; border-radius: 8px; font-size: 13px; }
+.nota-relatorio { margin: 12px 2px 0; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
+
+.form-linhas { display: grid; gap: 14px; }
+.form-linhas > label, .form-dupla > label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+.form-linhas input:not([type="checkbox"]), .form-linhas textarea { padding: 10px 12px; border-radius: 10px; font-size: 14px; font-weight: 400; }
+.form-linhas small { font-weight: 400; line-height: 1.45; }
+.form-dupla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.form-linhas .form-marca { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+html[data-tema-painel="claro"] .modal-cartao .form-linhas input,
+html[data-tema-painel="claro"] .modal-cartao .form-linhas textarea { background: #fff; border-color: rgba(15, 23, 42, 0.16); color: #0f172a; }
+@media (max-width: 560px) { .form-dupla { grid-template-columns: 1fr; } }
+
+.tabela-painel { padding: 6px 4px; overflow-x: auto; }
+.tabela-painel table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.tabela-painel th { padding: 10px 14px; text-align: left; font-size: 12px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+.tabela-painel td { padding: 11px 14px; border-top: 1px solid color-mix(in srgb, currentColor 9%, transparent); vertical-align: middle; }
+.tabela-painel .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tabela-painel td small { display: block; margin-top: 2px; font-size: 12px; color: var(--text-muted); }
+.campo-meta { width: 150px; padding: 7px 10px; border-radius: 8px; font-size: 13.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.barra-meta { display: flex; align-items: center; gap: 10px; min-width: 150px; font-variant-numeric: tabular-nums; }
+.barra-meta span { flex: 1; height: 7px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, currentColor 12%, transparent); }
+.barra-meta i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+
+.tabela-painel tfoot td { font-weight: 700; border-top-width: 2px; }
+.barra-gestao { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 16px; }
+.barra-gestao > strong { font-size: 15px; }
+.acoes-linha { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+.acoes-linha .btn-secundario { padding: 7px 11px; font-size: 12.5px; white-space: nowrap; }
+.selo-gestao {
+  display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  color: color-mix(in srgb, var(--selo) 78%, var(--text-main)); background: color-mix(in srgb, var(--selo) 16%, transparent);
+}
+
+.restricao-acesso { margin: 26px 0 0; padding: 18px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 14px; }
+.restricao-acesso legend { padding: 0 8px; font-size: 13px; font-weight: 700; }
+.restricao-acesso small { display: block; margin-top: 3px; font-weight: 400; }
+.restricao-acesso__horario, .restricao-acesso__horario > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.restricao-acesso__horario { gap: 14px; font-size: 13px; }
+.restricao-acesso__horario input { width: auto; }
+.form-linhas .form-marca > input { flex-shrink: 0; margin-top: 3px; }
+
+.agenda-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.agenda-dia { display: flex; flex-direction: column; gap: 6px; min-height: 110px; padding: 8px; border-radius: 12px; background: color-mix(in srgb, currentColor 4%, transparent); border: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
+.agenda-grade.is-semana .agenda-dia { min-height: 340px; }
+.agenda-dia.is-hoje { border-color: var(--accent); }
+.agenda-dia.is-fora { opacity: 0.5; }
+.agenda-dia__cab, .agenda-item { width: 100%; padding: 4px 6px; background: none; border: 0; border-radius: 8px; color: inherit; font-family: inherit; }
+.agenda-dia__cab { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted); text-transform: capitalize; }
+.agenda-dia__cab strong { font-size: 15px; color: var(--text-main); }
+.agenda-item { display: block; padding: 7px 9px; text-align: left; font-size: 12.5px; line-height: 1.35; border-left: 3px solid var(--cor); background: color-mix(in srgb, var(--cor) 14%, transparent); overflow-wrap: anywhere; }
+.agenda-item b span { font-weight: 500; }
+.agenda-item small { display: block; font-size: 11.5px; color: var(--text-muted); }
+.agenda-item.is-realizado { opacity: 0.65; }
+.agenda-item.is-cancelado { opacity: 0.5; text-decoration: line-through; }
+@media (max-width: 900px) {
+  .agenda-grade { grid-template-columns: 1fr; }
+  .agenda-dia, .agenda-grade.is-semana .agenda-dia { min-height: 0; }
+  .agenda-dia__cab { justify-content: flex-start; gap: 8px; }
+  .agenda-grade.is-mes .agenda-dia.is-vazio, .agenda-dia.is-fora { display: none; }
+}
+
+/* O calendário e o relógio do navegador acompanham o tema; sem isto o ícone some no escuro. */
+:is(.form-linhas, .campo-periodo, .restricao-acesso) input { color-scheme: dark; }
+html[data-tema-painel="claro"] :is(.form-linhas, .campo-periodo, .restricao-acesso) input { color-scheme: light; }
+
+/* ── Pergunte aos seus dados ─────────────────────────────────────────────── */
+.assistente { display: flex; flex-direction: column; gap: 12px; padding: 18px; min-height: min(62vh, 640px); }
+.assistente__conversa { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.assistente__inicio { margin: auto; display: grid; justify-items: center; gap: 12px; text-align: center; color: var(--text-muted); }
+.assistente__inicio p { margin: 0; }
+.assistente__inicio > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 680px; }
+.assistente__fala { max-width: min(680px, 88%); padding: 11px 15px; border-radius: 14px; border: 1px solid var(--linha-10, rgba(255,255,255,0.1)); }
+.assistente__fala p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.assistente__fala small { display: block; margin-top: 6px; color: var(--text-muted); font-size: 12px; }
+.assistente__fala.is-pessoa { align-self: flex-end; background: rgba(99, 102, 241, 0.16); border-color: rgba(99, 102, 241, 0.32); }
+.assistente__fala.is-erro { border-color: rgba(239, 68, 68, 0.5); }
+.assistente__campo { display: flex; gap: 8px; }
+.assistente__campo input { flex: 1; min-width: 0; }
+.assistente__nota { color: var(--text-muted); font-size: 12px; }
+.erro-com-acao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
