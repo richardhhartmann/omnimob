@@ -348,14 +348,16 @@ button:disabled {
   100% { background-position: -200% 0; }
 }
 
+/* Sem contorno nem fundo: ver "IDENTIDADE DO PAINEL", no fim do arquivo. A borda
+   transparente segura o tamanho de antes. */
 .button-secondary {
   background: transparent;
-  border: 1px solid var(--glass-border);
+  border: 1px solid transparent;
   color: var(--text-main);
 }
 
 .button-secondary:hover {
-  background: var(--glass-highlight);
+  background: color-mix(in srgb, currentColor 8%, transparent);
   box-shadow: none;
 }
 
@@ -3001,90 +3003,19 @@ main[data-tema="claro"] .lista-rodape { background: rgba(15, 23, 42, 0.04); }
   .authx-in { animation: none; }
 }
 
-/* ─── Brilho de borda direcional nos botões do painel ────────────────────────
-   Técnica do BorderGlow (React Bits), adaptada de cartão para botão.
-
-   O ângulo do ponteiro chega em --cursor-angle, escrito por um listener
-   delegado na raiz do painel (ver utils/brilhoDeBorda.js). Ele gira a máscara
-   cônica, e é isso que faz o brilho parecer seguir o cursor em volta da borda.
-
-   ESCOPADO A .ds-shell de propósito: o seletor `button` do styles.css é global
-   e alcança a landing e as telas de login, que têm linguagem visual própria.
-
-   O halo achatado que existia no :hover foi substituído por este, e não somado.
-   Os dois juntos dariam duas luzes na mesma beirada — foi exatamente o que
-   aconteceu nos cartões de plano quando o flare antigo ficou por baixo dos
-   raios. */
+/* Todo botão do painel é bloco de contenção: vários ancoram um selo
+   (position: absolute) nele. Era requisito do brilho de borda, que saiu em
+   21/12/2026 com a identidade do painel; a âncora ficou. */
 .ds-shell button,
-.ds-shell .link-button {
-  /* Necessário para o ::after se ancorar. Não muda o fluxo: só cria o bloco
-     de contenção, e botão raramente tem filho posicionado. */
-  position: relative;
-  /* Cor do brilho. Cada família de botão sobrescreve abaixo. */
-  --brilho: var(--accent);
-  --cursor-angle: 45deg;
-  --edge-proximity: 0;
-}
+.ds-shell .link-button { position: relative; }
 
-.ds-shell button::after,
-.ds-shell .link-button::after {
-  content: "";
-  position: absolute;
-  /* Estoura 1px para o fio assentar em cima da borda, não dentro dela. */
-  inset: -1px;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.25s ease-out;
-
-  /* O cone: aceso na direção do ponteiro e no lado oposto (o brilho atravessa a
-     peça), apagado nos flancos. É o giro deste ângulo que dá o movimento. */
-  -webkit-mask-image: conic-gradient(
-    from var(--cursor-angle) at center,
-    #000 2.5%, transparent 12%, transparent 88%, #000 97.5%
-  );
-  mask-image: conic-gradient(
-    from var(--cursor-angle) at center,
-    #000 2.5%, transparent 12%, transparent 88%, #000 97.5%
-  );
-
-  box-shadow:
-    inset 0 0 0 1px var(--brilho),
-    inset 0 0 6px -1px var(--brilho),
-    0 0 4px -1px var(--brilho),
-    0 0 12px -2px var(--brilho);
-}
-
-/* Quem liga é o hover; a proximidade da borda só moderniza a intensidade.
-   No componente original a opacidade saía só da proximidade — num botão de
-   44px todo ponto está perto de uma borda, e o brilho ficaria sempre aceso. */
-.ds-shell button:hover:not(:disabled)::after,
-.ds-shell .link-button:hover::after {
-  opacity: calc(0.55 + 0.45 * var(--edge-proximity) / 100);
-}
-
-/* Botão desabilitado não acende: ele não responde ao clique, e brilhar seria
-   convidar para uma ação que não acontece. */
-.ds-shell button:disabled::after { opacity: 0; }
-
-/* As mesmas famílias que já tinham flare próprio no hover mantêm a cor delas. */
-.ds-shell .btn-danger { --brilho: #ef4444; }
-.ds-shell .btn-whatsapp,
-.ds-shell .divulgar-pub.btn-whatsapp { --brilho: #25d366; }
-.ds-shell .button-secondary { --brilho: rgba(255, 255, 255, 0.55); }
-
-/* O halo achatado sai de cena para o direcional assumir sozinho. O leve
-   levantar no hover continua: ele é resposta ao toque, não decoração. */
+/* O halo achatado do hover (excluir em vermelho, WhatsApp em verde) não
+   existe no painel. */
 .ds-shell button:hover,
 .ds-shell .link-button:hover,
 .ds-shell .btn-danger:hover:not(:disabled),
 .ds-shell .btn-whatsapp:hover:not(:disabled) {
   box-shadow: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ds-shell button::after,
-  .ds-shell .link-button::after { display: none; }
 }
 
 /* ─── Checkbox ───────────────────────────────────────────────────────────────
@@ -5903,10 +5834,10 @@ html[data-tema-painel="claro"] .sel-menu {
 .ds-shell .pfb__abrir {
   width: auto; display: inline-flex; align-items: center; gap: 6px;
   padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
-  background: rgba(167,139,250,0.12); border: 1px solid rgba(167,139,250,0.32);
+  background: transparent; border: 1px solid transparent;
   color: #c4b5fd; box-shadow: none; transform: none; white-space: nowrap;
 }
-.ds-shell .pfb__abrir:hover { background: rgba(167,139,250,0.2); box-shadow: none; transform: none; }
+.ds-shell .pfb__abrir:hover { background: color-mix(in srgb, currentColor 14%, transparent); box-shadow: none; transform: none; }
 
 .pfb {
   margin-top: 14px; padding: 14px; border-radius: 12px;
@@ -7252,19 +7183,8 @@ main[data-tema="claro"] .management-container .glass-panel {
 }
 
 /* ── Botões ──────────────────────────────────────────────────────────────────
-   O botão primário lê `var(--accent)` e já ficou certo. Quebrados são os
-   secundários e os "fantasma", que desenham a própria borda em branco. */
-main[data-tema="claro"] .button-secondary {
-  border-color: rgba(15, 23, 42, 0.16);
-  color: var(--text-main);
-  background: #ffffff;
-}
-main[data-tema="claro"] .button-secondary:hover { background: rgba(15, 23, 42, 0.04); }
-
-/* O brilho de borda que segue o ponteiro (ver `utils/brilhoDeBorda.js`) é
-   branco. Sobre um botão claro ele não aparece; sobre um escuro, aparece. Aqui
-   ele vira escuro para continuar existindo. */
-.ds-shell[data-tema="claro"] main button::after { --brilho: rgba(15, 23, 42, 0.35); }
+   O botão primário lê `var(--accent)` e já ficou certo. O secundário não tem
+   borda nem fundo, e o hover sai da cor do texto: nada a trocar aqui. */
 
 /* ── Modais ──────────────────────────────────────────────────────────────────
    O cartão é escuro por dentro, com texto claro cravado no JSX — internamente
@@ -7621,13 +7541,8 @@ main[data-tema="claro"] .inicio-atalho:hover {
   display: inline-flex; align-items: center; justify-content: center;
   box-shadow: none; transform: none;
 }
-/* O ponto é um SPAN, e não um `::after` do botão.
-
-   `.ds-shell button::after` já existe e é o brilho que todo botão do painel
-   tem — e vence por especificidade (uma classe + um tipo contra uma classe só).
-   O ponto desenhado ali dentro simplesmente não aparecia dentro do painel, e
-   aparecia num teste isolado, que é o pior jeito de descobrir. Elemento de
-   verdade não disputa nada. */
+/* O ponto é um SPAN, e não um `::after` do botão: elemento de verdade não
+   disputa pseudo-elemento com regra nenhuma do painel. */
 .menu-paginas__ponto > span {
   width: 7px; height: 7px; border-radius: 50%; display: block;
   background: var(--linha-20, rgba(255,255,255,0.2));
@@ -9878,12 +9793,12 @@ main[data-tema="claro"] .ig-delta.is-baixa { color: #b91c1c; }
   flex: none; width: auto;
   display: flex; align-items: center; gap: 5px;
   padding: 6px 12px; border-radius: 8px;
-  font-size: 12px; font-weight: 600; cursor: pointer;
-  background: var(--sup-06, rgba(255, 255, 255, 0.06));
-  border: 1px solid var(--linha-10, rgba(255, 255, 255, 0.1));
+  font-size: 12px; font-weight: 600;
+  background: transparent;
+  border: 1px solid transparent;
   color: inherit;
 }
-.ig-acao:hover { background: var(--sup-10, rgba(255, 255, 255, 0.1)); }
+.ig-acao:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
 
 /* ── Linhas do mês ───────────────────────────────────────────────────────── */
 .ig-linhas { margin: 0; display: flex; flex-direction: column; gap: 1px; }
@@ -11094,7 +11009,7 @@ main[data-tema="claro"] .funil {
   color: var(--text-muted); font-weight: 500;
   border-bottom: 1px solid var(--linha-08, rgba(255, 255, 255, 0.08));
 }
-.flow-tabela tbody tr { border-bottom: 1px solid var(--linha-06, rgba(255, 255, 255, 0.06)); cursor: pointer; transition: background 0.12s ease; }
+.flow-tabela tbody tr { border-bottom: 1px solid var(--linha-06, rgba(255, 255, 255, 0.06)); transition: background 0.12s ease; }
 .flow-tabela tbody tr:last-child { border-bottom: 0; }
 .flow-tabela tbody tr:hover { background: var(--sup-04, rgba(255, 255, 255, 0.04)); }
 .flow-tabela td { padding: 11px 16px; vertical-align: top; }
@@ -14878,10 +14793,11 @@ ul:has(> [data-puck-layer-tree-id]):not([data-puck-layer-tree-id] ul) {
   font-size: 13px; font-weight: 600; font-family: inherit;
 }
 .btn-secundario, .btn-secundario.is-perigo {
-  background: color-mix(in srgb, currentColor 6%, transparent);
-  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: transparent;
+  border: 1px solid transparent;
   color: var(--text-main);
 }
+.btn-secundario:not(.is-ativo):hover:not(:disabled) { background: color-mix(in srgb, currentColor 8%, transparent); }
 .btn-secundario.is-ativo { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .btn-secundario.is-perigo { color: #ef4444; }
 .btn-principal { color: #fff; background: #6366f1; }
@@ -15016,3 +14932,65 @@ html[data-tema-painel="claro"] :is(.mkb-balao, .mp-balao, .mp-flutuante) { --rea
     :is(.mkb-balao, .mp-balao, .mp-flutuante, .puck-menu__lista, .ds-secao__opcoes)::before { transition: none !important; }
   }
 }
+
+/* As LINHAS DE TABELA ganham o mesmo realce (21/12/2026): toda tabela do painel
+   e do super-admin, sem classe nenhuma a lembrar. Aqui ele fica POR CIMA da
+   linha, translúcido, e não por baixo: linha com fundo próprio (selecionada,
+   inativa) o esconderia. Sem z-index ele pinta depois do conteúdo, e o
+   pointer-events deixa o clique passar. A cor sai do texto da tabela, então
+   vale nos dois temas sem variável. Linha de uma célula só (vazio, erro) não
+   acende, e o `anchor-scope` por tabela impede que uma siga a linha da outra
+   (inclusive a de dentro). */
+@supports (anchor-scope: all) {
+  :is(html[data-tema-painel], .sa-root) table { position: relative; anchor-scope: --linha-da-tabela; }
+  :is(html[data-tema-painel], .sa-root) :is(tbody, table) > tr:hover:not(:has(> :only-child)) { anchor-name: --linha-da-tabela; }
+  .flow-tabela tbody tr:hover { background: transparent; }
+  :is(html[data-tema-painel], .sa-root) table::after {
+    content: ""; position: absolute; pointer-events: none;
+    position-anchor: --linha-da-tabela;
+    top: anchor(top, 0px); bottom: anchor(bottom, 0px);
+    left: anchor(left, 0px); right: anchor(right, 0px);
+    background: color-mix(in srgb, currentColor 6%, transparent);
+    display: none; opacity: 0;
+    transition: opacity 0.15s ease, display 0.15s allow-discrete, top 0s 0.15s, bottom 0s 0.15s;
+  }
+  :is(html[data-tema-painel], .sa-root) table:has(> tbody > tr:hover > :not(:only-child), > tr:hover > :not(:only-child))::after {
+    display: block; opacity: 1;
+    transition: top 0.2s cubic-bezier(0.22, 1, 0.36, 1), bottom 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :is(html[data-tema-painel], .sa-root) table::after { transition: none !important; }
+  }
+}
+
+/* ─── IDENTIDADE DO PAINEL ───────────────────────────────────────────────────
+   O começo da identidade própria do painel (21/12/2026), no jeito do shadcn:
+   seco, sem efeito pedindo atenção.
+
+   · A SETA, e não a mãozinha. Mãozinha é de link, e o navegador já a põe; botão,
+     aba, item de menu e caixa de marcar ficam com o cursor normal. O !important
+     vence o `cursor: pointer` inline das telas antigas (são centenas). O
+     desabilitado segue com o "proibido", e quem se arrasta segue com a mão.
+   · Botão não sobe nem encolhe. A resposta ao hover é o fundo.
+   · Botão de ação secundária não tem contorno nem fundo (o "ghost" do shadcn):
+     o fundo só aparece no hover, na cor do próprio texto. Isso mora em cada
+     família (.button-secondary, .btn-secundario, os ícones de ActionIcons.jsx,
+     .pfb__abrir, .ig-acao); o botão cheio, na cor de destaque, não muda.
+
+   Escopo: html[data-tema-painel], que o AdminLayout põe e tira. Pega o que abre
+   em portal (modal, menu, aviso) e não alcança landing, login nem a vitrine. */
+html[data-tema-painel] :is(
+  button, [role="button"], [role="tab"], [role^="menuitem"], [role="option"],
+  [role="switch"], [role="checkbox"], [role="radio"], summary, label, select,
+  input:is([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]),
+  [style*="cursor: pointer"]
+):not(:disabled, [aria-disabled="true"], [draggable="true"], [aria-roledescription]) {
+  cursor: default !important;
+}
+
+/* :where() deixa a especificidade igual à das regras globais do começo do
+   arquivo: vence elas por vir depois e perde para qualquer classe. */
+:where(html[data-tema-painel]) button:hover,
+:where(html[data-tema-painel]) .link-button:hover { transform: none; }
+:where(html[data-tema-painel]) button:active:not(:disabled),
+:where(html[data-tema-painel]) .link-button:active { scale: none; }

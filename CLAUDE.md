@@ -1214,8 +1214,15 @@ não guarda página nenhuma, para um deploy nunca ficar preso no navegador.
 tela antes de o servidor responder, e a recusa desfaz só aquela mudança. Não
 serve para o que o servidor CALCULA (criar, importar): ali a lista recarrega.
 
-**O hover dos menus DESLIZA** ("O REALCE QUE DESLIZA", fim do `styles.css`): um fundo
-só, do balão, ancorado no item sob o ponteiro (âncora CSS, sem JavaScript). Menu
+**Identidade do painel, no jeito do shadcn** ("IDENTIDADE DO PAINEL", fim do
+`styles.css`): seta em vez de mãozinha (só link tem mãozinha), botão que não
+sobe nem encolhe e botão secundário sem contorno nem fundo — o fundo aparece no
+hover, em `color-mix` com a cor do texto. Botão novo segue isso; não volte a pôr
+`cursor: pointer` nem borda tingida. O brilho de borda que seguia o ponteiro saiu.
+
+**O hover dos menus e das linhas de tabela DESLIZA** ("O REALCE QUE DESLIZA",
+fim do `styles.css`): toda tabela do painel e do super-admin entra sozinha. Um fundo
+só, do balão ou da tabela, ancorado no item sob o ponteiro (âncora CSS, sem JavaScript). Menu
 novo entra nas listas daquele bloco e declara o próprio `--realce`; navegador sem
 âncora fica com o `:hover` comum.
 

@@ -45,7 +45,6 @@ import { TEMAS, observarSistema, temaEfetivo, temaEscolhido } from "../utils/tem
 import { sincronizarComOServidor } from "../utils/layoutCentrado";
 import { lerDoTenant, lerDoUsuario, gravarNoUsuario, CHAVES } from "../utils/chaveDoTenant";
 import { clearSession } from "../session";
-import { useBrilhoDeBorda } from "../utils/brilhoDeBorda";
 import { useAtalhos } from "./useAtalhos";
 import { ProvedorDeAtalhos } from "./ContextoDeAtalhos.jsx";
 import * as Tooltip from "@radix-ui/react-tooltip";
@@ -367,11 +366,7 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
     onSessionUpdate?.({ ...session, usuario: { ...session.usuario, temaPainel: proximo } });
   }, [session, onSessionUpdate]);
 
-  /* Brilho de borda direcional em todo botão do painel. Um listener delegado
-     aqui na raiz alimenta o CSS — ver `utils/brilhoDeBorda.js` e o bloco
-     `.ds-shell button::after` no styles.css. */
   const shellRef = useRef(null);
-  useBrilhoDeBorda(shellRef);
 
   /* ── A MOLDURA GANHA FUNDO QUANDO A PÁGINA ROLA ────────────────────────────
      A faixa do topo e o cabeçalho da tela não têm fundo de propósito: parados
