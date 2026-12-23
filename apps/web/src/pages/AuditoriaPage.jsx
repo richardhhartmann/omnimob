@@ -156,7 +156,7 @@ export function AuditoriaPage({ session }) {
 
   const [dados, setDados] = useState({ registros: [], total: 0, page: 1, limit: 40 });
   const [opcoes, setOpcoes] = useState({ entidades: [], usuarios: [] });
-  const [carregando, setCarregando] = useState(false);
+  const [carregando, setCarregando] = useState(Boolean(tenantSlug));
   const [erro, setErro] = useState("");
   const [abertos, setAbertos] = useState(() => new Set());
 
