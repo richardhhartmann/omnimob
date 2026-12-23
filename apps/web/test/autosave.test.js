@@ -10,7 +10,8 @@ function relogioFalso() {
   let id = 0;
   const fila = new Map();
   return {
-    setTimeout(fn) { id += 1; fila.set(id, fn); return id; },
+    esperas: [],
+    setTimeout(fn, ms) { id += 1; fila.set(id, fn); this.esperas.push(ms); return id; },
     clearTimeout(i) { fila.delete(i); },
     passar() { const fns = [...fila.values()]; fila.clear(); fns.forEach((f) => f()); },
     get agendados() { return fila.size; },
@@ -82,6 +83,23 @@ test("a falha não se perde: o documento volta a ser o pendente e agora() tenta 
   assert.equal(await a.agora(), true);
   assert.deepEqual(gravados, ["importante"]);
   assert.equal(a.temPendencia(), false);
+});
+
+test("a falha tenta sozinha, cada vez mais espaçada, até um minuto", async () => {
+  const relogio = relogioFalso();
+  let falhar = true;
+  const gravados = [];
+  const a = criarAutosave({ gravar: async (d) => { if (falhar) throw new Error("rede"); gravados.push(d.v); }, relogio });
+  a.armar();
+  a.aoMudar({ v: 1 });
+  for (let i = 0; i < 6; i += 1) { relogio.passar(); await esperar(); await esperar(); }
+  assert.deepEqual(relogio.esperas, [1000, 5000, 10000, 20000, 40000, 60000, 60000]);
+  falhar = false;
+  relogio.passar();
+  await esperar(); await esperar();
+  assert.deepEqual(gravados, [1]);
+  assert.equal(a.situacao, "em-dia");
+  assert.equal(relogio.agendados, 0);
 });
 
 test("agora() espera a gravação em voo e a que estava na fila", async () => {

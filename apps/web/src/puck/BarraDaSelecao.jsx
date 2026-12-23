@@ -40,7 +40,7 @@ import { idsSelecionados, limparSelecao, observarSelecao } from "./selecaoMultip
    estados intermediários que nunca existiram na tela dela.
    ──────────────────────────────────────────────────────────────────────────── */
 export function BarraDaSelecao() {
-  const { dispatch } = usePuck();
+  const { dispatch, getItemById, getPermissions } = usePuck();
   const [ids, setIds] = useState(idsSelecionados);
 
   useEffect(() => observarSelecao(setIds), []);
@@ -53,6 +53,7 @@ export function BarraDaSelecao() {
   const agrupar = () => {
     dispatch({
       type: "setData",
+      recordHistory: true,
       data: (atual) => {
         const ordem = ordemDasPecas(atual.content).filter((x) => ids.includes(x));
         if (ordem.length < 2) return atual;
@@ -72,9 +73,12 @@ export function BarraDaSelecao() {
   const excluir = () => {
     dispatch({
       type: "setData",
+      recordHistory: true,
       data: (atual) => {
         let conteudo = atual.content;
         for (const id of ids) {
+          // A trava da peça e a da grade de imóveis valem aqui também.
+          if (!getPermissions({ item: getItemById(id) }).delete) continue;
           const sem = removerPeca(conteudo, id);
           if (sem) conteudo = sem;
         }

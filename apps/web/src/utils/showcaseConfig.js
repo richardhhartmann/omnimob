@@ -1,17 +1,25 @@
 export const DEFAULT_HIGHLIGHTS = [
   {
     title: "Curadoria local",
-    description: "Imoveis selecionados com foco em localizacao, liquidez e potencial de valorizacao.",
+    description: "Imóveis selecionados com foco em localização, liquidez e potencial de valorização.",
   },
   {
-    title: "Atendimento rapido",
-    description: "A equipe da imobiliaria recebe seu interesse imediatamente para agilizar a resposta.",
+    title: "Atendimento rápido",
+    description: "A equipe da imobiliária recebe seu interesse imediatamente para agilizar a resposta.",
   },
   {
     title: "Detalhes completos",
-    description: "Veja fotos, metragem, tipo do imovel, quartos, suites, vagas e informacoes da regiao.",
+    description: "Veja fotos, metragem, tipo do imóvel, quartos, suítes, vagas e informações da região.",
   },
 ];
+
+/* Estes textos eram gravados SEM acento, e há vitrine no ar com eles. Quem nunca
+   os mudou vê o texto corrigido; texto escrito pela pessoa não casa e fica como está. */
+const semAcento = (t) => t.normalize("NFD").replace(/\p{M}/gu, "");
+const PADRAO_ANTIGO = new Map(
+  DEFAULT_HIGHLIGHTS.flatMap((h) => [h.title, h.description]).map((t) => [semAcento(t), t]),
+);
+export const comAcento = (texto) => PADRAO_ANTIGO.get(texto) || texto;
 
 // Ritmo vertical consistente (~60px entre blocos) e sem sobreposição com os
 // widgets padrão, para que "Resetar Tudo" gere uma página espaçada e moderna.
@@ -380,11 +388,11 @@ export function normalizeShowcaseConfig(raw) {
           subtitle:
             typeof cfg.topHeader.subtitle === "string" && cfg.topHeader.subtitle
               ? cfg.topHeader.subtitle
-              : "Converse com nossa equipe e encontre o imovel ideal mais rapido.",
+              : "Converse com nossa equipe e encontre o imóvel ideal mais rápido.",
         }
       : {
           title: "Atendimento premium e oportunidades atualizadas",
-          subtitle: "Converse com nossa equipe e encontre o imovel ideal mais rapido.",
+          subtitle: "Converse com nossa equipe e encontre o imóvel ideal mais rápido.",
         };
 
   /* ── O DOCUMENTO DO PUCK, QUANDO EXISTE ────────────────────────────────────

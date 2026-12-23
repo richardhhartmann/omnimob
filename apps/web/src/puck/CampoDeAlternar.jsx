@@ -17,6 +17,9 @@ import {
   Gradient,
   LineSegment,
   WaveSine,
+  Devices,
+  Desktop,
+  DeviceMobile,
 } from "@phosphor-icons/react";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -60,7 +63,7 @@ function Alternador({ rotulo, valor, onChange, readOnly, opcoes, apoio, padrao }
       {rotulo ? <span className="puck-alternador__rotulo">{rotulo}</span> : null}
       {/* Mais de três opções não cabem lado a lado na coluna do inspetor com
           ícone e palavra na mesma linha: `is-varios` empilha os dois. */}
-      <div className={`editor-segmented is-compact${opcoes.length > 3 ? " is-varios" : ""}`} role="group" aria-label={rotulo}>
+      <div className={`editor-segmented is-compact${opcoes.length > 2 ? " is-varios" : ""}`} role="group" aria-label={rotulo}>
         {opcoes.map((o) => {
           const ativo = atual === o.valor;
           return (
@@ -104,6 +107,22 @@ export const campoOculto = campo(
     ? "Escondida da página. Continua aqui, na Estrutura, para você trazer de volta."
     : "Aparece na vitrine publicada."),
   false,
+);
+
+/** Em que telas a peça aparece. Ausente ou vazio = em todas. */
+export const campoAparelho = campo(
+  "Aparece em",
+  [
+    { valor: "", rotulo: "Todas", Icone: Devices },
+    { valor: "computador", rotulo: "Computador", Icone: Desktop },
+    { valor: "celular", rotulo: "Celular", Icone: DeviceMobile },
+  ],
+  (v) => (v === "computador"
+    ? "Some para quem abre a página no celular."
+    : v === "celular"
+      ? "Some para quem abre a página no computador ou no tablet."
+      : "Aparece em qualquer tela."),
+  "",
 );
 
 /** Travar a peça contra arrastar, duplicar e excluir. */

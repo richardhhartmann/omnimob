@@ -432,6 +432,11 @@ export function ordemDasPecas(conteudo) {
   return saida;
 }
 
+/** Quantas peças deste tipo a página tem, contando as de dentro das seções. */
+export function contarTipo(conteudo, tipo) {
+  return ordemDasPecas(conteudo).filter((id) => acharPeca(conteudo, id)?.type === tipo).length;
+}
+
 /** A peça inteira, onde quer que ela esteja. `null` se não existe. */
 export function acharPeca(conteudo, id) {
   for (const item of conteudo || []) {

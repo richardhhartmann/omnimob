@@ -92,23 +92,25 @@ export function PonteDeEdicao({ tenantSlug, dados, aoEditarCadastro, children })
       return;
     }
 
-    const { dispatch } = pegarPuck();
+    /* Toda edição daqui entra no desfazer (`recordHistory`): o Puck deixa `setData`
+       de fora se ninguém pedir, e o Ctrl + Z pulava o texto escrito na página.
+       O campo avisa ao perder o foco mesmo sem mudança, e isso não é um passo. */
+    const mudar = (transformar) => {
+      const { dispatch, appState } = pegarPuck();
+      const antes = appState.data.content;
+      const content = mapearItens(antes, transformar);
+      if (JSON.stringify(content) !== JSON.stringify(antes)) dispatch({ type: "setData", recordHistory: true, data: { content } });
+    };
 
     /* `footerTitle` é documento, mas não é do widget nem do destaque: ele é uma
        prop do bloco de Rodapé. Um caminho próprio, curto, em vez de um caso
        especial dentro do laço abaixo. */
     if (partes[0] === "footerTitle") {
-      dispatch({
-        type: "setData",
-        data: (anterior) => ({
-          ...anterior,
-          content: mapearItens(anterior.content, (item) => (
-            item.type === "BlocoRodape"
-              ? { ...item, props: { ...item.props, footerTitle: valor } }
-              : item
-          )),
-        }),
-      });
+      mudar((item) => (
+        item.type === "BlocoRodape"
+          ? { ...item, props: { ...item.props, footerTitle: valor } }
+          : item
+      ));
       return;
     }
 
@@ -126,69 +128,57 @@ export function PonteDeEdicao({ tenantSlug, dados, aoEditarCadastro, children })
       if (acao !== "adicionar" && acao !== "remover") return;
       const indice = parseInt(partes[2], 10);
 
-      dispatch({
-        type: "setData",
-        data: (anterior) => ({
-          ...anterior,
-          content: mapearItens(anterior.content, (item) => {
-            if (item.type !== "BlocoDestaques") return item;
-            const textos = item.props.highlights || [];
-            const estilos = item.props.highlightStyles || [];
+      mudar((item) => {
+        if (item.type !== "BlocoDestaques") return item;
+        const textos = item.props.highlights || [];
+        const estilos = item.props.highlightStyles || [];
 
-            if (acao === "adicionar") {
-              return { ...item, props: { ...item.props,
-                highlights: [...textos, { title: "Novo destaque", description: "Descreva o benefício aqui." }],
-                highlightStyles: [...estilos, { backgroundColor: "", color: "" }] } };
-            }
-            if (textos.length <= 1 || !Number.isFinite(indice)) return item;
-            return { ...item, props: { ...item.props,
-              highlights: textos.filter((_, i) => i !== indice),
-              highlightStyles: estilos.filter((_, i) => i !== indice) } };
-          }),
-        }),
+        if (acao === "adicionar") {
+          return { ...item, props: { ...item.props,
+            highlights: [...textos, { title: "Novo destaque", description: "Descreva o benefício aqui." }],
+            highlightStyles: [...estilos, { backgroundColor: "", color: "" }] } };
+        }
+        if (textos.length <= 1 || !Number.isFinite(indice)) return item;
+        return { ...item, props: { ...item.props,
+          highlights: textos.filter((_, i) => i !== indice),
+          highlightStyles: estilos.filter((_, i) => i !== indice) } };
       });
       return;
     }
 
     if (partes.length < 2) return;
 
-    dispatch({
-      type: "setData",
-      data: (anterior) => ({
-        ...anterior,
-        content: mapearItens(anterior.content, (item) => {
-          /* Um widget: o endereço traz o id, e a peça que o carrega é quem
-             recebe a alteração. A regra do que fazer com ele é a mesma do
-             editor antigo — ver `utils/edicaoDeWidget`. */
-          if (partes[0] === "widget" && item.props?.widget?.id === partes[1]) {
-            return { ...item, props: { ...item.props, widget: aplicarEdicaoNoWidget(item.props.widget, partes.slice(2), valor) } };
-          }
+    mudar((item) => {
+      /* Um widget: o endereço traz o id, e a peça que o carrega é quem
+         recebe a alteração. A regra do que fazer com ele é a mesma do
+         editor antigo — ver `utils/edicaoDeWidget`. */
+      if (partes[0] === "widget" && item.props?.widget?.id === partes[1]) {
+        return { ...item, props: { ...item.props, widget: aplicarEdicaoNoWidget(item.props.widget, partes.slice(2), valor) } };
+      }
 
-          /* Um destaque: eles são props do bloco de Destaques, e o endereço traz
-             o índice do cartão. `highlight|` escreve o TEXTO e
-             `estiloDestaque|` a APARÊNCIA — duas listas separadas no documento,
-             como sempre foram. Misturá-las faria a cor entrar como parágrafo. */
-          if (item.type === "BlocoDestaques" && (partes[0] === "highlight" || partes[0] === "estiloDestaque")) {
-            const indice = parseInt(partes[1], 10);
-            if (!Number.isFinite(indice)) return item;
+      /* Um destaque: eles são props do bloco de Destaques, e o endereço traz
+         o índice do cartão. `highlight|` escreve o TEXTO e
+         `estiloDestaque|` a APARÊNCIA — duas listas separadas no documento,
+         como sempre foram. Misturá-las faria a cor entrar como parágrafo. */
+      if (item.type === "BlocoDestaques" && (partes[0] === "highlight" || partes[0] === "estiloDestaque")) {
+        const indice = parseInt(partes[1], 10);
+        if (!Number.isFinite(indice)) return item;
 
-            if (partes[0] === "highlight") {
-              const lista = (item.props.highlights || []).map((h, i) => (i === indice ? { ...h, [partes[2]]: valor } : h));
-              return { ...item, props: { ...item.props, highlights: lista } };
-            }
-            /* `__tudo` cola o estilo inteiro de outro cartão, numa gravação só:
-               três chamadas seguidas fariam o desfazer devolver a cor sem a
-               opacidade, e a pessoa veria um estado que nunca existiu. */
-            const estilos = (item.props.highlightStyles || []).map((row, i) => {
-              if (i !== indice) return row;
-              return partes[2] === "__tudo" ? { ...row, ...(valor || {}) } : { ...row, [partes[2]]: valor };
-            });
-            return { ...item, props: { ...item.props, highlightStyles: estilos } };
-          }
+        if (partes[0] === "highlight") {
+          const lista = (item.props.highlights || []).map((h, i) => (i === indice ? { ...h, [partes[2]]: valor } : h));
+          return { ...item, props: { ...item.props, highlights: lista } };
+        }
+        /* `__tudo` cola o estilo inteiro de outro cartão, numa gravação só:
+           três chamadas seguidas fariam o desfazer devolver a cor sem a
+           opacidade, e a pessoa veria um estado que nunca existiu. */
+        const estilos = (item.props.highlightStyles || []).map((row, i) => {
+          if (i !== indice) return row;
+          return partes[2] === "__tudo" ? { ...row, ...(valor || {}) } : { ...row, [partes[2]]: valor };
+        });
+        return { ...item, props: { ...item.props, highlightStyles: estilos } };
+      }
 
-          return item;
-        }),
-      }),
+      return item;
     });
   }, [pegarPuck, aoEditarCadastro]);
 
@@ -502,6 +492,7 @@ function useArrastarAoLado(raiz, pegarPuck) {
 
     const mudarConteudo = (transformar) => pegarPuck().dispatch({
       type: "setData",
+      recordHistory: true,
       data: (atual) => {
         const novo = transformar(atual.content);
         return novo ? { ...atual, content: novo } : atual;
@@ -738,6 +729,7 @@ function useArrastarAoLado(raiz, pegarPuck) {
           const { dispatch } = pegarPuck();
           dispatch({
             type: "setData",
+            recordHistory: true,
             data: (atual) => {
               const junto = moverJunto(atual.content, selecao, solto.id);
               return junto ? { ...atual, content: junto } : atual;
@@ -765,6 +757,7 @@ function useArrastarAoLado(raiz, pegarPuck) {
         const { dispatch, getSelectorForId } = pegarPuck();
         dispatch({
           type: "setData",
+          recordHistory: true,
           data: (atual) => {
             const novo = agruparCom(atual.content, id, intencao.alvoId, intencao.lado);
             return novo ? { ...atual, content: novo } : atual;
@@ -991,9 +984,11 @@ function useTeclasDeTexto(raiz) {
         doc.activeElement.blur();
         return;
       }
-      /* Só as teclas que o Puck reivindica. Deixar passar o resto é o que
-         mantém Ctrl+Z, as setas e a digitação inteira funcionando. */
-      if (evento.key === "Backspace" || evento.key === "Delete") {
+      /* Só as teclas que o Puck reivindica; o resto segue normal. O Ctrl+Z e o
+         Ctrl+Y são dele também: escrevendo, eles desfazem as LETRAS, que é o que
+         o navegador já faz, e não a última mudança da página. */
+      const desfazer = (evento.ctrlKey || evento.metaKey) && /^[zy]$/i.test(evento.key);
+      if (evento.key === "Backspace" || evento.key === "Delete" || desfazer) {
         evento.stopPropagation();
       }
     };
@@ -1248,6 +1243,7 @@ function useColocarAoClicar(raiz, pegarPuck) {
       if (destino.modo === "colunas") {
         puck.dispatch({
           type: "setData",
+          recordHistory: true,
           data: (atual) => {
             const novo = agruparCom(atual.content, id, destino.alvoId, destino.lado);
             return novo ? { ...atual, content: novo } : atual;

@@ -192,6 +192,7 @@ export function NomesDasSecoes() {
     if (nome === null || !id || nome === (nomes.get(id) || "")) return;
     despachar({
       type: "setData",
+      recordHistory: true,
       data: (anterior) => ({ ...anterior, content: comProps(anterior.content, id, { nome }) }),
     });
   };

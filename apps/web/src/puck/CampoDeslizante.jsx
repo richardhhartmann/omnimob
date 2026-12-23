@@ -133,6 +133,7 @@ function ArredondamentoDaSecao({ readOnly }) {
   const aplicar = (raio) => {
     despachar({
       type: "setData",
+      recordHistory: true,
       data: (anterior) => {
         const novo = comPropsNasPecasDaSecao(anterior.content, secaoId, (peca) => (raioDe(peca) ? { arredondamento: raio } : null));
         return novo ? { ...anterior, content: novo } : anterior;

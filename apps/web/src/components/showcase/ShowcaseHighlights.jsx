@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { mergeBlockWrapperStyle } from "../../utils/showcaseConfig";
+import { comAcento, mergeBlockWrapperStyle } from "../../utils/showcaseConfig";
 import { ShowcaseTexto, useVitrine } from "./contexto.jsx";
 
 /* Os três (ou mais) cartões de diferencial.
@@ -79,8 +79,8 @@ export function ShowcaseHighlights({ config, blockStyles }) {
         const estiloDoCartao = { ...(fundoDoBloco ? { backgroundColor: fundoDoBloco } : {}), ...mergeBlockWrapperStyle(hs) };
         return (
           <div className="highlight-box" key={`highlight-${index}`} style={estiloDoCartao}>
-            <ShowcaseTexto as="h3" campo={`highlight|${index}|title`} umaLinha html={item.title} style={cor} />
-            <ShowcaseTexto as="p" campo={`highlight|${index}|description`} html={item.description} style={cor} />
+            <ShowcaseTexto as="h3" campo={`highlight|${index}|title`} umaLinha html={comAcento(item.title)} style={cor} />
+            <ShowcaseTexto as="p" campo={`highlight|${index}|description`} html={comAcento(item.description)} style={cor} />
             {/* Com um só, o × some: a faixa sem nenhum cartão vira uma fatia de
                 fundo colorido que ninguém sabe o que é nem como tirar. */}
             {/* ── A APARÊNCIA DO CARTÃO, NO CARTÃO ──────────────────────────
