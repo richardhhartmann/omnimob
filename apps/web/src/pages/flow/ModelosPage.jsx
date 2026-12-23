@@ -7,6 +7,7 @@ import { api } from "../../api";
 import { PageHeader } from "../../components/adminUi";
 import { ConviteDeCriacao } from "../../components/ConviteDeCriacao";
 import { SelectCustom } from "../../components/SelectCustom.jsx";
+import { useConfirm } from "../../components/ConfirmModal";
 
 /* ────────────────────────────────────────────────────────────────────────────
    MODELOS DE MINUTA — o texto do contrato com marcadores no lugar dos dados.
@@ -28,6 +29,7 @@ import { SelectCustom } from "../../components/SelectCustom.jsx";
    ──────────────────────────────────────────────────────────────────────────── */
 
 export function ModelosPage({ session }) {
+  const { confirm, modal } = useConfirm();
   /* O "N" desta tela clica ESTE botao — as telas do Flow nao usam o `BtnNovo`,
      que e quem registra o atalho no resto do painel. Ver `useBotaoDeNovo`. */
   const novoRef = useBotaoDeNovo();
@@ -107,6 +109,7 @@ export function ModelosPage({ session }) {
 
   return (
     <div data-tour="flow-modelos">
+      {modal}
       <PageHeader
         title="Modelos de minuta"
         subtitle="O texto do contrato com marcadores no lugar dos dados. O sistema preenche cruzando comprador, vendedor e imóvel."
@@ -245,9 +248,7 @@ export function ModelosPage({ session }) {
                 <button
                   type="button" className="is-perigo"
                   onClick={async () => {
-                    if (!window.confirm(
-                      `Remover "${m.nome}"? Os contratos já gerados a partir dele continuam intactos — eles guardam o texto.`
-                    )) return;
+                    if (!(await confirm(`Os contratos já gerados a partir de "${m.nome}" continuam intactos: eles guardam o texto.`, "Remover modelo"))) return;
                     try { await api.removerModelo(tenantSlug, m.id); carregar(); }
                     catch (err) { showToast?.(err.message, "error"); }
                   }}

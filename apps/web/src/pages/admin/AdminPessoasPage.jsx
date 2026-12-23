@@ -3,6 +3,7 @@ import { adminApi } from "../../api";
 import { Alert, Button, Eyebrow, Reveal } from "../../styles/omnimobKit";
 import { useValorAtrasado } from "../../utils/useValorAtrasado.js";
 import { ACOES, nomeDaEntidade } from "../AuditoriaPage.jsx";
+import { useConfirm } from "../../components/ConfirmModal";
 
 /* Uma pessoa de qualquer imobiliária, numa ficha: se consegue entrar, de onde
    entra, o que fez, o que pediu ao suporte e que nota deu. É a primeira
@@ -11,6 +12,7 @@ import { ACOES, nomeDaEntidade } from "../AuditoriaPage.jsx";
 const quando = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "nunca");
 
 export function AdminPessoasPage({ foco = "", podeEncerrar = false }) {
+  const { confirm, modal } = useConfirm();
   const [busca, setBusca] = useState("");
   const termo = useValorAtrasado(busca).trim() || foco;
   const [pessoas, setPessoas] = useState(null);
@@ -25,11 +27,11 @@ export function AdminPessoasPage({ foco = "", podeEncerrar = false }) {
 
   const abrir = (id) => adminApi.pessoa(id).then((r) => { setFicha(r); setErro(""); }).catch((e) => setErro(e.message));
   async function encerrar(s) {
-    if (!window.confirm(`Encerrar a sessão de ${ficha.nome} (${s.dispositivo})? A pessoa vai precisar entrar de novo.`)) return;
+    if (!(await confirm(`${ficha.nome} (${s.dispositivo}) vai precisar entrar de novo.`, "Encerrar sessão"))) return;
     try { await adminApi.encerrarSessao(s.jti); await abrir(ficha.id); } catch (e) { setErro(e.message); }
   }
 
-  if (ficha) return <Ficha p={ficha} erro={erro} aoVoltar={() => setFicha(null)} aoEncerrar={podeEncerrar ? encerrar : null} />;
+  if (ficha) return <>{modal}<Ficha p={ficha} erro={erro} aoVoltar={() => setFicha(null)} aoEncerrar={podeEncerrar ? encerrar : null} /></>;
   return (
     <>
       <Reveal className="sa-head">

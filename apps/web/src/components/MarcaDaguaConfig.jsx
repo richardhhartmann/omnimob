@@ -142,7 +142,7 @@ export function MarcaDaguaConfig({ logoUrl, ativa, opacidade, onAtiva, onOpacida
 
       {/* ── Simulação de post ── */}
       <div style={{ width: "290px", flexShrink: 0, display: "flex", flexDirection: "column", gap: "8px" }}>
-        <span style={{ fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--text-muted)" }}>
+        <span style={{ fontSize: "11px", fontWeight: 700, color: "var(--text-muted)" }}>
           Como fica no post
         </span>
 

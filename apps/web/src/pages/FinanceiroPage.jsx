@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
-import { useOutletContext } from "react-router-dom";
-import { ArrowCounterClockwise, ArrowDownLeft, ArrowUpRight, CheckCircle, Warning } from "@phosphor-icons/react";
+import { useNavigate, useOutletContext } from "react-router-dom";
+import { ArrowCounterClockwise, ArrowDownLeft, ArrowUpRight, CheckCircle, PencilSimple, Trash, Warning } from "@phosphor-icons/react";
 import { api } from "../api";
 import { podeExcluir } from "../session";
 import { AcoesDoRelatorio } from "../components/AcoesDoRelatorio.jsx";
-import { BtnEditar, BtnExcluir, BtnNovo } from "../components/ActionIcons";
+import { BtnNovo } from "../components/ActionIcons";
+import { TabelaDaLista } from "../components/Lista.jsx";
 import { EmptyState, FilterTabs, SearchInput, StatCard, StatGrid } from "../components/adminUi";
 import { Modal } from "../components/Modal.jsx";
 import { Paginacao } from "../components/Paginacao.jsx";
 import { SelectCustom } from "../components/SelectCustom.jsx";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
 import { lerValor, reais } from "../utils/dinheiro.js";
-import { hojeISO, useFiltrosLembrados } from "../utils/filtrosLembrados.js";
+import { hojeISO, useChegada, useFiltrosLembrados } from "../utils/filtrosLembrados.js";
 import { naHora } from "../utils/naHora.js";
 import { useValorAtrasado } from "../utils/useValorAtrasado.js";
 
@@ -35,6 +36,7 @@ export function FinanceiroPage({ session }) {
   useTituloDaTela({ titulo: "Financeiro", subtitulo: "O que a imobiliária tem a receber e a pagar." });
   const showToast = useOutletContext()?.showToast;
   const slug = session?.tenant?.slug;
+  const navigate = useNavigate();
   const [vista, setVista] = useState("contas");
   const [filtros, mudarFiltros] = useFiltrosLembrados("financeiro", session, PADRAO);
   const [busca, setBusca] = useState("");
@@ -47,6 +49,12 @@ export function FinanceiroPage({ session }) {
   const [baixando, setBaixando] = useState(null); // { conta, pagoEm }
   const [excluindo, setExcluindo] = useState(null);
   const [ocupado, setOcupado] = useState(false);
+
+  /* Da busca do painel: a conta escolhida (paga ou não) ou "Nova conta". */
+  useChegada((p, state) => {
+    if (p.get("busca")) { setVista("contas"); setBusca(p.get("busca")); mudarFiltros({ ...PADRAO, situacao: "" }, false); }
+    if (state?.novo) { setEditando(NOVA()); navigate("/financeiro", { replace: true, state: null }); }
+  });
 
   const consulta = { ...filtros, busca: buscaAtrasada };
   const chave = JSON.stringify(consulta);
@@ -76,6 +84,7 @@ export function FinanceiroPage({ session }) {
     if (await gravar(() => api.excluirConta(slug, excluindo.id, { grupo }), (r) => (r.excluidas > 1 ? `${r.excluidas} parcelas excluídas.` : "Conta excluída."))) setExcluindo(null);
   };
 
+  const editar = (c) => setEditando({ ...c, valor: c.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 }), vencimento: c.vencimento.slice(0, 10), clienteId: c.clienteId || "", propertyId: c.propertyId || "" });
   const { receber, pagar } = dados?.resumo || {};
   const contas = dados?.contas || [];
   return (
@@ -88,56 +97,57 @@ export function FinanceiroPage({ session }) {
         <StatCard label="Vencido a pagar" value={semCentavos(pagar?.atrasado)} accent="#f59e0b" icon={<Warning size={20} />} />
       </StatGrid>
 
-      <div className="glass-panel barra-gestao">
+      <div className="lst-barra">
         <FilterTabs value={vista} onChange={setVista} options={[{ key: "contas", label: "Contas" }, { key: "fluxo", label: "Mês a mês" }]} />
-        <div className="acoes-relatorio">
+        {vista === "contas" ? (
+          <>
+            <SearchInput value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Descrição, categoria, cliente ou imóvel" />
+            <SelectCustom size="sm" style={{ width: 150 }} value={filtros.tipo} options={[{ value: "", label: "Entradas e saídas" }, ...TIPOS]} onChange={(tipo) => mudarFiltros({ tipo })} ariaLabel="Tipo" />
+            <SelectCustom size="sm" style={{ width: 160 }} value={filtros.situacao} options={SITUACOES} onChange={(situacao) => mudarFiltros({ situacao })} ariaLabel="Situação" />
+            <SelectCustom size="sm" style={{ width: 160 }} value={filtros.categoria} options={[{ value: "", label: "Toda categoria" }, ...(dados?.categorias || []).map((c) => ({ value: c, label: c }))]} onChange={(categoria) => mudarFiltros({ categoria })} ariaLabel="Categoria" />
+            <div className="campo-periodo-par">
+              <label className="campo-periodo">Vence de <input type="date" value={filtros.de} onChange={(e) => mudarFiltros({ de: e.target.value })} /></label>
+              <label className="campo-periodo">até <input type="date" value={filtros.ate} onChange={(e) => mudarFiltros({ ate: e.target.value })} /></label>
+            </div>
+          </>
+        ) : null}
+        <div className="lst-barra__fim">
+          {vista === "contas" ? <AcoesDoRelatorio session={session} chave="financeiro" filtros={consulta} /> : null}
           <BtnNovo label="Nova conta" onClick={() => setEditando(NOVA())} />
         </div>
       </div>
 
       {vista === "fluxo" ? <FluxoDoAno slug={slug} vez={vez} /> : (
         <>
-          <div className="glass-panel barra-gestao">
-            <SearchInput value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Descrição, categoria, cliente ou imóvel" />
-            <SelectCustom size="sm" style={{ width: 150 }} value={filtros.tipo} options={[{ value: "", label: "Entradas e saídas" }, ...TIPOS]} onChange={(tipo) => mudarFiltros({ tipo })} ariaLabel="Tipo" />
-            <SelectCustom size="sm" style={{ width: 160 }} value={filtros.situacao} options={SITUACOES} onChange={(situacao) => mudarFiltros({ situacao })} ariaLabel="Situação" />
-            <SelectCustom size="sm" style={{ width: 160 }} value={filtros.categoria} options={[{ value: "", label: "Toda categoria" }, ...(dados?.categorias || []).map((c) => ({ value: c, label: c }))]} onChange={(categoria) => mudarFiltros({ categoria })} ariaLabel="Categoria" />
-            <label className="campo-periodo">Vence de <input type="date" value={filtros.de} onChange={(e) => mudarFiltros({ de: e.target.value })} /></label>
-            <label className="campo-periodo">até <input type="date" value={filtros.ate} onChange={(e) => mudarFiltros({ ate: e.target.value })} /></label>
-            <AcoesDoRelatorio session={session} chave="financeiro" filtros={consulta} />
-          </div>
           {!dados && !erro ? <p className="aud-vazio">Carregando…</p> : null}
           {dados && !contas.length ? (
             <EmptyState mensagem={chave === JSON.stringify({ ...PADRAO, busca: "" }) ? "Nenhuma conta em aberto." : "Nenhuma conta com estes filtros."} acaoLabel="Nova conta" onAcao={() => setEditando(NOVA())} />
           ) : null}
           {contas.length ? (
-            <div className="glass-panel tabela-painel">
-              <table>
-                <thead><tr><th>Vencimento</th><th>Conta</th><th className="n">Valor</th><th>Situação</th><th><span className="sr-only">Ações</span></th></tr></thead>
-                <tbody>
-                  {contas.map((c) => (
-                    <tr key={c.id}>
-                      <td>{dia(c.vencimento)}{c.pagoEm ? <small>paga em {dia(c.pagoEm)}</small> : null}</td>
-                      <td>{c.descricao}{c.parcelas > 1 ? ` (${c.parcela}/${c.parcelas})` : ""}
-                        <small>{[c.categoria, c.cliente?.nome, c.property?.title].filter(Boolean).join(" · ")}</small></td>
-                      <td className="n" style={{ color: c.tipo === "RECEBER" ? "#10b981" : "#ef4444" }}>{c.tipo === "RECEBER" ? "+" : "−"} {reais(c.valor)}</td>
-                      <td><span className="selo-gestao" style={{ "--selo": SELO[c.situacao][1] }}>{SELO[c.situacao][0]}</span></td>
-                      <td>
-                        <div className="acoes-linha">
-                          {c.pagoEm
-                            ? <button type="button" className="btn-secundario" disabled={ocupado} onClick={() => gravar(() => api.darBaixa(slug, c.id, null), "Conta reaberta.")}><ArrowCounterClockwise size={15} />Reabrir</button>
-                            : <button type="button" className="btn-secundario" disabled={ocupado} onClick={() => setBaixando({ conta: c, pagoEm: hojeISO() })}><CheckCircle size={15} />Dar baixa</button>}
-                          <BtnEditar disabled={ocupado} onClick={() => setEditando({ ...c, valor: c.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 }), vencimento: c.vencimento.slice(0, 10), clienteId: c.clienteId || "", propertyId: c.propertyId || "" })} />
-                          <BtnExcluir disabled={ocupado} onClick={() => setExcluindo(c)} />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TabelaDaLista
+              colunas={[
+                { key: "conta", titulo: "Conta", celula: (c) => (
+                  <span><strong>{c.descricao}{c.parcelas > 1 ? ` (${c.parcela}/${c.parcelas})` : ""}</strong>
+                    <small>{[c.categoria, c.cliente?.nome, c.property?.title].filter(Boolean).join(" · ")}</small></span>
+                ) },
+                { key: "vencimento", titulo: "Vencimento", celula: (c) => <span>{dia(c.vencimento)}{c.pagoEm ? <small>paga em {dia(c.pagoEm)}</small> : null}</span> },
+                { key: "valor", titulo: "Valor", n: true, celula: (c) => <span style={{ color: c.tipo === "RECEBER" ? "#10b981" : "#ef4444" }}>{c.tipo === "RECEBER" ? "+" : "−"} {reais(c.valor)}</span> },
+                { key: "situacao", titulo: "Situação", celula: (c) => <span className="selo-gestao" style={{ "--selo": SELO[c.situacao][1] }}>{SELO[c.situacao][0]}</span> },
+                /* Fora do "⋮": é a ação do dia a dia. */
+                { key: "baixa", titulo: "Baixa", celula: (c) => (c.pagoEm ? "—"
+                  : <button type="button" className="btn-secundario" disabled={ocupado} onClick={() => setBaixando({ conta: c, pagoEm: hojeISO() })}><CheckCircle size={15} />Dar baixa</button>) },
+              ]}
+              linhas={contas}
+              nomeDaLinha={(c) => c.descricao}
+              aoAbrir={editar}
+              acoes={(c) => [
+                { key: "editar", rotulo: "Editar", Icone: PencilSimple, desabilitado: ocupado, aoClicar: () => editar(c) },
+                c.pagoEm ? { key: "reabrir", rotulo: "Reabrir", Icone: ArrowCounterClockwise, desabilitado: ocupado, aoClicar: () => gravar(() => api.darBaixa(slug, c.id, null), "Conta reaberta.") } : null,
+                podeExcluir() ? { key: "excluir", rotulo: "Excluir", Icone: Trash, perigo: true, desabilitado: ocupado, aoClicar: () => setExcluindo(c) } : null,
+              ]}
+            />
           ) : null}
-          <Paginacao pagina={pagina} porPagina={dados?.porPagina || 50} total={dados?.total || 0} aoMudar={setPagina} nome="contas" />
+          <Paginacao pagina={pagina} porPagina={dados?.porPagina || 50} total={dados?.total || 0} aoMudar={setPagina} nome={["conta", "contas"]} />
         </>
       )}
 
@@ -239,7 +249,7 @@ function FluxoDoAno({ slug, vez }) {
   );
   return (
     <>
-      <div className="glass-panel barra-gestao">
+      <div className="lst-barra">
         <button type="button" className="btn-secundario" onClick={() => setAno(ano - 1)} aria-label={`Ver ${ano - 1}`}>‹</button>
         <strong>{ano}</strong>
         <button type="button" className="btn-secundario" onClick={() => setAno(ano + 1)} aria-label={`Ver ${ano + 1}`}>›</button>

@@ -3,13 +3,15 @@ import { useNavigate, useOutletContext, useParams, useLocation } from "react-rou
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
 import { api } from "../api";
 import { naHora } from "../utils/naHora.js";
-import { BtnEditar, BtnExcluir, BtnGerenciar, BtnNovo } from "../components/ActionIcons";
+import { BtnNovo } from "../components/ActionIcons";
+import { TabelaDaLista } from "../components/Lista.jsx";
+import { podeExcluir } from "../session";
 import { useConfirm } from "../components/ConfirmModal";
 
 import { TIPOS_CONTRATO, TIPOS_CONTRATO_KEYS } from "../utils/tiposContrato.js";
 import { IconeEstrela } from "../components/Icones.jsx";
 import { ConviteDeCriacao } from "../components/ConviteDeCriacao.jsx";
-import { Tag, PlusCircle, PencilSimple, ListChecks } from "@phosphor-icons/react";
+import { Tag, PlusCircle, PencilSimple, Trash, ListChecks } from "@phosphor-icons/react";
 import { degrausAte } from "../utils/trilhaDoPainel";
 import { useSaidaDaTela } from "../components/useSaidaDaTela";
 import { mesmoId } from "../utils/mesmoId";
@@ -39,7 +41,7 @@ function AreaFieldsEditor({ value, onChange }) {
 
   return (
     <div>
-      <span style={{ display: "block", marginBottom: "10px", fontSize: "12px", fontWeight: "600", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+      <span style={{ display: "block", marginBottom: "10px", fontSize: "12px", fontWeight: "600", color: "var(--text-muted)" }}>
         Campos de área exibidos no formulário
       </span>
       <p style={{ fontSize: "12px", color: "var(--text-muted)", opacity: 0.7, marginBottom: "12px", lineHeight: 1.5 }}>
@@ -166,7 +168,7 @@ function TiposContratoCard({ tenantSlug }) {
               />
               <span style={{ minWidth: 0 }}>
                 <span style={{ display: "block", fontSize: "13px", fontWeight: "600" }}>{t.label}</span>
-                <span style={{ display: "block", fontSize: "11px", color: "var(--text-muted)", lineHeight: 1.5, marginTop: "2px" }}>
+                <span style={{ display: "block", fontSize: "12px", color: "color-mix(in srgb, var(--text-muted) 55%, var(--text-main))", lineHeight: 1.5, marginTop: "2px" }}>
                   {t.descricao}
                 </span>
               </span>
@@ -223,13 +225,7 @@ export function TiposImovelPage({ session }) {
   useEffect(() => {
     if (!tenantSlug) return;
     api.getTiposImovel(tenantSlug)
-      .then((lista) => {
-        setTipos(lista);
-        const n = Array.isArray(lista) ? lista.length : 0;
-        showToast?.(
-          n === 1 ? "1 tipo de imóvel carregado." : `${n} tipos de imóvel carregados.`,
-        );
-      })
+      .then(setTipos)
       .catch(() => {});
   }, [tenantSlug]);
 
@@ -521,16 +517,16 @@ export function TiposImovelPage({ session }) {
         {confirmModal}
         {error ? <div className="error">{error}</div> : null}
         <form onSubmit={handleTipoSubmit} style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          <div>
-            <label style={{ display: "block", marginBottom: "6px", fontSize: "12px", fontWeight: "600", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-              Nome do tipo <span style={{ color: "#ef4444" }}>*</span>
+          <div className="form-linhas">
+            <label>
+              Nome do tipo *
+              <input
+                placeholder="Apartamento, Casa, Terreno…"
+                value={tipoForm.descricao}
+                onChange={(e) => setTipoForm((p) => ({ ...p, descricao: e.target.value }))}
+                required disabled={loading}
+              />
             </label>
-            <input
-              placeholder="Ex: Apartamento, Casa, Terreno"
-              value={tipoForm.descricao}
-              onChange={(e) => setTipoForm((p) => ({ ...p, descricao: e.target.value }))}
-              required disabled={loading}
-            />
           </div>
 
           <div style={{ background: "var(--sup-02, rgba(255,255,255,0.02))", border: "1px solid var(--linha-07, rgba(255,255,255,0.07))", borderRadius: "12px", padding: "16px" }}>
@@ -570,12 +566,10 @@ export function TiposImovelPage({ session }) {
             </div>
           ) : (
             <div style={{ background: "var(--sup-02, rgba(255,255,255,0.02))", border: "1px solid var(--linha-07, rgba(255,255,255,0.07))", borderRadius: "12px", padding: "16px" }}>
-              <div style={{ display: "block", marginBottom: "6px", fontSize: "12px", fontWeight: "600", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                Atributos
-              </div>
+              <strong style={{ display: "block", marginBottom: "6px", fontSize: "13px" }}>Atributos</strong>
               <p style={{ margin: "0 0 12px", fontSize: "12.5px", color: "var(--text-muted)" }}>
-                O que este tipo pode ter — piscina, churrasqueira, vaga coberta. Da para
-                acrescentar mais depois; eles sao gravados junto com o tipo.
+                O que este tipo pode ter — piscina, churrasqueira, vaga coberta. Dá para
+                acrescentar mais depois; eles são gravados junto com o tipo.
               </p>
 
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -654,27 +648,28 @@ export function TiposImovelPage({ session }) {
       <section key={view} className="glass-panel" style={{ animation: "fadeIn 0.3s ease-in-out" }}>
         {confirmModal}
         {error ? <div className="error">{error}</div> : null}
-        <form className="grid" onSubmit={handleAtributoSubmit}>
-          <input
-            placeholder="Nome do atributo (ex: Piscina, Churrasqueira)"
-            value={atributoForm.descricao}
-            onChange={(e) => setAtributoForm((p) => ({ ...p, descricao: e.target.value }))}
-            required disabled={loading}
-          />
-          <div>
+        <form className="form-linhas" onSubmit={handleAtributoSubmit}>
+          <label>
+            Nome do atributo *
+            <input
+              placeholder="Piscina, Churrasqueira…"
+              value={atributoForm.descricao}
+              onChange={(e) => setAtributoForm((p) => ({ ...p, descricao: e.target.value }))}
+              required disabled={loading}
+            />
+          </label>
+          <label>
+            Grupo
             <input
               list="grupos-existentes"
-              placeholder="Grupo (ex: Lazer, Segurança) — opcional"
+              placeholder="Lazer, Segurança…"
               value={atributoForm.grupo}
               onChange={(e) => setAtributoForm((p) => ({ ...p, grupo: e.target.value }))}
               disabled={loading}
             />
-            {gruposExistentes.length > 0 && (
-              <datalist id="grupos-existentes">
-                {gruposExistentes.map((g) => <option key={g} value={g} />)}
-              </datalist>
-            )}
-          </div>
+            <small>Opcional. Junta os atributos parecidos no cadastro do imóvel.</small>
+          </label>
+          <datalist id="grupos-existentes">{gruposExistentes.map((g) => <option key={g} value={g} />)}</datalist>
           <div className="actions" style={{ marginTop: "24px" }}>
             <button type="submit" disabled={loading} style={{ width: "auto", padding: "10px 20px" }}>
               {editandoAtributo ? "Salvar Alterações" : "Criar Atributo"}
@@ -691,23 +686,17 @@ export function TiposImovelPage({ session }) {
   // ─── Gerenciar Atributos de um Tipo ──────────────────────────────────────
 
   if (view === "atributos" && tipoAtivo) {
-    const grupos = [...new Set((tipoAtivo.atributos || []).map((a) => a.grupo || "Geral"))];
     const semAtributos = (tipoAtivo.atributos || []).length === 0;
 
     return (
       <section
         key={view}
-        className={semAtributos ? undefined : "glass-panel"}
         style={{ animation: "fadeIn 0.3s ease-in-out" }}
       >
         {confirmModal}
-        {/* A trilha subiu para a faixa do painel — uma só, no mesmo lugar em
-            toda tela. O que sobra desta linha é o botão. */}
-        <div style={{ display: "flex", alignItems: "center", marginBottom: "24px" }}>
-          <div style={{ marginLeft: "auto" }}>
-            {semAtributos ? null : <BtnNovo onClick={abrirCriarAtributo} label="Novo Atributo" />}
-          </div>
-        </div>
+        {semAtributos ? null : (
+          <div className="lst-barra"><div className="lst-barra__fim"><BtnNovo onClick={abrirCriarAtributo} label="Novo Atributo" /></div></div>
+        )}
 
         {semAtributos ? (
           /* O convite carrega o botão que saiu do topo — e com ele a tecla "N".
@@ -723,33 +712,21 @@ export function TiposImovelPage({ session }) {
             onAcao={abrirCriarAtributo}
           />
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-            {grupos.map((grupo) => {
-              const itens = (tipoAtivo.atributos || []).filter((a) => (a.grupo || "Geral") === grupo);
-              return (
-                <div key={grupo}>
-                  <span style={{ fontSize: "11px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.08em", opacity: 0.45, display: "block", marginBottom: "8px" }}>
-                    {grupo}
-                  </span>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                    {itens.map((a) => (
-                      <div key={a.id} style={{
-                        display: "flex", alignItems: "center", justifyContent: "space-between",
-                        padding: "10px 16px", borderRadius: "10px",
-                        background: "var(--sup-04, rgba(255,255,255,0.04))", border: "1px solid var(--linha-08, rgba(255,255,255,0.08))",
-                      }}>
-                        <span style={{ fontSize: "14px", fontWeight: "500" }}>{a.descricao}</span>
-                        <div style={{ display: "flex", gap: "6px" }}>
-                          <BtnEditar onClick={() => abrirEditarAtributo(a)} />
-                          <BtnExcluir onClick={() => handleDeleteAtributo(a)} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <TabelaDaLista
+            colunas={[
+              { key: "descricao", titulo: "Atributo", valor: (a) => a.descricao, celula: (a) => <strong>{a.descricao}</strong> },
+              { key: "grupo", titulo: "Grupo", valor: (a) => a.grupo, celula: (a) => a.grupo || "—" },
+            ]}
+            linhas={tipoAtivo.atributos}
+            nomeDaLinha={(a) => a.descricao}
+            aoAbrir={abrirEditarAtributo}
+            acoes={(a) => [
+              { key: "editar", rotulo: "Editar", Icone: PencilSimple, aoClicar: () => abrirEditarAtributo(a) },
+              podeExcluir() ? { key: "excluir", rotulo: "Excluir", Icone: Trash, perigo: true, aoClicar: () => handleDeleteAtributo(a) } : null,
+            ]}
+            porPagina={50}
+            nome={["atributo", "atributos"]}
+          />
         )}
       </section>
     );
@@ -758,22 +735,8 @@ export function TiposImovelPage({ session }) {
   // ─── Lista de Tipos ───────────────────────────────────────────────────────
 
   return (
-    /* Sem nenhum tipo, o painel de vidro sai e fica só a moldura do convite —
-       duas caixas empilhadas para um conteúdo só. */
-    <section
-      key={view}
-      className={tipos.length === 0 ? undefined : "glass-panel"}
-      style={{ animation: "fadeIn 0.3s ease-in-out" }}
-    >
+    <section key={view} style={{ animation: "fadeIn 0.3s ease-in-out" }}>
       {confirmModal}
-      {/* A trilha subiu para a faixa do painel, que a desenha a partir da rota —
-          uma só, no mesmo lugar em toda tela. Ver `CabecalhoDoPainel`. */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "24px" }}>
-        <h2 style={{ margin: 0 }}>Tipos de Imóvel e Atributos</h2>
-        {/* Vazio: o convite já traz o botão e a tecla. */}
-        {tipos.length === 0 ? null : <BtnNovo onClick={abrirCriarTipo} label="Novo Tipo" />}
-      </div>
-
       {/* A tira de tipos de contrato sai enquanto não houver nenhum tipo de
           imóvel: sem categoria não se cadastra imóvel nenhum, e decidir se
           "Aluguel" está ativo antes disso é uma pergunta sem consequência. Ela
@@ -792,66 +755,32 @@ export function TiposImovelPage({ session }) {
           onAcao={abrirCriarTipo}
         />
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          {tipos.map((t) => {
-            const fields = Array.isArray(t.areaFields) ? t.areaFields : [];
-            return (
-              <div key={t.id} style={{
-                padding: "16px 20px", borderRadius: "12px",
-                background: "var(--sup-04, rgba(255,255,255,0.04))", border: "1px solid var(--linha-08, rgba(255,255,255,0.08))",
-              }}>
-                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-                      <span style={{ fontWeight: "600", fontSize: "15px" }}>{t.descricao}</span>
-                      <span style={{ fontSize: "12px", opacity: 0.4 }}>
-                        {(t.atributos || []).length} atributo(s)
-                      </span>
-                    </div>
-
-                    {/* Campos de área */}
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "5px", marginTop: "8px" }}>
-                      {fields.length === 0 ? (
-                        <span style={{ fontSize: "11px", opacity: 0.35, fontStyle: "italic" }}>
-                          Todos os campos de área (não configurado)
-                        </span>
-                      ) : fields.map((k, i) => (
-                        <span key={k} style={{
-                          fontSize: "11px", fontWeight: "600", padding: "2px 9px", borderRadius: "20px",
-                          background: i === 0 ? "color-mix(in srgb, var(--accent) 18%, transparent)" : "var(--sup-07, rgba(255,255,255,0.07))",
-                          color: i === 0 ? "var(--accent)" : "var(--text-muted)",
-                          border: i === 0 ? "1px solid color-mix(in srgb, var(--accent) 30%, transparent)" : "1px solid transparent",
-                        }}>
-                          {i === 0 ? <IconeEstrela size={10} style={{ marginRight: 4, color: "#d4af37" }} /> : null}{AREA_LABEL[k] ?? k}
-                        </span>
-                      ))}
-                    </div>
-
-                    {/* Atributos */}
-                    {(t.atributos || []).length > 0 && (
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: "5px", marginTop: "8px" }}>
-                        {(t.atributos || []).map((a) => (
-                          <span key={a.id} style={{
-                            fontSize: "11px", fontWeight: "600", padding: "2px 9px", borderRadius: "20px",
-                            background: "rgba(16,185,129,0.10)", color: "#6ee7b7",
-                          }}>
-                            {a.descricao}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div style={{ display: "flex", gap: "6px", flexShrink: 0 }}>
-                    <BtnGerenciar onClick={() => abrirGerenciarAtributos(t)} title="Gerenciar atributos" />
-                    <BtnEditar onClick={() => abrirEditarTipo(t)} />
-                    <BtnExcluir onClick={() => handleDeleteTipo(t)} />
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <>
+        <div className="lst-barra"><div className="lst-barra__fim"><BtnNovo onClick={abrirCriarTipo} label="Novo Tipo" /></div></div>
+        <TabelaDaLista
+          colunas={[
+            { key: "descricao", titulo: "Tipo", valor: (t) => t.descricao, celula: (t) => <strong>{t.descricao}</strong> },
+            { key: "areas", titulo: "Campos de área", celula: (t) => {
+              /* O primeiro é o principal: é a metragem que a vitrine mostra. */
+              const campos = (Array.isArray(t.areaFields) ? t.areaFields : []).map((k) => AREA_LABEL[k] ?? k);
+              return campos.length ? <span className="lst-nome" style={{ gap: 6 }}><IconeEstrela size={11} style={{ color: "var(--accent)", flex: "none" }} />{campos.join(", ")}</span> : "Todos";
+            } },
+            { key: "atributos", titulo: "Atributos", valor: (t) => (t.atributos || []).length, celula: (t) => (
+              <span>{(t.atributos || []).length || "Nenhum"}<small>{(t.atributos || []).map((a) => a.descricao).join(", ")}</small></span>
+            ) },
+          ]}
+          linhas={tipos}
+          nomeDaLinha={(t) => t.descricao}
+          aoAbrir={abrirEditarTipo}
+          acoes={(t) => [
+            { key: "editar", rotulo: "Editar", Icone: PencilSimple, aoClicar: () => abrirEditarTipo(t) },
+            { key: "atributos", rotulo: "Gerenciar atributos", Icone: ListChecks, aoClicar: () => abrirGerenciarAtributos(t) },
+            podeExcluir() ? { key: "excluir", rotulo: "Excluir", Icone: Trash, perigo: true, aoClicar: () => handleDeleteTipo(t) } : null,
+          ]}
+          porPagina={50}
+          nome={["tipo", "tipos"]}
+        />
+        </>
       )}
     </section>
   );

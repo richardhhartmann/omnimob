@@ -3,6 +3,7 @@ import { useNavigate, useOutletContext } from "react-router-dom";
 import { CaretLeft, CaretRight, Coins } from "@phosphor-icons/react";
 import { api } from "../../api";
 import { PageHeader, StatCard, StatGrid, EmptyState, Avatar } from "../../components/adminUi";
+import { TabelaDaLista } from "../../components/Lista.jsx";
 import { reais, dataCurta } from "../../utils/flow";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -111,37 +112,22 @@ export function ComissoesPage({ session }) {
             </ul>
           </div>
 
-          <div className="glass-panel" style={{ overflow: "hidden" }}>
-            <table className="flow-tabela">
-              <thead>
-                <tr>
-                  <th>Negócio</th><th>Fechado</th><th>Valor</th>
-                  <th>Comissão</th><th>Casa</th><th>Corretor</th>
-                </tr>
-              </thead>
-              <tbody>
-                {dados.negocios.map((n) => (
-                  <tr key={n.id} onClick={() => navigate(`/flow/negocios/${n.id}`)}>
-                    <td>
-                      <strong>#{n.codigo}</strong>
-                      <span className="flow-tabela__sub">{n.property?.title || n.titulo}</span>
-                    </td>
-                    <td>{dataCurta(n.fechadoEm)}</td>
-                    <td>{reais(n.valorFechado)}</td>
-                    <td>
-                      {reais(n.comissaoTotal)}
-                      <span className="flow-tabela__sub">{n.comissaoPercentual}%</span>
-                    </td>
-                    <td>{reais(n.comissaoImobiliaria)}</td>
-                    <td>
-                      {reais(n.comissaoCorretor)}
-                      <span className="flow-tabela__sub">{n.responsavel?.nome || "—"}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <TabelaDaLista
+            colunas={[
+              { key: "negocio", titulo: "Negócio", valor: (n) => n.codigo, celula: (n) => <span><strong>#{n.codigo}</strong><small>{n.property?.title || n.titulo}</small></span> },
+              { key: "fechado", titulo: "Fechado", valor: (n) => new Date(n.fechadoEm).getTime(), celula: (n) => dataCurta(n.fechadoEm) },
+              { key: "corretor", titulo: "Corretor", valor: (n) => n.responsavel?.nome, celula: (n) => n.responsavel?.nome || "—" },
+              { key: "valor", titulo: "Valor", n: true, valor: (n) => Number(n.valorFechado), celula: (n) => reais(n.valorFechado) },
+              { key: "comissao", titulo: "Comissão", n: true, valor: (n) => Number(n.comissaoTotal), celula: (n) => <span>{reais(n.comissaoTotal)}<small>{n.comissaoPercentual}%</small></span> },
+              { key: "casa", titulo: "Casa", n: true, valor: (n) => Number(n.comissaoImobiliaria), celula: (n) => reais(n.comissaoImobiliaria) },
+              { key: "parte", titulo: "Parte do corretor", n: true, valor: (n) => Number(n.comissaoCorretor), celula: (n) => reais(n.comissaoCorretor) },
+            ]}
+            linhas={dados.negocios}
+            aoAbrir={(n) => navigate(`/flow/negocios/${n.id}`)}
+            porPagina={50}
+            nome={["negócio", "negócios"]}
+            volta={`${ano}-${mes}`}
+          />
         </>
       )}
     </div>

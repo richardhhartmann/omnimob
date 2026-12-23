@@ -3,17 +3,18 @@ import { api } from "../api";
 import { naHora } from "../utils/naHora.js";
 import { PerfisDeBusca } from "../components/PerfisDeBusca.jsx";
 import { useOutletContext, useNavigate, useParams, useLocation } from "react-router-dom";
-import { BtnAtivar, BtnDesativar, BtnEditar, BtnExcluir, BtnNovo } from "../components/ActionIcons";
+import { BtnNovo } from "../components/ActionIcons";
 import { useConfirm } from "../components/ConfirmModal";
 import { AcoesDoRelatorio } from "../components/AcoesDoRelatorio.jsx";
 import { Avatar, Chip, EmptyState, FilterTabs, SearchInput, StatCard, StatGrid, StatusPill } from "../components/adminUi";
 import { SkeletonStats, SkeletonListRows } from "../components/Skeleton";
 import { formatCep, formatCpf, formatPhone, formatRg, onlyDigits } from "../utils/masks";
 import { ConviteDeCriacao } from "../components/ConviteDeCriacao.jsx";
-import { UserCirclePlus, PlusCircle, PencilSimple, CalendarPlus } from "@phosphor-icons/react";
+import { UserCirclePlus, PlusCircle, PencilSimple, CalendarPlus, CheckCircle, Prohibit, Trash } from "@phosphor-icons/react";
 import { degrausAte } from "../utils/trilhaDoPainel";
 import { useSaidaDaTela } from "../components/useSaidaDaTela";
-import { Paginacao } from "../components/Paginacao.jsx";
+import { TabelaDaLista } from "../components/Lista.jsx";
+import { podeExcluir } from "../session";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
 import { mesmoId } from "../utils/mesmoId";
 
@@ -84,26 +85,10 @@ export function ClientesPage({ session }) {
   const searchTimer = useRef(null);
   const lastCepRef = useRef("");
 
-  /* Só a PRIMEIRA carga anuncia quantos vieram. `carregarClientes` também roda
-     a cada tecla da busca (com debounce) — sem esta trava, digitar "ana" daria
-     três toasts de contagem no caminho. */
-  const jaContou = useRef(false);
-
   function carregarClientes(searchTerm = "") {
     if (!tenantSlug) return;
     api.listClientes(tenantSlug, { search: searchTerm })
-      .then((lista) => {
-        setClientes(lista);
-        if (!jaContou.current) {
-          jaContou.current = true;
-          const n = Array.isArray(lista) ? lista.length : 0;
-          showToast?.(
-            n === 0 ? "Nenhum cliente cadastrado ainda."
-            : n === 1 ? "1 cliente carregado."
-            : `${n} clientes carregados.`,
-          );
-        }
-      })
+      .then(setClientes)
       .catch(() => {})
       .finally(() => setInitialLoading(false));
   }
@@ -236,7 +221,7 @@ export function ClientesPage({ session }) {
         showToast?.(`${updated.nome} foi reativado.`);
       }
     } catch (err) {
-      showToast ? showToast(err.message, "error") : alert(err.message);
+      showToast?.(err.message, "error");
     }
   }
 
@@ -255,7 +240,7 @@ export function ClientesPage({ session }) {
       showToast?.(`${c.nome} foi excluído.`);
     } catch (err) {
       // Recusa por histórico de vendas volta explicada pela API.
-      showToast ? showToast(err.message, "error") : alert(err.message);
+      showToast?.(err.message, "error");
     }
   }
 
@@ -306,13 +291,6 @@ export function ClientesPage({ session }) {
     return passaStatus && passaDivulgacao;
   }), [clientes, statusFilter, soDivulgacao]);
 
-  /* O servidor manda a lista inteira (os cartões do topo contam sobre ela), mas
-     a tela desenha uma página: mil cartões travavam a rolagem. */
-  const [pagina, setPagina] = useState(1);
-  useEffect(() => { setPagina(1); }, [search, statusFilter, soDivulgacao]);
-  const paginaValida = Math.min(pagina, Math.max(1, Math.ceil(visiveis.length / CLIENTES_POR_PAGINA)));
-  const naTela = visiveis.slice((paginaValida - 1) * CLIENTES_POR_PAGINA, paginaValida * CLIENTES_POR_PAGINA);
-
   /* Vazio por falta de cadastro ou por filtro? Só o primeiro caso merece o
      convite a cadastrar — com a busca preenchida, "o primeiro cliente" pode ser
      o quadragésimo. A busca conta aqui apesar de ser feita no servidor: para
@@ -361,78 +339,71 @@ export function ClientesPage({ session }) {
     return (
       <section className="glass-panel" style={{ animation: "fadeIn 0.3s ease-in-out" }}>
         {error ? <div className="error">{error}</div> : null}
-        <form className="grid" onSubmit={handleSubmit}>
-
-          <div style={{ marginBottom: "4px", fontSize: "11px", fontWeight: "600", opacity: 0.5, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-            Dados Pessoais
+        <form className="form-linhas" onSubmit={handleSubmit}>
+          <strong>Dados pessoais</strong>
+          <label>Nome completo *<input data-tour="cliente-nome" value={form.nome} onChange={(e) => setField("nome", e.target.value)} required disabled={loading} /></label>
+          <div className="form-dupla">
+            <label>CPF<input data-tour="cliente-cpf" placeholder="000.000.000-00" inputMode="numeric" value={form.cpf} onChange={(e) => setField("cpf", formatCpf(e.target.value))} disabled={loading} /></label>
+            <label>RG<input value={form.rg} onChange={(e) => setField("rg", formatRg(e.target.value))} disabled={loading} /></label>
           </div>
-          <input data-tour="cliente-nome" placeholder="Nome completo *" value={form.nome} onChange={(e) => setField("nome", e.target.value)} required disabled={loading} />
-          <div className="grid grid-2">
-            <input data-tour="cliente-cpf" placeholder="CPF" inputMode="numeric" value={form.cpf} onChange={(e) => setField("cpf", formatCpf(e.target.value))} disabled={loading} />
-            <input placeholder="RG" value={form.rg} onChange={(e) => setField("rg", formatRg(e.target.value))} disabled={loading} />
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-            <label style={{ fontSize: "12px", opacity: 0.55 }}>Data de Nascimento</label>
-            <input type="date" value={form.nascimento} onChange={(e) => setField("nascimento", e.target.value)} disabled={loading} />
+          <div className="form-dupla">
+            <label>Data de nascimento<input type="date" value={form.nascimento} onChange={(e) => setField("nascimento", e.target.value)} disabled={loading} /></label>
           </div>
 
-          <div style={{ marginTop: "8px", marginBottom: "4px", fontSize: "11px", fontWeight: "600", opacity: 0.5, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-            Contato
-          </div>
-          <input data-tour="cliente-email" type="email" placeholder="E-mail" value={form.email} onChange={(e) => setField("email", e.target.value)} disabled={loading} />
-          <div className="grid grid-2">
-            <input placeholder="Telefone" inputMode="tel" value={form.telefone} onChange={(e) => setField("telefone", formatPhone(e.target.value))} disabled={loading} />
-            <input data-tour="cliente-whatsapp" placeholder="WhatsApp" inputMode="tel" value={form.whatsapp} onChange={(e) => setField("whatsapp", formatPhone(e.target.value))} disabled={loading} />
+          <strong>Contato</strong>
+          <label>E-mail<input data-tour="cliente-email" type="email" value={form.email} onChange={(e) => setField("email", e.target.value)} disabled={loading} /></label>
+          <div className="form-dupla">
+            <label>Telefone<input placeholder="(00) 0000-0000" inputMode="tel" value={form.telefone} onChange={(e) => setField("telefone", formatPhone(e.target.value))} disabled={loading} /></label>
+            <label>WhatsApp<input data-tour="cliente-whatsapp" placeholder="(00) 00000-0000" inputMode="tel" value={form.whatsapp} onChange={(e) => setField("whatsapp", formatPhone(e.target.value))} disabled={loading} /></label>
           </div>
 
-          <label style={{ display: "flex", alignItems: "flex-start", gap: "10px", padding: "12px 14px", borderRadius: "10px", background: "rgba(37,211,102,0.06)", border: "1px solid rgba(37,211,102,0.25)", cursor: form.whatsapp ? "pointer" : "not-allowed", opacity: form.whatsapp ? 1 : 0.6, marginTop: "4px" }}>
-            <input type="checkbox" checked={form.aceitaDivulgacao} onChange={(e) => setField("aceitaDivulgacao", e.target.checked)} disabled={loading || !form.whatsapp} style={{ marginTop: "2px" }} />
-            <span style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
-              <span style={{ fontSize: "14px", fontWeight: 600 }}>Recebe divulgações de imóveis pelo WhatsApp</span>
-              <span style={{ fontSize: "12px", color: "var(--text-muted)", lineHeight: 1.5 }}>
+          <label className="form-marca" style={{ opacity: form.whatsapp ? 1 : 0.6 }}>
+            <input type="checkbox" checked={form.aceitaDivulgacao} onChange={(e) => setField("aceitaDivulgacao", e.target.checked)} disabled={loading || !form.whatsapp} />
+            <span>
+              Recebe divulgações de imóveis pelo WhatsApp
+              <small style={{ display: "block", marginTop: "3px" }}>
                 {form.whatsapp
                   ? "O contato entra na lista que recebe novos imóveis por WhatsApp. Marque apenas com o consentimento dele."
                   : "Preencha o WhatsApp acima para habilitar esta opção."}
-              </span>
+              </small>
             </span>
           </label>
 
-          <div style={{ marginTop: "8px", marginBottom: "4px", fontSize: "11px", fontWeight: "600", opacity: 0.5, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-            Endereço
-          </div>
-          <div className="grid grid-2">
-            <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+          <strong>Endereço</strong>
+          <div className="form-dupla">
+            <label>
+              CEP
               <input
-                placeholder="CEP"
+                placeholder="00000-000"
                 inputMode="numeric"
                 value={form.cep}
                 onChange={(e) => setField("cep", formatCep(e.target.value))}
                 onBlur={handleCepBlur}
                 disabled={loading || cepLoading}
               />
-              {cepLoading && <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Buscando endereço…</span>}
-            </div>
-            <input placeholder="Estado (UF)" value={form.estado} onChange={(e) => setField("estado", e.target.value.toUpperCase())} maxLength={2} disabled={loading} />
+              {cepLoading ? <small>Buscando endereço…</small> : null}
+            </label>
+            <label>Estado (UF)<input value={form.estado} onChange={(e) => setField("estado", e.target.value.toUpperCase())} maxLength={2} disabled={loading} /></label>
           </div>
-          <input placeholder="Endereço (rua e número)" value={form.endereco} onChange={(e) => setField("endereco", e.target.value)} disabled={loading} />
-          <div className="grid grid-2">
-            <input placeholder="Bairro" value={form.bairro} onChange={(e) => setField("bairro", e.target.value)} disabled={loading} />
-            <input placeholder="Cidade" value={form.cidade} onChange={(e) => setField("cidade", e.target.value)} disabled={loading} />
+          <label>Rua e número<input value={form.endereco} onChange={(e) => setField("endereco", e.target.value)} disabled={loading} /></label>
+          <div className="form-dupla">
+            <label>Bairro<input value={form.bairro} onChange={(e) => setField("bairro", e.target.value)} disabled={loading} /></label>
+            <label>Cidade<input value={form.cidade} onChange={(e) => setField("cidade", e.target.value)} disabled={loading} /></label>
           </div>
 
-          <div style={{ marginTop: "8px", marginBottom: "4px", fontSize: "11px", fontWeight: "600", opacity: 0.5, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+          <label>
             Observações
-          </div>
-          <textarea
-            placeholder="Anotações internas sobre o cliente…"
-            value={form.observacoes}
-            onChange={(e) => setField("observacoes", e.target.value)}
-            disabled={loading}
-            rows={3}
-            style={{ resize: "vertical" }}
-          />
+            <textarea
+              placeholder="Anotações internas sobre o cliente"
+              value={form.observacoes}
+              onChange={(e) => setField("observacoes", e.target.value)}
+              disabled={loading}
+              rows={3}
+              style={{ resize: "vertical" }}
+            />
+          </label>
 
-          <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", fontSize: "14px", marginTop: "4px" }}>
+          <label className="form-marca">
             <input type="checkbox" checked={form.ativo} onChange={(e) => setField("ativo", e.target.checked)} disabled={loading} />
             Cliente ativo
           </label>
@@ -453,22 +424,8 @@ export function ClientesPage({ session }) {
   return (
     <div style={{ animation: "fadeIn 0.3s ease-in-out" }}>
       {confirmModal}
-      {/* A trilha vale na lista também, e não só nas sub-telas: ela começa no
-          Dashboard, então até a tela de primeiro nível tem de onde ter descido. */}
-      {/* A trilha subiu para a faixa do painel, que a desenha a partir da rota —
-          uma só, no mesmo lugar em toda tela. Ver `CabecalhoDoPainel`. */}
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "24px", flexWrap: "wrap", gap: "12px" }}>
-        <header data-tour="clientes-cabecalho">
-          {/* Título e subtítulo subiram para a faixa do painel. */}
-        </header>
-        {/* Com a tela vazia o convite já traz o botão, a tecla e a âncora do
-            tour — dois "Novo Cliente" na mesma tela seria ruído. */}
-        {semNenhum ? null : (
-          <span data-tour="clientes-novo">
-            <BtnNovo onClick={abrirCriar} label="Novo Cliente" />
-          </span>
-        )}
-      </div>
+      {/* Título, subtítulo e trilha moram na faixa do painel; a âncora do tour fica. */}
+      <header data-tour="clientes-cabecalho" />
 
       {semNenhum ? (
         <ConviteDeCriacao
@@ -493,7 +450,7 @@ export function ClientesPage({ session }) {
       </StatGrid>
       )}
 
-      <div className="glass-panel" style={{ padding: "16px", marginBottom: "20px", display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}>
+      <div className="lst-barra">
         <SearchInput value={search} onChange={handleSearchChange} placeholder="Buscar por nome, CPF, e-mail ou telefone…" />
         <FilterTabs value={statusFilter} onChange={setStatusFilter} options={[
           { key: "all", label: "Todos" },
@@ -502,21 +459,19 @@ export function ClientesPage({ session }) {
         ]} />
         <button
           type="button"
+          className={`btn-secundario${soDivulgacao ? " is-ativo" : ""}`}
+          aria-pressed={soDivulgacao}
           onClick={() => setSoDivulgacao((v) => !v)}
           title="Mostrar apenas contatos que recebem divulgação"
-          style={{
-            width: "auto", display: "inline-flex", alignItems: "center", gap: "7px", padding: "8px 14px",
-            borderRadius: "9px", fontSize: "13px", fontWeight: 600, cursor: "pointer",
-            background: soDivulgacao ? "rgba(37,211,102,0.16)" : "transparent",
-            border: `1px solid ${soDivulgacao ? "rgba(37,211,102,0.5)" : "var(--glass-border)"}`,
-            color: soDivulgacao ? "#4ade80" : "var(--text-muted)",
-          }}
         >
           <IconMegafone /> Recebem divulgação
         </button>
-        <AcoesDoRelatorio session={session} chave="clientes" filtros={{
-          busca: search, ativo: { active: "true", inactive: "false" }[statusFilter], divulgacao: soDivulgacao,
-        }} />
+        <div className="lst-barra__fim">
+          <AcoesDoRelatorio session={session} chave="clientes" filtros={{
+            busca: search, ativo: { active: "true", inactive: "false" }[statusFilter], divulgacao: soDivulgacao,
+          }} />
+          <span data-tour="clientes-novo"><BtnNovo onClick={abrirCriar} label="Novo Cliente" /></span>
+        </div>
       </div>
 
       {initialLoading ? (
@@ -527,76 +482,50 @@ export function ClientesPage({ session }) {
            convite a criar responderia outra pergunta. */
         <EmptyState mensagem="Nenhum cliente encontrado com estes filtros." />
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-          {naTela.map((c) => {
-            const whats = (c.whatsapp || c.telefone || "").replace(/\D/g, "");
-            const local = c.cidade && c.estado ? `${c.cidade}/${c.estado}` : (c.cidade || c.estado);
-            return (
-              <div key={c.id} className="glass-panel" style={{
-                display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px",
-                padding: "14px 18px", opacity: c.ativo ? 1 : 0.6,
-              }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "14px", minWidth: 0, flex: 1 }}>
-                  <Avatar name={c.nome} size={42} />
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                      <span style={{ fontWeight: "600", fontSize: "15px" }}>{c.nome}</span>
-                      {c.cpf ? <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>CPF {c.cpf}</span> : null}
-                    </div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "6px" }}>
-                      {whats ? <Chip color="#25d366" href={`https://wa.me/${whats}`}><IconWhats /> {c.whatsapp || c.telefone}</Chip> : null}
-                      {c.email ? <Chip color="#0ea5e9" href={`mailto:${c.email}`}><IconMail /> {c.email}</Chip> : null}
-                      {local ? <Chip color="#a78bfa"><IconPin /> {local}</Chip> : null}
-                      {c.aceitaDivulgacao ? <Chip color="#25d366"><IconMegafone /> Recebe divulgações</Chip> : null}
-                      {!whats && !c.email && !local ? <span style={{ fontSize: "12px", color: "var(--text-muted)", fontStyle: "italic" }}>Sem informações de contato</span> : null}
-                    </div>
-                  </div>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  {/* O que a pessoa procura fica ao lado do que ela é: mesma
-                      ficha, mesma linha de ações. */}
-                  <button
-                    type="button"
-                    className="pfb__abrir"
-                    aria-expanded={perfisDe === c.id}
-                    onClick={() => setPerfisDe((atual) => (atual === c.id ? null : c.id))}
-                  >
-                    <IconAlvo /> {perfisDe === c.id ? "Fechar busca" : "O que procura"}
-                  </button>
-                  <button type="button" className="pfb__abrir" onClick={() => navigate("/agenda", { state: { novo: { clienteId: c.id, titulo: `Visita: ${c.nome}` } } })}>
-                    <CalendarPlus size={14} /> Agendar
-                  </button>
-                  <StatusPill active={c.ativo} />
-                  <BtnEditar onClick={() => abrirEditar(c)} />
-                  {/* Mesma regra da tela de Usuários: a lixeira só existe para
-                      quem já está inativo. Desativar vira degrau obrigatório do
-                      excluir, e as duas ações nunca ficam lado a lado para
-                      levar um clique trocado. */}
-                  {c.ativo ? (
-                    <BtnDesativar onClick={() => toggleAtivo(c)} />
-                  ) : (
-                    <>
-                      <BtnAtivar onClick={() => toggleAtivo(c)} />
-                      <BtnExcluir onClick={() => excluir(c)} />
-                    </>
-                  )}
-                </div>
-
-                {perfisDe === c.id ? (
-                  <div style={{ flexBasis: "100%" }}>
-                    <PerfisDeBusca
-                      cliente={c}
-                      tenantSlug={tenantSlug}
-                      tiposImovel={tiposImovel}
-                      showToast={showToast}
-                    />
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
-          <Paginacao pagina={paginaValida} porPagina={CLIENTES_POR_PAGINA} total={visiveis.length} aoMudar={setPagina} nome="clientes" />
-        </div>
+        <TabelaDaLista
+          colunas={[
+            { key: "nome", titulo: "Cliente", valor: (c) => c.nome, celula: (c) => (
+              <span className="lst-nome"><Avatar name={c.nome} size={34} /><span>{c.nome}{c.cpf ? <small>CPF {c.cpf}</small> : null}</span></span>
+            ) },
+            { key: "contato", titulo: "Contato", celula: (c) => {
+              const whats = onlyDigits(c.whatsapp || c.telefone || "");
+              return (
+                <span className="lst-chips">
+                  {whats ? <Chip color="#25d366" href={`https://wa.me/${whats}`}><IconWhats /> {c.whatsapp || c.telefone}</Chip> : null}
+                  {c.email ? <Chip color="#0ea5e9" href={`mailto:${c.email}`}><IconMail /> {c.email}</Chip> : null}
+                  {!whats && !c.email ? "Sem contato" : null}
+                </span>
+              );
+            } },
+            { key: "cidade", titulo: "Cidade", valor: (c) => c.cidade, celula: (c) => [c.cidade, c.estado].filter(Boolean).join("/") || "—" },
+            { key: "divulgacao", titulo: "Divulgação", valor: (c) => (c.aceitaDivulgacao ? 0 : 1), celula: (c) => (c.aceitaDivulgacao ? "Recebe" : "—") },
+            { key: "ativo", titulo: "Situação", valor: (c) => (c.ativo ? 0 : 1), celula: (c) => <StatusPill active={c.ativo} /> },
+            /* Fora do "⋮" de propósito: é o que liga o cliente ao acervo. */
+            { key: "procura", titulo: "Procura", celula: (c) => (
+              <button type="button" className="pfb__abrir" aria-expanded={perfisDe === c.id} onClick={() => setPerfisDe((atual) => (atual === c.id ? null : c.id))}>
+                <IconAlvo /> {perfisDe === c.id ? "Fechar busca" : "O que procura"}
+              </button>
+            ) },
+          ]}
+          linhas={visiveis}
+          nomeDaLinha={(c) => c.nome}
+          inativa={(c) => !c.ativo}
+          aoAbrir={abrirEditar}
+          acoes={(c) => [
+            { key: "editar", rotulo: "Editar", Icone: PencilSimple, aoClicar: () => abrirEditar(c) },
+            { key: "agendar", rotulo: "Agendar visita", Icone: CalendarPlus, aoClicar: () => navigate("/agenda", { state: { novo: { clienteId: c.id, titulo: `Visita: ${c.nome}` } } }) },
+            c.ativo
+              ? { key: "desativar", rotulo: "Desativar", Icone: Prohibit, perigo: true, aoClicar: () => toggleAtivo(c) }
+              : { key: "ativar", rotulo: "Reativar", Icone: CheckCircle, aoClicar: () => toggleAtivo(c) },
+            /* Excluir só existe para quem já está inativo: desativar vira degrau
+               obrigatório, e as duas ações nunca ficam lado a lado. */
+            !c.ativo && podeExcluir() ? { key: "excluir", rotulo: "Excluir", Icone: Trash, perigo: true, aoClicar: () => excluir(c) } : null,
+          ]}
+          detalhe={(c) => (perfisDe === c.id ? <PerfisDeBusca cliente={c} tenantSlug={tenantSlug} tiposImovel={tiposImovel} showToast={showToast} /> : null)}
+          porPagina={CLIENTES_POR_PAGINA}
+          nome={["cliente", "clientes"]}
+          volta={`${search}|${statusFilter}|${soDivulgacao}`}
+        />
       )}
       </>
       )}

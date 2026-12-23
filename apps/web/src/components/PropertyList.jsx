@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import { DivulgarModal } from "./DivulgarModal";
 import { useConfirm } from "./ConfirmModal";
 import { useNavigate } from "react-router-dom";
-import { Trilha } from "./Trilha.jsx";
-import { degrausAte } from "../utils/trilhaDoPainel";
 import { api } from "../api.js";
 import { loadSession } from "../session.js";
 import { planoLiberaRedes } from "../utils/planos.js";
@@ -11,7 +9,8 @@ import { tipoContratoInfo } from "../utils/tiposContrato.js";
 import { SelectCustom } from "./SelectCustom.jsx";
 import { AcoesDoRelatorio } from "./AcoesDoRelatorio.jsx";
 import { SkeletonCards } from "./Skeleton";
-import { EmptyState } from "./adminUi.jsx";
+import { EmptyState, FilterTabs, SearchInput } from "./adminUi.jsx";
+import { BtnNovo } from "./ActionIcons.jsx";
 import { ExcluirImovel } from "./ExcluirImovel.jsx";
 import { ConviteDeCriacao } from "./ConviteDeCriacao.jsx";
 import { HouseLine } from "@phosphor-icons/react";
@@ -31,7 +30,7 @@ function ContratoBadge({ tipoContrato, size = "md" }) {
         padding: small ? "2px 8px" : "3px 10px",
         borderRadius: "999px",
         fontSize: small ? "10px" : "11px",
-        fontWeight: "700", letterSpacing: "0.04em", textTransform: "uppercase",
+        fontWeight: "700",
         color: info.cor, background: `${info.cor}1f`, border: `1px solid ${info.cor}59`,
       }}
     >
@@ -209,19 +208,19 @@ export function PropertyList({
   const getStatusColor = (status) => {
     switch (status) {
       case "ACTIVE":
-        return { bg: "rgba(34, 197, 94, 0.2)", text: "#86efac", border: "rgba(34, 197, 94, 0.3)" };
+        return { bg: "rgba(34, 197, 94, 0.2)", text: "color-mix(in srgb, #22c55e 50%, var(--text-main))", border: "rgba(34, 197, 94, 0.3)" };
       case "INACTIVE":
-        return { bg: "rgba(239, 68, 68, 0.2)", text: "#fca5a5", border: "rgba(239, 68, 68, 0.3)" };
+        return { bg: "rgba(239, 68, 68, 0.2)", text: "color-mix(in srgb, #ef4444 55%, var(--text-main))", border: "rgba(239, 68, 68, 0.3)" };
       case "DRAFT":
       default:
-        return { bg: "rgba(168, 164, 206, 0.2)", text: "#c0b8e4", border: "rgba(168, 164, 206, 0.3)" };
+        return { bg: "rgba(168, 164, 206, 0.2)", text: "color-mix(in srgb, #a8a4ce 40%, var(--text-main))", border: "rgba(168, 164, 206, 0.3)" };
     }
   };
 
   /* O mesmo selo que a vitrine mostra, para a lista dizer o que a vitrine vai
      fazer — quem marcou "destaque" no cadastro precisa enxergar isso daqui. */
   const SeloDestaque = () => (
-    <span title="Aparece antes dos outros na vitrine" style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.5px", color: "#1a1a1a", background: "var(--tenant-secondary, #d4af37)", padding: "2px 8px", borderRadius: "999px" }}>
+    <span title="Aparece antes dos outros na vitrine" style={{ fontSize: "11px", fontWeight: 700, color: "#1a1a1a", background: "var(--tenant-secondary, #d4af37)", padding: "2px 8px", borderRadius: "999px" }}>
       Destaque
     </span>
   );
@@ -237,7 +236,7 @@ export function PropertyList({
 
   const btnShare = {
     padding: "10px", borderRadius: "8px", background: "transparent",
-    border: "1px solid var(--linha-20, rgba(255,255,255,0.2))", color: "#fff",
+    border: "1px solid var(--linha-20, rgba(255,255,255,0.2))", color: "var(--text-main)",
     cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
     transition: "all 0.2s",
   };
@@ -256,85 +255,42 @@ export function PropertyList({
           }}
         />
       ) : null}
-      {/* Sem acervo, o painel de vidro sai: sobrava uma caixa com trilha e
-          título em cima de outra caixa com o convite, e duas molduras
-          empilhadas para um conteúdo só. Fica a do convite, que é a que
-          convida — o cabeçalho continua, sem moldura. */}
-      <div className={acervoVazio ? undefined : "glass-panel"} style={{ padding: acervoVazio ? "0 0 4px" : "24px" }}>
-        {/* O portfólio é subitem de Gerenciar Imóveis na barra, e não tinha como
-            subir de volta a não ser pelo menu lateral. */}
-        {/* Título, subtítulo e trilha subiram para a faixa do painel. A âncora
-            do tour fica, porque um passo do primeiro acesso aponta para ela. */}
-        <div data-tour="portfolio-cabecalho" style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", marginBottom: "24px", flexWrap: "wrap", gap: "16px" }}>
-          {acervoVazio ? null : <AcoesDoRelatorio session={session} chave="imoveis" filtros={filtros} />}
-          <div className="ui-segmentado" style={{ display: acervoVazio ? "none" : "flex", borderRadius: "8px", padding: "4px" }}>
-            <button
-              onClick={() => setViewMode("grid")}
-              style={{
-                padding: "8px 12px", borderRadius: "6px", border: "none",
-                background: viewMode === "grid" ? "var(--sup-15, rgba(255,255,255,0.15))" : "transparent",
-                color: viewMode === "grid" ? "#fff" : "var(--text-muted)",
-                cursor: "pointer", transition: "all 0.2s", display: "flex", alignItems: "center", gap: "8px",
-              }}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" />
-                <rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" />
-              </svg>
-            </button>
-            <button
-              onClick={() => setViewMode("list")}
-              style={{
-                padding: "8px 12px", borderRadius: "6px", border: "none",
-                background: viewMode === "list" ? "var(--sup-15, rgba(255,255,255,0.15))" : "transparent",
-                color: viewMode === "list" ? "#fff" : "var(--text-muted)",
-                cursor: "pointer", transition: "all 0.2s", display: "flex", alignItems: "center", gap: "8px",
-              }}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" />
-                <line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" />
-                <line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <div data-tour="portfolio-filtros" style={{ display: acervoVazio ? "none" : "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px", padding: "16px", background: "var(--sup-03, rgba(255,255,255,0.03))", borderRadius: "12px", border: "1px solid var(--linha-05, rgba(255,255,255,0.05))" }}>
-          <input
-            placeholder="Buscar por título, descrição, endereço, bairro ou cidade..."
-            aria-label="Buscar imóveis"
-            value={filtros.busca}
-            onChange={(e) => onFiltrar("busca", e.target.value)}
-            style={{ gridColumn: "1 / -1" }}
-          />
-          <SelectCustom
-            value={filtros.tipo}
-            placeholder="Todos os Tipos"
-            options={[{ value: "", label: "Todos os Tipos" }, ...opcoes.tipos.map((type) => ({ value: type, label: type }))]}
-            onChange={(v) => onFiltrar("tipo", v)}
-          />
-          <SelectCustom
-            value={filtros.cidade}
-            placeholder="Todas as Cidades"
-            options={[{ value: "", label: "Todas as Cidades" }, ...opcoes.cidades.map((city) => ({ value: city, label: city }))]}
-            onChange={(v) => onFiltrar("cidade", v)}
-          />
-          <input type="number" placeholder="Preço Mínimo (R$)" value={filtros.precoMin} onChange={(e) => onFiltrar("precoMin", e.target.value)} />
-          <input type="number" placeholder="Preço Máximo (R$)" value={filtros.precoMax} onChange={(e) => onFiltrar("precoMax", e.target.value)} />
-          <SelectCustom
-            value={filtros.quartos}
-            placeholder="Quartos (Mínimo)"
-            options={[
-              { value: "", label: "Quartos (Mínimo)" },
-              { value: "1", label: "1+ Quarto" },
-              { value: "2", label: "2+ Quartos" },
-              { value: "3", label: "3+ Quartos" },
-              { value: "4", label: "4+ Quartos" },
-              { value: "5", label: "5+ Quartos" },
-            ]}
-            onChange={(v) => onFiltrar("quartos", v)}
-          />
+      {/* Título, subtítulo e trilha moram na faixa do painel. As duas âncoras são
+          do tour; sem acervo sobra só o convite, que já tem o próprio botão. */}
+      <div data-tour="portfolio-cabecalho" />
+      <div data-tour="portfolio-filtros" className="lst-barra" style={acervoVazio ? { display: "none" } : undefined}>
+        <SearchInput value={filtros.busca} onChange={(e) => onFiltrar("busca", e.target.value)} placeholder="Buscar por título, endereço, bairro ou cidade…" />
+        <SelectCustom
+          size="sm" style={{ width: 150 }} ariaLabel="Tipo"
+          value={filtros.tipo}
+          options={[{ value: "", label: "Todos os tipos" }, ...opcoes.tipos.map((type) => ({ value: type, label: type }))]}
+          onChange={(v) => onFiltrar("tipo", v)}
+        />
+        <SelectCustom
+          size="sm" style={{ width: 160 }} ariaLabel="Cidade"
+          value={filtros.cidade}
+          options={[{ value: "", label: "Todas as cidades" }, ...opcoes.cidades.map((city) => ({ value: city, label: city }))]}
+          onChange={(v) => onFiltrar("cidade", v)}
+        />
+        <SelectCustom
+          size="sm" style={{ width: 140 }} ariaLabel="Quartos"
+          value={filtros.quartos}
+          options={[
+            { value: "", label: "Quartos" },
+            { value: "1", label: "1 ou mais" },
+            { value: "2", label: "2 ou mais" },
+            { value: "3", label: "3 ou mais" },
+            { value: "4", label: "4 ou mais" },
+            { value: "5", label: "5 ou mais" },
+          ]}
+          onChange={(v) => onFiltrar("quartos", v)}
+        />
+        <input type="number" style={{ width: 156 }} aria-label="Preço mínimo" placeholder="Preço mínimo" value={filtros.precoMin} onChange={(e) => onFiltrar("precoMin", e.target.value)} />
+        <input type="number" style={{ width: 156 }} aria-label="Preço máximo" placeholder="Preço máximo" value={filtros.precoMax} onChange={(e) => onFiltrar("precoMax", e.target.value)} />
+        <div className="lst-barra__fim">
+          <FilterTabs value={viewMode} onChange={setViewMode} options={[{ key: "grid", label: "Cartões" }, { key: "list", label: "Lista" }]} />
+          <AcoesDoRelatorio session={session} chave="imoveis" filtros={filtros} />
+          {acervoVazio ? null : <BtnNovo label="Novo Imóvel" onClick={() => navigate("/imoveis/novo")} />}
         </div>
       </div>
 
@@ -369,17 +325,15 @@ export function PropertyList({
               <article
                 key={property.id}
                 onClick={() => openInsights(property.id)}
-                className="glass-panel"
-                style={{ padding: "0", display: "flex", flexDirection: "column", overflow: "hidden", cursor: canViewReports ? "pointer" : "default", transition: "transform 0.3s ease, box-shadow 0.3s ease", border: "1px solid var(--linha-15, rgba(255,255,255,0.15))", background: "linear-gradient(145deg, var(--sup-04, rgba(255,255,255,0.04)) 0%, var(--sup-01, rgba(255,255,255,0.01)) 100%)" }}
-                onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-4px)"; e.currentTarget.style.boxShadow = "0 12px 24px rgba(0,0,0,0.2)"; e.currentTarget.style.border = "1px solid rgba(255,255,255,0.25)"; }}
-                onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "none"; e.currentTarget.style.border = "1px solid rgba(255, 255, 255, 0.15)"; }}
+                className="glass-panel imovel-cartao"
+                style={{ padding: "0", display: "flex", flexDirection: "column", overflow: "hidden", cursor: canViewReports ? "pointer" : "default", background: "linear-gradient(145deg, var(--sup-04, rgba(255,255,255,0.04)) 0%, var(--sup-01, rgba(255,255,255,0.01)) 100%)" }}
               >
                 <PropertyCarousel images={property.images} />
                 <div style={{ padding: "24px", flex: 1 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px" }}>
                     <div style={{ flex: 1, paddingRight: "12px" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginBottom: "6px" }}>
-                        <span style={{ fontSize: "12px", textTransform: "uppercase", letterSpacing: "0.5px", color: "var(--text-muted)", fontWeight: "600" }}>
+                        <span style={{ fontSize: "12px", color: "var(--text-muted)", fontWeight: "600" }}>
                           {property.propertyType || "Não definido"}
                         </span>
                         <ContratoBadge tipoContrato={property.tipoContrato} size="sm" />
@@ -439,10 +393,10 @@ export function PropertyList({
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
                       </button>
                     )}
-                    <button onClick={(e) => { e.stopPropagation(); onEdit(property); }} disabled={disabled} style={{ ...btnShare }} onMouseEnter={(e) => !disabled && (e.currentTarget.style.background = "rgba(255,255,255,0.05)")} onMouseLeave={(e) => !disabled && (e.currentTarget.style.background = "transparent")} title="Editar">
+                    <button onClick={(e) => { e.stopPropagation(); onEdit(property); }} disabled={disabled} style={{ ...btnShare }} onMouseEnter={(e) => !disabled && (e.currentTarget.style.background = "var(--sup-08, rgba(255,255,255,0.08))")} onMouseLeave={(e) => !disabled && (e.currentTarget.style.background = "transparent")} title="Editar">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     </button>
-                    <button className={property.status === "ACTIVE" ? "btn-danger" : undefined} onClick={(e) => { e.stopPropagation(); onToggleStatus(property.id, property.status === "ACTIVE" ? "INACTIVE" : "ACTIVE"); }} disabled={disabled} style={{ ...btnShare }} onMouseEnter={(e) => !disabled && (e.currentTarget.style.background = "rgba(255,255,255,0.05)")} onMouseLeave={(e) => !disabled && (e.currentTarget.style.background = "transparent")} title={property.status === "ACTIVE" ? "Desativar" : "Ativar"}>
+                    <button className={property.status === "ACTIVE" ? "btn-danger" : undefined} onClick={(e) => { e.stopPropagation(); onToggleStatus(property.id, property.status === "ACTIVE" ? "INACTIVE" : "ACTIVE"); }} disabled={disabled} style={{ ...btnShare }} onMouseEnter={(e) => !disabled && (e.currentTarget.style.background = "var(--sup-08, rgba(255,255,255,0.08))")} onMouseLeave={(e) => !disabled && (e.currentTarget.style.background = "transparent")} title={property.status === "ACTIVE" ? "Desativar" : "Ativar"}>
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
                     </button>
                     {exclui ? <button className="btn-danger" onClick={(e) => { e.stopPropagation(); setExcluindo(property); }} disabled={disabled} style={{ padding: "10px", borderRadius: "8px", background: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.3)", color: "#fca5a5", cursor: disabled ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }} onMouseEnter={(e) => !disabled && (e.currentTarget.style.background = "rgba(239, 68, 68, 0.2)")} onMouseLeave={(e) => !disabled && (e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)")} title="Excluir">
@@ -463,8 +417,8 @@ export function PropertyList({
             {properties.map((property, index) => {
               const statusStyle = getStatusColor(property.status);
               // Efeito zebrado: linhas alternam o tom de fundo para facilitar a leitura.
-              const rowBg = index % 2 === 0 ? "rgba(255,255,255,0.015)" : "rgba(255,255,255,0.055)";
-              const rowHover = "rgba(255,255,255,0.10)";
+              const rowBg = index % 2 === 0 ? "transparent" : "var(--sup-04, rgba(255,255,255,0.04))";
+              const rowHover = "var(--sup-08, rgba(255,255,255,0.08))";
               /* A grade perde uma coluna junto com os selos. Mantida em quatro,
                  sobraria uma faixa vazia entre o texto e as ações — 40px de
                  nada, em toda linha da lista. */
@@ -480,7 +434,7 @@ export function PropertyList({
                     <span style={{ background: statusStyle.bg, color: statusStyle.text, border: `1px solid ${statusStyle.border}`, padding: "4px 8px", borderRadius: "16px", fontSize: "11px", fontWeight: "600", whiteSpace: "nowrap", display: "inline-block", marginBottom: "8px" }}>
                       {getStatusLabel(property.status)}
                     </span>
-                    <p style={{ fontSize: "16px", fontWeight: "700", color: "#fff", margin: 0 }}>
+                    <p style={{ fontSize: "16px", fontWeight: "700", color: "var(--text-main)", margin: 0 }}>
                       R$ {Number(property.price).toLocaleString("pt-BR")}
                     </p>
                   </div>
@@ -501,11 +455,11 @@ export function PropertyList({
 
                   <div style={{ display: "flex", gap: "8px" }}>
                     {canPublish && (
-                      <button onClick={(e) => { e.stopPropagation(); setPublishingProperty(property); }} disabled={disabled} style={{ padding: "8px", borderRadius: "8px", background: "transparent", border: "1px solid var(--linha-20, rgba(255,255,255,0.2))", color: "#fff", cursor: disabled ? "not-allowed" : "pointer", transition: "all 0.2s", display: "flex", alignItems: "center" }} onMouseEnter={(e) => !disabled && (e.currentTarget.style.background = "color-mix(in srgb, var(--accent) 10%, transparent)")} onMouseLeave={(e) => !disabled && (e.currentTarget.style.background = "transparent")} title="Divulgar">
+                      <button onClick={(e) => { e.stopPropagation(); setPublishingProperty(property); }} disabled={disabled} style={{ padding: "8px", borderRadius: "8px", background: "transparent", border: "1px solid var(--linha-20, rgba(255,255,255,0.2))", color: "var(--text-main)", cursor: disabled ? "not-allowed" : "pointer", transition: "all 0.2s", display: "flex", alignItems: "center" }} onMouseEnter={(e) => !disabled && (e.currentTarget.style.background = "color-mix(in srgb, var(--accent) 10%, transparent)")} onMouseLeave={(e) => !disabled && (e.currentTarget.style.background = "transparent")} title="Divulgar">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
                       </button>
                     )}
-                    <button onClick={(e) => { e.stopPropagation(); onEdit(property); }} disabled={disabled} style={{ padding: "8px", borderRadius: "8px", background: "transparent", border: "1px solid var(--linha-20, rgba(255,255,255,0.2))", color: "#fff", cursor: disabled ? "not-allowed" : "pointer", transition: "all 0.2s", display: "flex", alignItems: "center" }} onMouseEnter={(e) => !disabled && (e.currentTarget.style.background = "rgba(255,255,255,0.05)")} onMouseLeave={(e) => !disabled && (e.currentTarget.style.background = "transparent")} title="Editar">
+                    <button onClick={(e) => { e.stopPropagation(); onEdit(property); }} disabled={disabled} style={{ padding: "8px", borderRadius: "8px", background: "transparent", border: "1px solid var(--linha-20, rgba(255,255,255,0.2))", color: "var(--text-main)", cursor: disabled ? "not-allowed" : "pointer", transition: "all 0.2s", display: "flex", alignItems: "center" }} onMouseEnter={(e) => !disabled && (e.currentTarget.style.background = "var(--sup-08, rgba(255,255,255,0.08))")} onMouseLeave={(e) => !disabled && (e.currentTarget.style.background = "transparent")} title="Editar">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     </button>
                     {exclui ? <button className="btn-danger" onClick={(e) => { e.stopPropagation(); setExcluindo(property); }} disabled={disabled} style={{ padding: "8px", borderRadius: "8px", background: "rgba(239, 68, 68, 0.1)", border: "1px solid rgba(239, 68, 68, 0.3)", color: "#fca5a5", cursor: disabled ? "not-allowed" : "pointer", transition: "all 0.2s", display: "flex", alignItems: "center" }} onMouseEnter={(e) => !disabled && (e.currentTarget.style.background = "rgba(239, 68, 68, 0.2)")} onMouseLeave={(e) => !disabled && (e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)")} title="Excluir">

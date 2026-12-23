@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { baseDaVitrine } from "../utils/enderecoVitrine";
+import { useChegada } from "../utils/filtrosLembrados.js";
 import { useLocation, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import {
   Buildings,
@@ -217,11 +218,6 @@ export function ImovelListPage({ session }) {
   /* A última consulta feita. Digitar rápido põe duas no ar, e sem esta marca a
      mais lenta — a mais velha — podia chegar por último e vencer. */
   const consulta = useRef(0);
-  /* Só a PRIMEIRA carga avisa quantos imóveis vieram. `loadProperties` também
-     roda depois de excluir, ativar e reescrever em massa — e essas ações já têm
-     o toast delas. Sem esta trava, cada exclusão daria dois avisos seguidos: o
-     da exclusão e um "12 imóveis carregados" logo atrás. */
-  const jaContou = useRef(false);
 
   async function loadProperties(emSilencio = false) {
     if (!tenantSlug) { setProperties([]); setLoading(false); return; }
@@ -236,15 +232,6 @@ export function ImovelListPage({ session }) {
       if (result.properties.length === 0 && pagina > 1) { setPagina(Math.max(1, Math.ceil(result.total / IMOVEIS_POR_PAGINA))); return; }
       setProperties(result.properties);
       setTotal(result.total);
-      if (!jaContou.current) {
-        jaContou.current = true;
-        const n = result.total;
-        showToast?.(
-          n === 0 ? "Nenhum imóvel cadastrado ainda."
-          : n === 1 ? "1 imóvel carregado."
-          : `${n} imóveis no acervo.`,
-        );
-      }
     } catch (err) {
       if (minha !== consulta.current) return;
       setError(err.message);
@@ -260,6 +247,9 @@ export function ImovelListPage({ session }) {
     if (!tenantSlug) return;
     api.filtrosDeImovel(tenantSlug).then(setOpcoes).catch(() => {});
   }, [tenantSlug]);
+
+  // Da busca do painel, quando a página do imóvel não é do cargo da pessoa.
+  useChegada((p) => { if (p.get("busca")) { setFiltros({ ...FILTROS_DE_IMOVEL, busca: p.get("busca") }); setPagina(1); } });
 
   function mudarFiltro(campo, valor) {
     setFiltros((f) => ({ ...f, [campo]: valor }));
@@ -338,7 +328,7 @@ export function ImovelListPage({ session }) {
         opcoes={opcoes}
         onFiltrar={mudarFiltro}
       />
-      <Paginacao pagina={pagina} porPagina={IMOVEIS_POR_PAGINA} total={total} aoMudar={setPagina} nome="imóveis" disabled={loading} />
+      <Paginacao pagina={pagina} porPagina={IMOVEIS_POR_PAGINA} total={total} aoMudar={setPagina} nome={["imóvel", "imóveis"]} disabled={loading} />
     </>
   );
 }

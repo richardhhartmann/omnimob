@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Buildings, Camera, Trash, ArrowRight } from "@phosphor-icons/react";
+import { useConfirm } from "./ConfirmModal.jsx";
 import { Modal } from "./Modal.jsx";
 import { api } from "../api";
 import { PARAMETRO_RASCUNHO, quandoFoi, rotuloDoRascunho } from "../utils/rascunhoImovel";
@@ -28,12 +29,8 @@ import { PARAMETRO_RASCUNHO, quandoFoi, rotuloDoRascunho } from "../utils/rascun
    comentário: mexeu lá, mexa aqui. Sem eles a linha diria "etapa 2", que não
    ajuda ninguém a lembrar de qual cadastro era.
 
-   ── DESCARTAR PERGUNTA ──
-
-   É a única ação destrutiva da tela, e ela apaga trabalho que a pessoa não vê
-   (o rascunho é só um resumo aqui dentro). `window.confirm` e não um segundo
-   modal: um modal sobre o outro para uma pergunta de uma linha é cerimônia
-   demais — e é o padrão que as outras listas do painel já usam para excluir.
+   Descartar pergunta antes: apaga trabalho que a pessoa não vê, porque o
+   rascunho é só um resumo aqui dentro.
    ────────────────────────────────────────────────────────────────────────── */
 
 const ETAPAS = ["Identificação", "Localização", "Detalhes", "Divulgar"];
@@ -41,6 +38,7 @@ const ETAPAS = ["Identificação", "Localização", "Detalhes", "Divulgar"];
 export function ModalRascunhosDeImovel({ aberto, aoFechar, tenantSlug, rascunhos, aoMudar, showToast }) {
   const navigate = useNavigate();
   const [removendo, setRemovendo] = useState(null);
+  const { confirm, modal } = useConfirm();
 
   function retomar(r) {
     aoFechar?.();
@@ -49,7 +47,7 @@ export function ModalRascunhosDeImovel({ aberto, aoFechar, tenantSlug, rascunhos
 
   async function descartar(r) {
     const nome = rotuloDoRascunho(r.dados) || "este cadastro";
-    if (!window.confirm(`Descartar ${nome}? O que já foi preenchido some, e não há como voltar atrás.`)) return;
+    if (!(await confirm(`O que já foi preenchido em ${nome} some, e não há como voltar atrás.`, "Descartar"))) return;
     setRemovendo(r.chave);
     try {
       await api.removerRascunhoImovel(tenantSlug, r.chave);
@@ -72,6 +70,7 @@ export function ModalRascunhosDeImovel({ aberto, aoFechar, tenantSlug, rascunhos
       largura={560}
       aoFecharPeloFundo
     >
+      {modal}
       {!rascunhos?.length ? (
         <p className="rsc-vazio">
           Nenhum cadastro pela metade. Quando você sair do formulário de imóvel sem publicar, ele

@@ -2,7 +2,9 @@ import { useOutletContext, useNavigate, useParams, useLocation } from "react-rou
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { naHora } from "../utils/naHora.js";
-import { BtnEditar, BtnExcluir, BtnNovo } from "../components/ActionIcons";
+import { BtnNovo } from "../components/ActionIcons";
+import { TabelaDaLista } from "../components/Lista.jsx";
+import { podeExcluir } from "../session";
 import { Avatar, EmptyState, SearchInput, StatCard, StatGrid } from "../components/adminUi";
 import { SkeletonStats, SkeletonListRows } from "../components/Skeleton";
 import { useConfirm } from "../components/ConfirmModal";
@@ -14,7 +16,7 @@ import { GradeDePermissoes } from "../components/GradeDePermissoes.jsx";
 import { RestricaoDeAcesso } from "../components/RestricaoDeAcesso.jsx";
 import { FLOW, modulosDoTenant } from "../utils/modulos";
 import { ConviteDeCriacao } from "../components/ConviteDeCriacao.jsx";
-import { ShieldPlus, PlusCircle, PencilSimple } from "@phosphor-icons/react";
+import { ShieldPlus, PlusCircle, PencilSimple, Trash } from "@phosphor-icons/react";
 import { degrausAte } from "../utils/trilhaDoPainel";
 import { useSaidaDaTela } from "../components/useSaidaDaTela";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
@@ -98,11 +100,7 @@ export function CargosPage({ session, onSessionUpdate }) {
   useEffect(() => {
     if (!tenantSlug) return;
     api.listCargos(tenantSlug)
-      .then((lista) => {
-        setCargos(lista);
-        const n = Array.isArray(lista) ? lista.length : 0;
-        showToast?.(n === 1 ? "1 cargo carregado." : `${n} cargos carregados.`);
-      })
+      .then(setCargos)
       .catch(() => {})
       .finally(() => setInitialLoading(false));
   }, [tenantSlug]);
@@ -368,15 +366,17 @@ export function CargosPage({ session, onSessionUpdate }) {
         />
         {error ? <div className="error">{error}</div> : null}
         <form className="grid" onSubmit={handleSubmit}>
-          <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-            <input
-              data-tour="cargo-nome"
-              placeholder="Nome do cargo (ex: Corretor, Gerente)"
-              value={form.descricao}
-              onChange={(e) => setForm((p) => ({ ...p, descricao: e.target.value }))}
-              required disabled={loading}
-              style={{ flex: 1 }}
-            />
+          <div className="form-linhas" style={{ display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "flex-end" }}>
+            <label style={{ flex: "1 1 260px" }}>
+              Nome do cargo
+              <input
+                data-tour="cargo-nome"
+                placeholder="Corretor, Gerente, Recepção…"
+                value={form.descricao}
+                onChange={(e) => setForm((p) => ({ ...p, descricao: e.target.value }))}
+                required disabled={loading}
+              />
+            </label>
             <button type="submit" data-tour="cargo-salvar" disabled={loading} style={{ width: "auto", padding: "10px 20px", flexShrink: 0 }}>
               {loading ? "Salvando…" : editando ? "Salvar Alterações" : "Criar Cargo"}
             </button>
@@ -446,22 +446,8 @@ export function CargosPage({ session, onSessionUpdate }) {
   return (
     <div style={{ animation: "fadeIn 0.3s ease-in-out" }}>
       {confirmModal}
-      {/* A trilha vale na lista também, e não só nas sub-telas: ela começa no
-          Dashboard, então até a tela de primeiro nível tem de onde ter descido. */}
-      {/* A trilha subiu para a faixa do painel, que a desenha a partir da rota —
-          uma só, no mesmo lugar em toda tela. Ver `CabecalhoDoPainel`. */}
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "24px", flexWrap: "wrap", gap: "12px" }}>
-        <header data-tour="cargos-cabecalho">
-          {/* Título subiu para a faixa do painel. */}
-          <p style={{ color: "var(--text-muted)", margin: 0 }}>Defina o que cada cargo pode fazer no painel.</p>
-        </header>
-        {/* Vazio: o convite já traz o botão, a tecla e a âncora do tour. */}
-        {semNenhum ? null : (
-          <span data-tour="cargos-novo">
-            <BtnNovo onClick={abrirCriar} label="Novo Cargo" />
-          </span>
-        )}
-      </div>
+      {/* Título, subtítulo e trilha moram na faixa do painel; a âncora do tour fica. */}
+      <header data-tour="cargos-cabecalho" />
 
       {semNenhum ? (
         <ConviteDeCriacao
@@ -484,8 +470,11 @@ export function CargosPage({ session, onSessionUpdate }) {
       </StatGrid>
       )}
 
-      <div className="glass-panel" style={{ padding: "16px", marginBottom: "20px", display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}>
+      <div className="lst-barra">
         <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar cargo…" />
+        <div className="lst-barra__fim">
+          <span data-tour="cargos-novo"><BtnNovo onClick={abrirCriar} label="Novo Cargo" /></span>
+        </div>
       </div>
 
       {initialLoading ? (
@@ -494,42 +483,26 @@ export function CargosPage({ session, onSessionUpdate }) {
         /* Só a busca que não achou: a coleção vazia já saiu por cima. */
         <EmptyState mensagem="Nenhum cargo encontrado." />
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          {visiveis.map((c) => (
-            <div key={c.id} className="glass-panel" style={{ padding: "16px 20px" }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px", flexWrap: "wrap", gap: "8px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                  <Avatar name={c.descricao} size={38} />
-                  <div>
-                    <div style={{ fontWeight: "600", fontSize: "15px" }}>{c.descricao}</div>
-                    <div style={{ fontSize: "12px", color: "var(--text-muted)", marginTop: "2px" }}>
-                      {c._count?.usuarios > 0 ? `${c._count.usuarios} usuário${c._count.usuarios !== 1 ? "s" : ""}` : "Nenhum usuário"}
-                      {" · "}
-                      {permissoesVisiveis.filter((p) => c[p.key]).length} permiss{permissoesVisiveis.filter((p) => c[p.key]).length !== 1 ? "ões" : "ão"}
-                    </div>
-                  </div>
-                </div>
-                <div style={{ display: "flex", gap: "6px" }}>
-                  <BtnEditar onClick={() => abrirEditar(c)} />
-                  <BtnExcluir onClick={() => handleDelete(c)} />
-                </div>
-              </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                {permissoesVisiveis.filter((p) => c[p.key]).map((p) => (
-                  <span key={p.key} style={{
-                    fontSize: "11px", fontWeight: "600", padding: "2px 9px", borderRadius: "20px",
-                    background: "color-mix(in srgb, var(--accent) 15%, transparent)", color: "var(--accent)",
-                  }}>
-                    {p.label}
-                  </span>
-                ))}
-                {permissoesVisiveis.every((p) => !c[p.key]) && (
-                  <span style={{ fontSize: "12px", opacity: 0.4 }}>Sem permissões</span>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
+        <TabelaDaLista
+          colunas={[
+            { key: "descricao", titulo: "Cargo", valor: (c) => c.descricao, celula: (c) => <span className="lst-nome"><Avatar name={c.descricao} size={34} />{c.descricao}</span> },
+            { key: "usuarios", titulo: "Usuários", n: true, valor: (c) => c._count?.usuarios || 0, celula: (c) => c._count?.usuarios || 0 },
+            { key: "permissoes", titulo: "Permissões", valor: (c) => permissoesVisiveis.filter((p) => c[p.key]).length, celula: (c) => {
+              const tem = permissoesVisiveis.filter((p) => c[p.key]);
+              return <span>{tem.length ? `${tem.length} de ${permissoesVisiveis.length}` : "Nenhuma"}<small>{tem.map((p) => p.label).join(", ")}</small></span>;
+            } },
+          ]}
+          linhas={visiveis}
+          nomeDaLinha={(c) => c.descricao}
+          aoAbrir={abrirEditar}
+          acoes={(c) => [
+            { key: "editar", rotulo: "Editar", Icone: PencilSimple, aoClicar: () => abrirEditar(c) },
+            podeExcluir() ? { key: "excluir", rotulo: "Excluir", Icone: Trash, perigo: true, aoClicar: () => handleDelete(c) } : null,
+          ]}
+          porPagina={50}
+          nome={["cargo", "cargos"]}
+          volta={search}
+        />
       )}
       </>
       )}

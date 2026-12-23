@@ -498,6 +498,9 @@ export const api = {
     request(`/api/agenda${id ? `/${id}` : ""}`, { method: id ? "PUT" : "POST", headers: { "x-tenant-slug": tenantSlug }, body: JSON.stringify(payload) }),
   excluirCompromisso: (tenantSlug, id) => request(`/api/agenda/${id}`, { method: "DELETE", headers: { "x-tenant-slug": tenantSlug } }),
 
+  // A busca do painel (Ctrl+K). `signal` cancela a que a próxima letra tornou velha.
+  buscar: (tenantSlug, q, signal) => request(`/api/busca?q=${encodeURIComponent(q)}`, { headers: { "x-tenant-slug": tenantSlug }, signal }),
+
   // ─── Ajuda, avisos no navegador e assistente ───────────────────────────────
   videoaulas: (tenantSlug) => request("/api/videoaulas", { headers: { "x-tenant-slug": tenantSlug } }),
   chaveDosAvisos: () => request("/api/notificacoes/chave"),

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { useOutletContext, useNavigate } from "react-router-dom";
-import { ClockCounterClockwise, PlusCircle, PencilSimple, Trash, MagnifyingGlass, X, DownloadSimple, SignIn } from "@phosphor-icons/react";
+import { useOutletContext } from "react-router-dom";
+import { PlusCircle, PencilSimple, Trash, X, DownloadSimple, SignIn } from "@phosphor-icons/react";
 import { api } from "../api";
-import { Trilha } from "../components/Trilha.jsx";
-import { degrausAte } from "../utils/trilhaDoPainel";
 import { SelectCustom } from "../components/SelectCustom.jsx";
 import { AcoesDoRelatorio } from "../components/AcoesDoRelatorio.jsx";
+import { Paginacao } from "../components/Paginacao.jsx";
+import { SearchInput } from "../components/adminUi";
+import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Trilha de auditoria.
@@ -149,7 +150,7 @@ function Registro({ r, aberto, aoAlternar }) {
 }
 
 export function AuditoriaPage({ session }) {
-  const navigate = useNavigate();
+  useTituloDaTela({ titulo: "Registro de Atividade", subtitulo: "Tudo que foi criado, alterado ou excluído, com autor, data e origem." });
   const tenantSlug = session?.tenant?.slug || "";
   const showToast = useOutletContext()?.showToast;
 
@@ -192,7 +193,6 @@ export function AuditoriaPage({ session }) {
     api.filtrosDaAuditoria(tenantSlug).then(setOpcoes).catch(() => {});
   }, [tenantSlug]);
 
-  const paginas = Math.max(1, Math.ceil(dados.total / (dados.limit || 40)));
   const temFiltro = useMemo(
     () => Object.values(filtros).some((v) => v !== ""),
     [filtros]
@@ -217,28 +217,12 @@ export function AuditoriaPage({ session }) {
 
   return (
     <div style={{ animation: "fadeIn 0.3s ease-in-out", display: "flex", flexDirection: "column", gap: "20px" }}>
-      {/* A trilha subiu para a faixa do painel, que a desenha a partir da rota —
-          uma só, no mesmo lugar em toda tela. Ver `CabecalhoDoPainel`. */}
-      <header data-tour="auditoria-cabecalho">
-        <h2 style={{ margin: "0 0 4px 0", fontSize: "24px", fontWeight: 700, display: "flex", alignItems: "center", gap: "10px" }}>
-          <ClockCounterClockwise size={24} weight="duotone" />
-          Registro de atividade
-        </h2>
-        <p style={{ margin: 0, fontSize: "14px", color: "var(--text-muted)" }}>
-          Tudo que foi criado, alterado ou excluído na sua imobiliária — com autor, data e origem.
-        </p>
-      </header>
+      {/* Título e trilha moram na faixa do painel; a âncora do tour fica. */}
+      <header data-tour="auditoria-cabecalho" />
 
       {/* ── Filtros ── */}
-      <div data-tour="auditoria-filtros" className="glass-panel aud-filtros">
-        <label className="aud-busca">
-          <MagnifyingGlass size={15} />
-          <input
-            value={buscaDigitada}
-            onChange={(e) => setBuscaDigitada(e.target.value)}
-            placeholder="Buscar…"
-          />
-        </label>
+      <div data-tour="auditoria-filtros" className="lst-barra">
+        <SearchInput value={buscaDigitada} onChange={(e) => setBuscaDigitada(e.target.value)} placeholder="Buscar…" />
 
         {/* Os três filtros usam o `SelectCustom` pelo mesmo motivo do resto do
             painel: a lista do `<select>` nativo é desenhada pelo navegador,
@@ -292,19 +276,17 @@ export function AuditoriaPage({ session }) {
           ]}
         />
 
-        <label className="aud-data">
-          De <input type="date" value={filtros.desde} onChange={(e) => setFiltros((f) => ({ ...f, desde: e.target.value }))} />
-        </label>
-        <label className="aud-data">
-          até <input type="date" value={filtros.ate} onChange={(e) => setFiltros((f) => ({ ...f, ate: e.target.value }))} />
-        </label>
+        <div className="campo-periodo-par">
+          <label className="campo-periodo">De <input type="date" value={filtros.desde} onChange={(e) => setFiltros((f) => ({ ...f, desde: e.target.value }))} /></label>
+          <label className="campo-periodo">até <input type="date" value={filtros.ate} onChange={(e) => setFiltros((f) => ({ ...f, ate: e.target.value }))} /></label>
+        </div>
 
         {temFiltro ? (
-          <button type="button" className="aud-limpar" onClick={limparFiltros}>
+          <button type="button" className="btn-secundario" onClick={limparFiltros}>
             <X size={13} /> Limpar
           </button>
         ) : null}
-        <AcoesDoRelatorio session={session} chave="auditoria" semEmail filtros={{ ...filtros, de: filtros.desde }} />
+        <div className="lst-barra__fim"><AcoesDoRelatorio session={session} chave="auditoria" semEmail filtros={{ ...filtros, de: filtros.desde }} /></div>
       </div>
 
       {erro ? <div className="error">{erro}</div> : null}
@@ -345,13 +327,7 @@ export function AuditoriaPage({ session }) {
         )}
       </div>
 
-      {paginas > 1 ? (
-        <div className="aud-paginacao">
-          <button type="button" disabled={pagina <= 1} onClick={() => setPagina((p) => p - 1)}>Anterior</button>
-          <span>Página {pagina} de {paginas} · {dados.total} registros</span>
-          <button type="button" disabled={pagina >= paginas} onClick={() => setPagina((p) => p + 1)}>Próxima</button>
-        </div>
-      ) : null}
+      <Paginacao pagina={pagina} porPagina={dados.limit || 40} total={dados.total} aoMudar={setPagina} />
     </div>
   );
 }

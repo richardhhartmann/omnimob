@@ -54,12 +54,12 @@ export function AcoesDoRelatorio({ session, chave, filtros = {}, semEmail = fals
   const cancelar = () => com("agendar", async () => { await api.cancelarRelatorio(slug, chave); setAgenda(null); showToast?.("Envio cancelado."); });
 
   const botao = (nome, Icon, rotulo, acao) => (
-    <button type="button" className="btn-secundario" onClick={acao} disabled={Boolean(ocupado)}><Icon size={16} />{ocupado === nome ? "Preparando…" : rotulo}</button>
+    <button type="button" className="btn-secundario is-icone" onClick={acao} disabled={Boolean(ocupado)} title={rotulo} aria-label={rotulo} aria-busy={ocupado === nome}><Icon size={19} /></button>
   );
   return (
     <div className="acoes-relatorio">
-      {botao("excel", FileXls, "Excel", () => exportar("excel"))}
-      {botao("pdf", FilePdf, "PDF", () => exportar("pdf"))}
+      {botao("excel", FileXls, "Baixar em Excel", () => exportar("excel"))}
+      {botao("pdf", FilePdf, "Baixar em PDF", () => exportar("pdf"))}
       {semEmail || !planoLiberaRelatorioMensal(session?.tenant?.plano) ? null : botao("email", EnvelopeSimple, "Receber por e-mail", abrirAgenda)}
       <Modal
         aberto={Boolean(agenda)} aoFechar={() => setAgenda(null)} ocupado={ocupado === "agendar"} largura={440}

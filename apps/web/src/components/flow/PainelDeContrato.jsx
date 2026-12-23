@@ -3,6 +3,7 @@ import { FileText, PaperPlaneTilt, ArrowsClockwise, XCircle, Plus, Trash } from 
 import { api } from "../../api";
 import { STATUS_CONTRATO, PAPEIS_SIGNATARIO, dataCurta } from "../../utils/flow";
 import { SelectCustom } from "../SelectCustom.jsx";
+import { useConfirm } from "../ConfirmModal";
 
 /* ────────────────────────────────────────────────────────────────────────────
    O CONTRATO, DENTRO DO NEGÓCIO.
@@ -171,6 +172,7 @@ function ContratoVivo({ contrato, negocio, tenantSlug, aoMudar, showToast }) {
   const [ocupado, setOcupado] = useState(false);
   const [signatarios, setSignatarios] = useState(() => sugerirSignatarios(negocio));
   const [vendoTexto, setVendoTexto] = useState(false);
+  const { confirm, modal } = useConfirm();
 
   const assinados = (contrato.signatarios || []).filter((s) => s.status === "ASSINADO").length;
   const total = (contrato.signatarios || []).length;
@@ -181,9 +183,10 @@ function ContratoVivo({ contrato, negocio, tenantSlug, aoMudar, showToast }) {
       showToast?.("Informe ao menos um signatário com nome e e-mail.", "error");
       return;
     }
-    if (!window.confirm(
-      `Enviar para assinatura de ${validos.length} pessoa(s)? Cada uma vai receber um e-mail agora.`
-    )) return;
+    if (!(await confirm(
+      `${validos.length === 1 ? "1 pessoa vai" : `${validos.length} pessoas vão`} receber o e-mail de assinatura agora.`,
+      "Enviar para assinatura", "primary",
+    ))) return;
 
     setOcupado(true);
     try {
@@ -208,6 +211,7 @@ function ContratoVivo({ contrato, negocio, tenantSlug, aoMudar, showToast }) {
 
   return (
     <div className="flow-contrato">
+      {modal}
       <div className="flow-contrato__topo">
         <div>
           <strong>{contrato.titulo}</strong>
@@ -233,7 +237,7 @@ function ContratoVivo({ contrato, negocio, tenantSlug, aoMudar, showToast }) {
               className="flow-btn-fantasma is-perigo"
               disabled={ocupado}
               onClick={async () => {
-                if (!window.confirm("Cancelar este contrato? Quem já recebeu não poderá mais assinar.")) return;
+                if (!(await confirm("Quem já recebeu não poderá mais assinar.", "Cancelar contrato"))) return;
                 try { await api.cancelarContrato(tenantSlug, contrato.id); aoMudar(); }
                 catch (e) { showToast?.(e.message, "error"); }
               }}

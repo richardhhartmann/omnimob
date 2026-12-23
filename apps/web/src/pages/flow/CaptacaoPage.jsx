@@ -8,6 +8,7 @@ import { PageHeader, EmptyState } from "../../components/adminUi";
 import { ConviteDeCriacao } from "../../components/ConviteDeCriacao";
 import { CANAIS_FLOW, canalRotulo, dataCurta, desdeQuando } from "../../utils/flow";
 import { SelectCustom } from "../../components/SelectCustom.jsx";
+import { useConfirm } from "../../components/ConfirmModal";
 
 /* ────────────────────────────────────────────────────────────────────────────
    FONTES DE CAPTAÇÃO — os endereços que os portais chamam.
@@ -29,6 +30,7 @@ import { SelectCustom } from "../../components/SelectCustom.jsx";
    ──────────────────────────────────────────────────────────────────────────── */
 
 export function CaptacaoPage({ session }) {
+  const { confirm, modal } = useConfirm();
   /* O "N" desta tela clica ESTE botao — as telas do Flow nao usam o `BtnNovo`,
      que e quem registra o atalho no resto do painel. Ver `useBotaoDeNovo`. */
   const novoRef = useBotaoDeNovo();
@@ -92,6 +94,7 @@ export function CaptacaoPage({ session }) {
 
   return (
     <div data-tour="flow-captacao">
+      {modal}
       <PageHeader
         title="Fontes de captação"
         subtitle="Cada portal e cada campanha ganha um endereço próprio. O lead entra sozinho, vira negócio e cai na fila do corretor."
@@ -237,7 +240,7 @@ export function CaptacaoPage({ session }) {
                   <button
                     type="button" className="is-perigo"
                     onClick={async () => {
-                      if (!window.confirm(`Remover "${f.nome}"? O portal vai começar a receber 404 nesta URL.`)) return;
+                      if (!(await confirm(`O portal deixa de conseguir entregar leads por "${f.nome}": a URL para de responder.`, "Remover fonte"))) return;
                       try { await api.removerFonteCaptacao(tenantSlug, f.id); carregar(); }
                       catch (err) { showToast?.(err.message, "error"); }
                     }}

@@ -162,7 +162,7 @@ const ESQUELETO_CSS = `
 function Campo({ label, hint, children }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-      <label style={{ fontSize: "11px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-muted)" }}>
+      <label style={{ fontSize: "11px", fontWeight: "700", color: "var(--text-muted)" }}>
         {label}
       </label>
       {children}
@@ -240,7 +240,7 @@ function BrandPreview({ form }) {
 
   return (
     <div style={{ position: "sticky", top: "80px", display: "flex", flexDirection: "column", gap: "16px" }}>
-      <span style={{ fontSize: "11px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--text-muted)" }}>
+      <span style={{ fontSize: "11px", fontWeight: "700", color: "var(--text-muted)" }}>
         Pré-visualização da marca
       </span>
 
@@ -289,7 +289,7 @@ function BrandPreview({ form }) {
       {/* Contatos resumidos */}
       {(form.email || form.whatsapp || form.telefone) && (
         <div style={{ background: "var(--sup-02, rgba(255,255,255,0.02))", border: "1px solid var(--linha-07, rgba(255,255,255,0.07))", borderRadius: "14px", padding: "14px 16px", display: "flex", flexDirection: "column", gap: "8px" }}>
-          <span style={{ fontSize: "11px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-muted)", marginBottom: "2px" }}>Contato</span>
+          <span style={{ fontSize: "11px", fontWeight: "600", color: "var(--text-muted)", marginBottom: "2px" }}>Contato</span>
           {form.email && <span style={{ fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "5px" }}><IconeEnvelope size={12} /> {form.email}</span>}
           {form.whatsapp && <span style={{ fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "5px" }}><IconeCelular size={12} /> {form.whatsapp}</span>}
           {form.telefone && <span style={{ fontSize: "12px", display: "inline-flex", alignItems: "center", gap: "5px" }}><IconeTelefone size={12} /> {form.telefone}</span>}
@@ -298,7 +298,7 @@ function BrandPreview({ form }) {
 
       {(form.endereco || form.cidade) && (
         <div style={{ background: "var(--sup-02, rgba(255,255,255,0.02))", border: "1px solid var(--linha-07, rgba(255,255,255,0.07))", borderRadius: "14px", padding: "14px 16px", display: "flex", flexDirection: "column", gap: "4px" }}>
-          <span style={{ fontSize: "11px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-muted)", marginBottom: "2px" }}>Endereço</span>
+          <span style={{ fontSize: "11px", fontWeight: "600", color: "var(--text-muted)", marginBottom: "2px" }}>Endereço</span>
           {form.endereco && <span style={{ fontSize: "12px" }}>{form.endereco}</span>}
           {(form.cidade || form.estado) && <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>{[form.cidade, form.estado].filter(Boolean).join(" / ")}</span>}
         </div>
@@ -1869,7 +1869,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
               <span style={{ padding: "6px 16px", borderRadius: "8px", background: "transparent", border: `1px solid ${form.primaryColor || "#6366f1"}`, color: form.primaryColor || "#6366f1", fontSize: "12px", fontWeight: "600" }}>
                 Saiba mais
               </span>
-              <span style={{ padding: "4px 12px", borderRadius: "999px", background: `${form.secondaryColor || "#d4af37"}22`, color: form.secondaryColor || "#d4af37", fontSize: "11px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+              <span style={{ padding: "4px 12px", borderRadius: "999px", background: `${form.secondaryColor || "#d4af37"}22`, color: form.secondaryColor || "#d4af37", fontSize: "11px", fontWeight: "700" }}>
                 Disponível
               </span>
             </div>
@@ -2280,7 +2280,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
                               <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                                 <span style={{ fontSize: "13.5px", fontWeight: 700, color: p.cor }}>{p.nome}</span>
                                 {ehAtual && (
-                                  <span style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--text-muted)", background: "var(--sup-06, rgba(255,255,255,0.06))", padding: "2px 8px", borderRadius: "999px" }}>
+                                  <span style={{ fontSize: "11px", fontWeight: 700, color: "var(--text-muted)", background: "var(--sup-06, rgba(255,255,255,0.06))", padding: "2px 8px", borderRadius: "999px" }}>
                                     Atual
                                   </span>
                                 )}

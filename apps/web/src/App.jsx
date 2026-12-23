@@ -17,6 +17,7 @@ import { LimiteDeErro } from "./components/LimiteDeErro.jsx";
    nao chega a aparecer numa navegacao interna. */
 import { BarraDeProgresso, useEsperaDeTela, telaTardia } from "./components/BarraDeProgresso.jsx";
 import { FLOW, HUB, modulosDoUsuario } from "./utils/modulos";
+import { AvisoDeInatividade } from "./components/AvisoDeInatividade.jsx";
 import { useInatividade } from "./utils/inatividade.js";
 import { podeVerAgenda } from "./utils/agenda.js";
 
@@ -397,7 +398,12 @@ export default function App() {
     setSession(null);
     navegarParaLogin(motivo === "inatividade" ? motivo : "sessao-encerrada");
   }
-  useInatividade(session?.demo || session?.suporte ? null : session?.tenant?.inatividadeMin, () => handleLogout("inatividade"));
+  const inatividade = useInatividade(session?.demo || session?.suporte ? null : session?.tenant?.inatividadeMin, {
+    aoSair: () => handleLogout("inatividade"),
+    /* O servidor conta o tempo dele: sem uma chamada, ele encerraria a sessão que
+       a pessoa acabou de dizer que quer manter. */
+    aoContinuar: () => api.getMe(session.tenant.slug).catch(() => {}),
+  });
 
   /* Um caminho só para a porta de saída. Três situações levam a ela — sair por
      vontade própria, ter o acesso retirado e a conta ser desligada — e as três
@@ -510,6 +516,7 @@ export default function App() {
        Suspense não a captura, ele só espera. Sem a barreira por fora, o erro
        sobe e desmonta a árvore inteira: tela branca sem saída. */
     <>
+    {inatividade.restam ? <AvisoDeInatividade restam={inatividade.restam} aoContinuar={inatividade.continuar} aoSair={() => handleLogout()} /> : null}
     {/* Irmã do Suspense, nunca filha: dentro dele a barra seria desmontada
         junto com o fallback no instante em que a tela nova aparece, e o fecho
         — o traço chegando a 100% — nunca chegaria a ser desenhado.

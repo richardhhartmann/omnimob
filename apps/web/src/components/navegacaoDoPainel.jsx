@@ -253,7 +253,7 @@ export function gruposDoFlow(ctx) {
       ],
     },
     {
-      label: "CONFERÊNCIA",
+      label: "Conferência",
       itens: [
         /* A fila de validação só aparece para quem valida. Quem não tem nenhuma
            das duas flags não tem o que fazer nesta tela — e vê-la na barra

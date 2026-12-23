@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chaveDoDia, diasDaVista, intervalo, porDia } from "../src/utils/agenda.js";
-import { venceu } from "../src/utils/inatividade.js";
+import { segundosAte } from "../src/utils/inatividade.js";
 
 test("a semana começa na segunda, inclusive quando hoje é domingo", () => {
   const semana = diasDaVista(new Date(2026, 11, 27), "semana").map(chaveDoDia); // domingo
@@ -30,7 +30,8 @@ test("fim antes do início é madrugada do dia seguinte", () => {
   assert.equal(horas(intervalo("2026-12-31", "22:00", "02:00")), 4);
 });
 
-test("a inatividade vence no minuto exato", () => {
-  assert.equal(venceu(0, 15, 15 * 60_000 - 1), false);
-  assert.equal(venceu(0, 15, 15 * 60_000), true);
+test("a inatividade avisa no último minuto e vence no minuto exato", () => {
+  assert.equal(segundosAte(0, 15, 14 * 60_000), 60);
+  assert.equal(segundosAte(0, 15, 15 * 60_000 - 1), 1);
+  assert.equal(segundosAte(0, 15, 15 * 60_000), 0);
 });
