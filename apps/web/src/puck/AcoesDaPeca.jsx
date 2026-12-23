@@ -46,6 +46,7 @@ export function BarraDaPeca({ label, children, parentAction }) {
   const aplicar = (transformar) => {
     dispatch({
       type: "setData",
+      recordHistory: true,
       data: (anterior) => {
         const novo = transformar(anterior.content, id);
         return novo ? { ...anterior, content: novo } : anterior;
@@ -74,6 +75,7 @@ export function BarraDaPeca({ label, children, parentAction }) {
   const trocarProps = (novas) => {
     dispatch({
       type: "setData",
+      recordHistory: true,
       data: (anterior) => ({
         ...anterior,
         content: comProps(anterior.content, id, novas),
@@ -92,6 +94,7 @@ export function BarraDaPeca({ label, children, parentAction }) {
     }
     dispatch({
       type: "setData",
+      recordHistory: true,
       data: (anterior) => {
         const novo = comPropsNasPecasDaSecao(anterior.content, id, (peca) => colarEstilo(camposDe(peca)));
         return novo ? { ...anterior, content: novo } : anterior;

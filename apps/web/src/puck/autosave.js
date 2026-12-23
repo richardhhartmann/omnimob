@@ -24,8 +24,9 @@
    ── 3. A FALHA NÃO SE PERDE ──
 
    Se a gravação falha, o documento volta a ser o pendente: vai de novo na
-   próxima mudança, ou em `agora()`. `pausar()` para tudo (o conflito de
-   versão: gravar de novo seria insistir por cima de outra pessoa).
+   próxima mudança, em `agora()`, ou SOZINHO, em 5 s, 10 s, 20 s… até 1 min —
+   quem ficou sem internet pode não mexer em mais nada. `pausar()` para tudo (o
+   conflito de versão: gravar de novo seria insistir por cima de outra pessoa).
    ──────────────────────────────────────────────────────────────────────────── */
 
 export function criarAutosave({ gravar, espera = 1000, relogio = globalThis, aoMudarSituacao } = {}) {
@@ -35,6 +36,7 @@ export function criarAutosave({ gravar, espera = 1000, relogio = globalThis, aoM
   let temporizador = null;
   let emVoo = null; // a promessa da gravação em curso
   let falhou = false;
+  let tentativas = 0; // falhas seguidas, para espaçar a próxima
 
   const avisar = () => aoMudarSituacao?.(situacao());
 
@@ -50,6 +52,11 @@ export function criarAutosave({ gravar, espera = 1000, relogio = globalThis, aoM
     if (temporizador !== null) { relogio.clearTimeout(temporizador); temporizador = null; }
   }
 
+  function agendar(ms) {
+    limparRelogio();
+    temporizador = relogio.setTimeout(() => { temporizador = null; void enviar(); }, ms);
+  }
+
   async function enviar() {
     limparRelogio();
     if (pausado || emVoo || pendente === null) return emVoo;
@@ -59,6 +66,7 @@ export function criarAutosave({ gravar, espera = 1000, relogio = globalThis, aoM
       try {
         await gravar(dados);
         falhou = false;
+        tentativas = 0;
       } catch (erro) {
         falhou = true;
         // Volta a ser o pendente, a não ser que já haja um mais novo.
@@ -73,6 +81,7 @@ export function criarAutosave({ gravar, espera = 1000, relogio = globalThis, aoM
     try {
       await emVoo;
     } catch {
+      if (!pausado && pendente !== null) agendar(Math.min(60_000, 5000 * 2 ** tentativas++));
       return undefined;
     }
     // Chegou mudança enquanto gravava: ela vai agora, em seguida.
@@ -89,8 +98,7 @@ export function criarAutosave({ gravar, espera = 1000, relogio = globalThis, aoM
     aoMudar(dados) {
       if (!armado || pausado) return;
       pendente = dados;
-      limparRelogio();
-      if (!emVoo) temporizador = relogio.setTimeout(() => { temporizador = null; void enviar(); }, espera);
+      if (!emVoo) agendar(espera);
       avisar();
     },
 
@@ -120,9 +128,9 @@ export function criarAutosave({ gravar, espera = 1000, relogio = globalThis, aoM
 
     /** Volta ao estado da abertura: desarmado, sem pendência, sem pausa. É o
      *  que a tela chama ao (re)carregar o documento — a regra 1 vale de novo. */
-    reiniciar() { armado = false; pausado = false; pendente = null; falhou = false; limparRelogio(); avisar(); },
+    reiniciar() { armado = false; pausado = false; pendente = null; falhou = false; tentativas = 0; limparRelogio(); avisar(); },
 
     /** Esquece o pendente (o documento foi trocado por outro já gravado). */
-    descartar() { pendente = null; falhou = false; limparRelogio(); avisar(); },
+    descartar() { pendente = null; falhou = false; tentativas = 0; limparRelogio(); avisar(); },
   };
 }

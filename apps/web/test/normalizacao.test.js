@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  comAcento,
   normalizeShowcaseConfig,
   widgetRect,
   withWidgetRect,
@@ -15,6 +16,15 @@ import {
    editor, na vitrine e na página de imóvel. Se ela quebrar com um formato
    antigo, a vitrine de um cliente que não é editada há meses quebra junto.
    ──────────────────────────────────────────────────────────────────────────── */
+
+test("o texto padrão antigo, sem acento, sai corrigido; o que a pessoa escreveu não muda", () => {
+  const { title, description } = normalizeShowcaseConfig(null).highlights[0];
+  const antigo = description.normalize("NFD").replace(/\p{M}/gu, "");
+  assert.notEqual(antigo, description);
+  assert.equal(comAcento(antigo), description);
+  assert.equal(comAcento(title), title);
+  assert.equal(comAcento("Imoveis na Consolacao"), "Imoveis na Consolacao");
+});
 
 test("config vazio produz um documento completo", () => {
   const cfg = normalizeShowcaseConfig(null);

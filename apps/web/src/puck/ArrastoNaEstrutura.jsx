@@ -205,6 +205,7 @@ export function ArrastoNaEstrutura() {
       setTimeout(() => {
         pegarPuck().dispatch({
           type: "setData",
+          recordHistory: true,
           data: (anterior) => {
             const novo = transformar(anterior.content);
             return novo ? { ...anterior, content: novo } : anterior;

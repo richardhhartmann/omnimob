@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { usePuck } from "@puckeditor/core";
-import { arrumarColunas, podarSecoesVazias } from "./agrupar.js";
+import { arrumarColunas, contarTipo, podarSecoesVazias } from "./agrupar.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
    O VIGIA DAS SEÇÕES: as vazias somem, e as que sobram contam certo.
@@ -49,7 +49,7 @@ export function PodarSecoesVazias() {
      devolvia a própria loja no lugar do conteúdo. O sintoma foi um
      `reduce is not a function` no carregamento, porque a loja não é lista.
      A versão com seletor é `createUsePuck()`, que é outra função. */
-  const { appState, dispatch: despachar } = usePuck();
+  const { appState, dispatch: despachar, refreshPermissions } = usePuck();
   const conteudo = appState?.data?.content;
   /* ── A SEÇÃO EM QUE A PESSOA ESTÁ MEXENDO NÃO É PODADA ───────────────────
      A gaveta oferece "Seção (colunas)", e ela nasce VAZIA — é assim que se monta
@@ -77,6 +77,12 @@ export function PodarSecoesVazias() {
       },
     });
   }, [conteudo, emUso, despachar]);
+
+  /* Página antiga com duas grades: a sobra pode ser excluída, a última não. O
+     Puck só refaz a permissão quando a PRÓPRIA peça muda, então quem avisa que a
+     outra saiu é este vigia. */
+  const grades = contarTipo(conteudo, "BlocoImoveis");
+  useEffect(() => { refreshPermissions({ type: "BlocoImoveis" }); }, [grades]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return null;
 }

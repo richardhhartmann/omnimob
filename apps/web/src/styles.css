@@ -13094,7 +13094,7 @@ button.mpx-acao-texto:focus-visible {
 .puck-avisos {
   position: absolute;
   left: 50%;
-  /* Acima da barra de situação: as duas vivem no meio do rodapé. */
+  /* Acima do recado (.puck-recado): os dois vivem no meio do rodapé. */
   bottom: 68px;
   z-index: 120;
   transform: translateX(-50%);
@@ -13158,31 +13158,16 @@ button.mpx-acao-texto:focus-visible {
   text-align: center;
 }
 
-/* A barra de situacao: o que esta NO AR. Com dois renderizadores para a mesma
-   pagina, essa e a unica pergunta que importa — e a volta fica no mesmo lugar,
-   porque quem precisa dela ja esta insatisfeito. */
-/* Centralizada sobre a PRANCHETA, e não no canto esquerdo.
-
-   No canto ela cobria os primeiros itens da gaveta de peças — justamente a
-   lista que se usa o tempo todo. O meio do rodapé é o único espaço que não
-   disputa com painel nenhum, e é onde os avisos de tradução já ficam; os dois
-   se empilham em vez de se sobrepor (ver o `bottom` de cada um). */
+/* A situação: o que está NO AR, e se o que se vê já foi salvo. Fica no
+   cabeçalho, ao lado do Publicar. Já foi uma faixa no canto (cobria a gaveta de
+   peças) e uma no meio do rodapé (cobria os preços dos imóveis). */
 .puck-situacao {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 16px;
-  z-index: 120;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  max-width: 60%;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  background: rgba(15, 23, 42, 0.92);
-  color: #cbd5e1;
-  font-size: 12px;
+  gap: 7px;
+  color: var(--ed-muted, #94a3b8);
+  font-size: 12.5px;
+  white-space: nowrap;
 }
 
 .puck-situacao__ponto {
@@ -13193,25 +13178,32 @@ button.mpx-acao-texto:focus-visible {
   flex: none;
 }
 
-.puck-situacao--no-ar {
-  border-color: rgba(34, 197, 94, 0.45);
-  color: #bbf7d0;
-}
-
 .puck-situacao--no-ar .puck-situacao__ponto {
   background: #22c55e;
 }
 
-.puck-situacao__recado {
-  font-style: normal;
-  opacity: 0.75;
-}
-
 /* Rascunho com alterações não publicadas (31/10/2026): âmbar, nem o verde do
    "no ar" nem o cinza do formato antigo. */
-.puck-situacao--rascunho { border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
 .puck-situacao--rascunho .puck-situacao__ponto { background: #f59e0b; }
-.puck-situacao__recado--erro { color: #fca5a5; opacity: 1; }
+.puck-situacao--erro { color: #ef4444; }
+.puck-situacao--erro .puck-situacao__ponto { background: #ef4444; }
+
+/* O recado que passa ("Publicado.", "Modelo aplicado…") e some sozinho. */
+.puck-recado {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  z-index: 120;
+  transform: translateX(-50%);
+  max-width: min(560px, calc(100% - 32px));
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--ed-line-strong, rgba(148, 163, 184, 0.35));
+  background: var(--ed-panel, #0f172a);
+  color: var(--ed-text, #e6e8ee);
+  font-size: 13px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+}
 
 /* O "Publicar" do cabeçalho do editor. Só ele leva o rascunho ao ar. */
 .puck-publicar {
@@ -13223,6 +13215,40 @@ button.mpx-acao-texto:focus-visible {
 }
 .puck-publicar:hover:not(:disabled) { background: var(--ed-accent-hover, #e3c463); }
 .puck-publicar:disabled { opacity: 0.45; cursor: default; }
+
+/* "Visualizar", ao lado: sem fundo nem contorno, como todo botão secundário. */
+.puck-visualizar {
+  width: auto; height: 32px; padding: 0 12px; border-radius: 8px; border: 0;
+  background: transparent; color: var(--ed-text, #e6e8ee);
+  font-family: inherit; font-size: 13px; font-weight: 600; white-space: nowrap;
+  transform: none; box-shadow: none;
+}
+.puck-visualizar:hover { background: var(--ed-fill-hover, rgba(148, 163, 184, 0.16)); }
+
+/* O envio do logotipo (CampoDoLogotipo). O xadrez discreto mostra o que é
+   transparente: logo branco sobre painel claro sumiria. */
+.campo-logo__previa {
+  display: flex; align-items: center; justify-content: center;
+  height: 76px; margin: 6px 0 8px; padding: 10px; border-radius: 8px;
+  background: repeating-conic-gradient(rgba(148, 163, 184, 0.3) 0 25%, rgba(148, 163, 184, 0.14) 0 50%) 0 0 / 14px 14px;
+}
+.campo-logo__previa img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.banner-origem .campo-logo__enviar {
+  width: 100%; height: 32px; border: 0; border-radius: 8px;
+  background: var(--ed-fill-hover, rgba(148, 163, 184, 0.16)); color: var(--ed-text, #e6e8ee);
+  font-family: inherit; font-size: 12.5px; font-weight: 600; transform: none; box-shadow: none;
+}
+.banner-origem .campo-logo__enviar:hover:not(:disabled) { background: var(--ed-fill-forte, rgba(148, 163, 184, 0.26)); }
+.banner-origem .campo-logo__enviar:disabled { opacity: 0.6; }
+
+/* A aba do "Visualizar": a página como o visitante vê, com o aviso de que ainda
+   não foi ao ar. */
+.vitrine-previa {
+  position: fixed; left: 50%; bottom: 16px; z-index: 1000; transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 32px); padding: 9px 14px; border-radius: 10px;
+  background: #0f172a; color: #e6e8ee; font-size: 13px; line-height: 1.4;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); pointer-events: none;
+}
 
 /* Outra aba ou pessoa gravou por cima: a tela para e oferece recarregar. */
 .puck-conflito {
@@ -13510,6 +13536,23 @@ html[data-tema-painel="claro"] .puck-conflito strong { color: #450a0a; }
   background-color: transparent;
 }
 
+/* O Puck mede a moldura pela janela inteira (100dvh), e a caixa daqui comeca
+   abaixo da faixa do painel. A sobra rolava: escolher uma peca na Estrutura
+   levava embora a barra com o Publicar. */
+.puck-caixa [class*="PuckLayout_"],
+.puck-caixa [class*="PuckLayout-inner"] { height: 100%; }
+
+/* Em notebook os paineis estreitam e a pagina encosta neles: com as medidas do
+   Puck ela aparecia a 47% do tamanho em 1366px. Arrastar a borda do painel
+   continua valendo por cima (o Puck grava a mesma variavel mais perto). */
+@media (min-width: 638px) and (max-width: 1599px) {
+  .puck-caixa {
+    --puck-user-sidebar-left-width: 208px;
+    --puck-user-sidebar-right-width: 248px;
+  }
+  .puck-caixa [class*="PuckCanvas_"]:not([class*="fullScreen"]) { padding-inline: 8px; }
+}
+
 /* O cabecalho repassa o proprio fundo para o menu suspenso da largura pequena.
    Como o dele agora e transparente, o balao precisa recuperar o seu. */
 .puck-caixa [class*="PuckHeader_"] {
@@ -13650,8 +13693,8 @@ html[data-tema-painel="claro"] .puck-conflito strong { color: #450a0a; }
   width: 100%;
 }
 
-/* Mais de três opções: ícone em cima, palavra embaixo — lado a lado, quatro
-   rótulos numa coluna de 300px viravam reticências. */
+/* Três opções ou mais: ícone em cima, palavra embaixo — lado a lado, os
+   rótulos não cabiam na coluna do inspetor. */
 .puck-alternador .editor-segmented.is-varios button {
   flex-direction: column;
   height: auto;
@@ -14749,6 +14792,12 @@ ul:has(> [data-puck-layer-tree-id]):not([data-puck-layer-tree-id] ul) {
   /* "Largura da peça" (40% a 100%) é decisão de computador: 40% de um
      celular são 150px. Aqui toda peça ocupa a coluna inteira. */
   .vitrine-puck .puck-envolucro:not(.puck-envolucro--livre) { width: 100% !important; }
+  /* "Aparece em" (campoAparelho): a peça some na outra tela, e no editor a
+     tarja ocupa o lugar dela. */
+  .puck-envolucro--so-computador, .puck-oculta--so-celular { display: none; }
+}
+@media (min-width: 768px) {
+  .puck-envolucro--so-celular, .puck-oculta--so-computador { display: none; }
 }
 /* Tablet: três ou quatro colunas viram duas — a quarta coluna de um tablet em
    pé tem a largura de um celular dividido ao meio. */
@@ -14769,6 +14818,12 @@ ul:has(> [data-puck-layer-tree-id]):not([data-puck-layer-tree-id] ul) {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ed-accent, #d4af37) 22%, transparent);
   animation: puck-cartao-armado 1.2s ease-in-out infinite;
 }
+/* Bloco único que já está na página: apagado e sem arrasto. Quem arrasta é o
+   invólucro do Puck, por isso o :has. */
+.puck-cartao.is-usada { opacity: 0.5; }
+[data-puck-drawer-item]:has(.puck-cartao.is-usada) { pointer-events: none; }
+.puck-cartao.is-usada .puck-cartao__dica { color: inherit; font-weight: 400; }
+.puck-cartao.is-usada [class*="DragIcon"] { display: none; }
 .puck-cartao__dica {
   font-style: normal;
   font-size: 11px;

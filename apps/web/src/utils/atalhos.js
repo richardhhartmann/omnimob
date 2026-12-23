@@ -132,9 +132,14 @@ export function telaDosAtalhos(pathname) {
    casa — que depende do cargo, e por isso vem de fora.
 
    As telas do Flow sobem dentro do Flow: `/flow/funil` → `/flow`, e não a raiz
-   do Hub. Cai do próprio recorte por segmento, sem regra especial. */
+   do Hub. Cai do próprio recorte por segmento, sem regra especial.
+
+   O editor de vitrine não tem tela de cima: ali o Esc fecha menu, desfaz
+   seleção e cancela arrasto, e a "mãe" pelo recorte seria a vitrine PÚBLICA —
+   a pessoa apertava Esc para fechar um menu e caía fora do painel. */
 export function paiDaRota(pathname, casa = "/") {
   const partes = String(pathname || "/").split("/").filter(Boolean);
+  if (partes[0] === "vitrine" && partes[2] === "editar") return pathname;
   if (partes.length <= 1) return casa;
   return `/${partes.slice(0, -1).join("/")}`;
 }

@@ -1,15 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { DotsThree, LinkSimple, ClockCounterClockwise, Layout, ArrowCounterClockwise } from "@phosphor-icons/react";
+import { DotsThree, LinkSimple, ClockCounterClockwise, Layout, ArrowCounterClockwise, Rewind } from "@phosphor-icons/react";
 
 /* ────────────────────────────────────────────────────────────────────────────
    O MENU DE AÇÕES RARAS.
 
-   Modelos, histórico de versões, copiar o link da vitrine e recomeçar do zero.
-   Quatro coisas que o editor clássico tinha no "•••" da barra superior.
+   Modelos, histórico de versões, copiar o link da vitrine e voltar atrás.
+   Coisas que o editor clássico tinha no "•••" da barra superior.
 
    Elas ficam num menu, e não soltas na barra, pelo mesmo motivo de lá: são
-   raras, e duas são DESTRUTIVAS. "Recomeçar" ao lado de "Publicar" seria o pior
+   raras, e duas são DESTRUTIVAS. "Voltar à primeira versão" ao lado de "Publicar" seria o pior
    vizinho possível.
 
    ── A LISTA SAI DA ÁRVORE, E ISSO NÃO É CAPRICHO ──
@@ -109,4 +109,4 @@ export function MenuDoEditor({ itens }) {
   );
 }
 
-export const ICONES = { LinkSimple, ClockCounterClockwise, Layout, ArrowCounterClockwise };
+export const ICONES = { LinkSimple, ClockCounterClockwise, Layout, ArrowCounterClockwise, Rewind };

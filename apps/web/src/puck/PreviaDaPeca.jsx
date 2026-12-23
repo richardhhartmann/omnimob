@@ -1,8 +1,11 @@
 import { useRef, useSyncExternalStore } from "react";
-import { useGetPuck } from "@puckeditor/core";
+import { createUsePuck, useGetPuck } from "@puckeditor/core";
 import { WIDGET_LIBRARY } from "../components/builder/data/biblioteca.jsx";
 import { alternarPecaArmada, assinarPecaArmada, pecaArmada } from "./pecaArmada.js";
 import { ensaiarPeca } from "./ensaioDaPeca.jsx";
+import { contarTipo } from "./agrupar.js";
+
+const usarPuck = createUsePuck();
 
 /* ────────────────────────────────────────────────────────────────────────────
    OS CARTÕES DA GAVETA MOSTRAM A PEÇA, E NÃO SÓ O NOME DELA.
@@ -135,7 +138,19 @@ export function CartaoDaGaveta({ children, name }) {
      apaga quando a peça é colocada na prancheta (ou desarmada com Esc). */
   const armada = useSyncExternalStore(assinarPecaArmada, pecaArmada)?.tipo === name;
   const apertou = useRef(null);
+  /* Bloco que só pode existir uma vez e já está na página: o cartão se apaga, e
+     o CSS tira o arrasto dele (`is-usada`). */
+  const usada = usarPuck((s) => Boolean(s.config.components?.[name]?.unico) && contarTipo(s.appState.data.content, name) > 0);
   if (!previa) return children;
+  if (usada) {
+    return (
+      <div className="puck-cartao is-usada">
+        <span className="puck-cartao__previa" aria-hidden="true">{previa}</span>
+        {children}
+        <em className="puck-cartao__dica">Já está na página</em>
+      </div>
+    );
+  }
 
   /* ── UM CLIQUE ARMA, O ARRASTO CONTINUA SENDO ARRASTO ──
      O cartão é também a alça de arrasto do Puck (o `children`). O clique só

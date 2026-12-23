@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Puck } from "@puckeditor/core";
+import { Puck, useGetPuck } from "@puckeditor/core";
 /* Sem `import "@puckeditor/core/puck.css"`: da versão 0.22 em diante o Puck
    injeta o próprio estilo, e o import faz ele avisar no console que o pulou.
    Ficou aqui na primeira tentativa porque é o que a documentação antiga manda —
@@ -27,6 +27,7 @@ import { useConfirm } from "../components/ConfirmModal.jsx";
 import { BUILDER_TEMPLATES } from "../components/builder/data/templates";
 import { PreviaDoModelo } from "../components/builder/data/PreviaDoModelo.jsx";
 import { baseDaVitrine } from "../utils/enderecoVitrine";
+import { temCaixaPorCima } from "../utils/caixaPorCima";
 import { EditorEsqueleto } from "../components/builder/EditorEsqueleto.jsx";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -167,6 +168,13 @@ const TELAS = [
   { width: "100%", height: "auto", icon: "FullWidth", label: "Largura toda" },
 ];
 
+/* Guarda o acesso ao Puck para quem vive fora da árvore dele: as gavetas de
+   modelos e de versões trocam o documento de lá. */
+function GuardarPuck({ alvo }) {
+  alvo.current = useGetPuck();
+  return null;
+}
+
 export function VitrinePuckPage() {
   const { tenantSlug } = useParams();
   const { confirm, modal } = useConfirm();
@@ -229,6 +237,7 @@ export function VitrinePuckPage() {
      prancheta não muda o documento, e precisa de um para ir junto. */
   const ultimoDocumento = useRef(null);
   const gravarRef = useRef(null);
+  const puckRef = useRef(null);
 
   /* ── A TRAVA: SÓ GRAVA DEPOIS DE UMA AÇÃO DE VERDADE ─────────────────────
 
@@ -316,6 +325,27 @@ export function VitrinePuckPage() {
      no padrão, porque a família não existia ali. A vitrine pública já faz esta
      mesma chamada. */
   useEffect(() => { loadShowcaseFonts(); }, []);
+
+  /* O Esc fecha a gaveta de modelos ou de versões, a não ser que a pergunta de
+     confirmação esteja por cima: aí a tecla é dela. */
+  useEffect(() => {
+    if (!gaveta) return undefined;
+    const aoTeclar = (e) => {
+      if (e.key !== "Escape" || e.defaultPrevented || temCaixaPorCima()) return;
+      e.preventDefault();
+      setGaveta(null);
+    };
+    document.addEventListener("keydown", aoTeclar);
+    return () => document.removeEventListener("keydown", aoTeclar);
+  }, [gaveta]);
+
+  /* O recado some sozinho. Antes era a gravação seguinte que o apagava, e
+     "Modelo aplicado" sumia em um segundo, sem dar tempo de ler. */
+  useEffect(() => {
+    if (!recado) return undefined;
+    const t = setTimeout(() => setRecado(""), 10_000);
+    return () => clearTimeout(t);
+  }, [recado]);
 
   /* ── A SAÍDA DA PÁGINA ─────────────────────────────────────────────────────
      O autosave espera um segundo de silêncio. Quem fechava a aba nesse
@@ -484,7 +514,6 @@ export function VitrinePuckPage() {
       const r = await api.salvarRascunhoDaVitrine(tenantSlug, corpoDoRascunho(dados));
       versaoRef.current = r.versao;
       setTemRascunho(true);
-      setRecado("");
     } catch (erro) {
       if (erro?.status === 409) {
         autosave.pausar();
@@ -533,31 +562,56 @@ export function VitrinePuckPage() {
     }
   }
 
-  /* Troca o documento inteiro e marca como mexido, para o autosave gravar.
-     Sem armar, aplicar um modelo ficaria só na tela até a pessoa mexer em
-     outra coisa — e ela publicaria achando que já estava salvo. */
-  function trocarDocumento(documento) {
-    autosave.armar();
-    ultimoDocumento.current = documento;
-    autosave.aoMudar(documento);
-    setCarga((antes) => ({ ...antes, data: documento, chave: (antes.chave || 0) + 1 }));
+  /* Abre o rascunho numa aba, como um visitante veria. A aba nasce ANTES da
+     gravação: depois de um `await` o navegador a bloqueia como pop-up. */
+  async function visualizar() {
+    const aba = window.open("", "_blank");
+    if (!aba) { setRecado("O navegador bloqueou a nova aba. Libere pop-ups para este site e tente de novo."); return; }
+    if (!(await autosave.agora())) {
+      aba.close();
+      setRecado("Não consegui salvar o rascunho, então não dá para visualizar agora.");
+      return;
+    }
+    aba.location.replace(`${window.location.origin}/vitrine/${tenantSlug}?rascunho=1`);
   }
 
-  function aplicarModelo(modelo) {
+  /* Troca o documento inteiro por um despacho, e não remontando o Puck: assim a
+     troca entra no histórico e o Ctrl + Z traz a página de antes. Quem grava é o
+     caminho de sempre (`onAction` arma, `onChange` entrega).
+
+     O logotipo, o slogan e os contatos são da imobiliária, e não da montagem:
+     continuam os de agora quando o documento novo não os traz. */
+  function trocarDocumento(documento) {
+    const { dispatch, appState } = puckRef.current();
+    const atual = appState.data.root?.props || {};
+    const cadastro = Object.fromEntries(CAMPOS_DO_CADASTRO.filter((c) => atual[c]).map((c) => [c, atual[c]]));
+    dispatch({ type: "setUi", ui: { itemSelector: null } });
+    dispatch({
+      type: "setData",
+      recordHistory: true,
+      data: { content: documento.content, root: { ...documento.root, props: { ...cadastro, ...documento.root?.props } } },
+    });
+  }
+
+  async function aplicarModelo(modelo) {
+    if (!(await confirm(`"${modelo.name}" troca a página inteira, inclusive os textos que você escreveu nas peças. Dá para voltar com Ctrl + Z.`, "Aplicar modelo", "primary"))) return;
     /* O modelo é um `showcaseConfig`, e vira documento pelo MESMO tradutor da
        abertura. Um segundo caminho produziria páginas com estrutura diferente
        conforme a origem. */
     const { data } = traduzirParaPuck({ ...carga.configCru, ...modelo.config });
     trocarDocumento(data);
     setGaveta(null);
-    setRecado(`Modelo "${modelo.name}" aplicado no rascunho. Confira e publique.`);
+    setRecado(`Modelo "${modelo.name}" aplicado no rascunho. Ctrl + Z desfaz.`);
   }
 
   /* Restaurar NÃO publica: a versão volta como rascunho, e a pessoa confere. */
   async function restaurarVersao(versao) {
+    if (!(await confirm("A página do rascunho é trocada por esta versão, com o título, a descrição e os contatos daquela data. O que está no ar não muda até você publicar.", "Restaurar versão", "primary"))) return;
     try {
       const { versao: completa } = await api.lerVersaoDaVitrine(tenantSlug, versao.id);
       cadastroRef.current = { ...cadastroRef.current, ...(completa.cadastro || {}) };
+      // A prancheta lê o título e a descrição daqui, e não do documento.
+      setCarga((antes) => ({ ...antes, tenant: { ...antes.tenant, ...(completa.cadastro || {}) } }));
       trocarDocumento(structuredClone(completa.documento));
       setGaveta(null);
       setRecado(`Versão de ${quandoFoi(new Date(versao.publicadoEm).getTime())} restaurada no rascunho. Publique para valer no ar.`);
@@ -567,21 +621,23 @@ export function VitrinePuckPage() {
   }
 
   /* As antigas, do localStorage: só o documento (o cadastro não era guardado). */
-  function restaurarVersaoLocal(versao) {
+  async function restaurarVersaoLocal(versao) {
     const documento = documentoDaVersao(versao);
     if (!documento) { setRecado("Esta versão está ilegível."); return; }
+    if (!(await confirm("A página do rascunho é trocada por esta versão. O que está no ar não muda até você publicar.", "Restaurar versão", "primary"))) return;
     trocarDocumento(documento);
     setGaveta(null);
     setRecado(`Versão de ${quandoFoi(versao.quando)} restaurada no rascunho. Publique para valer no ar.`);
   }
 
-  function recomecar() {
+  async function voltarAoComeco() {
+    if (!(await confirm("A página volta a ser como era antes da sua primeira edição aqui. O que está no ar não muda até você publicar, e dá para voltar com Ctrl + Z.", "Voltar à primeira versão"))) return;
     /* Volta ao que o formato de coordenadas descreve — que continua gravado
        ao lado do documento, intocado. Não é 'apagar tudo': é desfazer a
        edição feita no editor novo, que é o arrependimento real. */
     const { data } = traduzirParaPuck(carga.configCru);
     trocarDocumento(data);
-    setRecado("O rascunho voltou ao ponto de partida. Publique para valer no ar.");
+    setRecado("O rascunho voltou à primeira versão. Ctrl + Z desfaz.");
   }
 
   async function copiarLink() {
@@ -601,11 +657,13 @@ export function VitrinePuckPage() {
       Icone: ICONES.Layout, acao: () => setGaveta("modelos") },
     { rotulo: "Histórico de versões", ajuda: versoes.length ? `${versoes.length} publicação(ões) guardada(s)` : "Nada publicado ainda",
       Icone: ICONES.ClockCounterClockwise, desativado: !versoes.length && !versoesLocais.length, acao: () => setGaveta("historico") },
-    ...(temRascunho ? [{ rotulo: "Descartar rascunho", ajuda: "Volta à página que está no ar", perigo: true,
+    ...(temRascunho ? [{ rotulo: "Descartar alterações", ajuda: "Volta à página que está no ar agora", perigo: true,
       Icone: ICONES.ArrowCounterClockwise, acao: () => void descartarRascunho() }] : []),
-    { rotulo: "Recomeçar", ajuda: "Volta ao ponto de partida desta vitrine", perigo: true,
-      Icone: ICONES.ArrowCounterClockwise, acao: recomecar },
+    { rotulo: "Voltar à primeira versão", ajuda: "Como a página era antes de você editar", perigo: true,
+      Icone: ICONES.Rewind, acao: () => void voltarAoComeco() },
   ];
+
+  const naoPublicado = temRascunho || situacao !== "em-dia";
 
   if (carga.estado === "erro") {
     return (
@@ -649,7 +707,7 @@ export function VitrinePuckPage() {
         /* `key` no slug: trocar de imobiliária precisa REMONTAR o editor. O
            Puck guarda o documento em estado próprio a partir do `data` inicial,
            então trocar a prop sozinha deixaria a página anterior na tela. */
-        key={`${tenantSlug}-${carga.chave || 0}`}
+        key={tenantSlug}
         /* A interface do Puck em português, como todo o resto do produto.
            Ver `puck/idioma.js`. */
         /* ── AS PEÇAS NÃO TROCAM DE LUGAR ENQUANTO SE ARRASTA ─────────────
@@ -678,10 +736,30 @@ export function VitrinePuckPage() {
                 dentro. Mora aqui porque precisa do `dispatch`, que só existe
                 dentro do provedor do Puck. Ver `PodarSecoesVazias`. */}
             <PodarSecoesVazias />
+            <GuardarPuck alvo={puckRef} />
             {/* Aparece só com duas ou mais peças escolhidas por ctrl/shift.
                 Também não desenha nada no cabeçalho: ela é fixa na tela. */}
             <BarraDaSelecao />
+            {/* O que está no ar, e se o que se vê já foi salvo. Morava numa faixa
+                sobre a prancheta e cobria os preços dos imóveis. */}
+            <span
+              className={`puck-situacao${situacao === "falhou" ? " puck-situacao--erro" : naoPublicado ? " puck-situacao--rascunho" : carga.noAr ? " puck-situacao--no-ar" : ""}`}
+              role="status"
+              title={naoPublicado
+                ? "Há alterações não publicadas. A vitrine pública continua como estava até você publicar."
+                : carga.noAr
+                  ? "A vitrine pública está igual a esta página."
+                  : "A vitrine pública ainda usa o formato antigo. Ela passa a desenhar por esta página quando você publicar."}
+            >
+              <span className="puck-situacao__ponto" aria-hidden />
+              {situacao === "salvando" ? "Salvando…"
+                : situacao === "falhou" ? "Não salvou. Tentando de novo…"
+                  : naoPublicado || !carga.noAr ? "Não publicado" : "Publicado"}
+            </span>
             <MenuDoEditor itens={ACOES} />
+            <button type="button" className="puck-visualizar" onClick={() => void visualizar()} title="Abre a página como um visitante veria, sem publicar">
+              Visualizar
+            </button>
             {/* O "Publicar" voltou (31/10/2026), agora com sentido: o autosave
                 grava um RASCUNHO, e só este botão leva ao ar. Apagado quando
                 não há nada a publicar, para a pessoa saber que o ar está em dia. */}
@@ -689,8 +767,8 @@ export function VitrinePuckPage() {
               type="button"
               className="puck-publicar"
               onClick={() => void publicar()}
-              disabled={publicando || Boolean(conflito) || (!temRascunho && situacao === "em-dia")}
-              title={temRascunho || situacao !== "em-dia" ? "Levar as alterações para a vitrine pública" : "Nada a publicar: a vitrine já está como esta página"}
+              disabled={publicando || Boolean(conflito) || !naoPublicado}
+              title={naoPublicado ? "Levar as alterações para a vitrine pública" : "Nada a publicar: a vitrine já está como esta página"}
             >
               {publicando ? "Publicando…" : "Publicar"}
             </button>
@@ -714,14 +792,14 @@ export function VitrinePuckPage() {
         <div className="puck-gaveta" role="dialog" aria-label={gaveta === "modelos" ? "Modelos de página" : "Histórico de versões"}>
           <header className="puck-gaveta__topo">
             <strong>{gaveta === "modelos" ? "Modelos de página" : "Histórico de versões"}</strong>
-            <button type="button" onClick={() => setGaveta(null)} aria-label="Fechar">×</button>
+            <button type="button" autoFocus onClick={() => setGaveta(null)} aria-label="Fechar">×</button>
           </header>
 
           {gaveta === "modelos" ? (
             <div className="puck-gaveta__corpo">
-              <p>Trocam a montagem inteira. O que você já escreveu nos textos se perde — publique antes se quiser guardar.</p>
+              <p>Trocam a página inteira, inclusive os textos das peças. Se não gostar, Ctrl + Z traz a de antes.</p>
               {BUILDER_TEMPLATES.map((modelo) => (
-                <button key={modelo.id} type="button" className="puck-gaveta__item puck-gaveta__item--modelo" onClick={() => aplicarModelo(modelo)}>
+                <button key={modelo.id} type="button" className="puck-gaveta__item puck-gaveta__item--modelo" onClick={() => void aplicarModelo(modelo)}>
                   {/* A página em miniatura; passe o mouse para ver no celular. */}
                   <PreviaDoModelo tpl={modelo} altura={200} />
                   <strong>{modelo.name}</strong>
@@ -742,7 +820,7 @@ export function VitrinePuckPage() {
                 <>
                   <p className="puck-gaveta__sub">Antigas, guardadas só neste navegador:</p>
                   {versoesLocais.map((versao) => (
-                    <button key={versao.quando} type="button" className="puck-gaveta__item" onClick={() => restaurarVersaoLocal(versao)}>
+                    <button key={versao.quando} type="button" className="puck-gaveta__item" onClick={() => void restaurarVersaoLocal(versao)}>
                       <strong>{quandoFoi(versao.quando)}</strong>
                       <em>Restaurar esta versão</em>
                     </button>
@@ -754,22 +832,7 @@ export function VitrinePuckPage() {
         </div>
       ) : null}
 
-      {/* A barra de situação. Responde as duas perguntas que importam: o que
-          está NO AR, e se o que estou vendo já foi salvo. */}
-      <div className={`puck-situacao${temRascunho || situacao !== "em-dia" ? " puck-situacao--rascunho" : carga.noAr ? " puck-situacao--no-ar" : ""}`}>
-        <span className="puck-situacao__ponto" aria-hidden />
-        <span>
-          {temRascunho || situacao !== "em-dia"
-            ? "Alterações não publicadas. A vitrine pública continua como estava até você publicar."
-            : carga.noAr
-              ? "Publicado. A vitrine pública está igual a esta página."
-              : "A vitrine pública ainda usa o formato antigo. Ela passa a desenhar por esta página quando você publicar."}
-        </span>
-        {situacao === "salvando" ? <em className="puck-situacao__recado">Salvando rascunho…</em>
-          : situacao === "falhou" ? <em className="puck-situacao__recado puck-situacao__recado--erro">Não consegui salvar. Tento de novo na próxima alteração.</em>
-            : recado ? <em className="puck-situacao__recado">{recado}</em> : null}
-      </div>
-
+      {recado ? <div className="puck-recado" role="status">{recado}</div> : null}
     </div>
   );
 }

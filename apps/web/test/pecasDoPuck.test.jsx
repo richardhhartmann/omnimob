@@ -66,6 +66,30 @@ test("a grade de imóveis NÃO pode ser apagada, travada ou não", () => {
   assert.equal(rodape.resolvePermissions({ props: {} }).delete, true);
 });
 
+test("os cinco blocos da página são únicos: não duplicam, e a grade repetida pode sair", () => {
+  const unicos = PECAS.filter(([, c]) => c.unico).map(([nome]) => nome).sort();
+  assert.deepEqual(unicos, ["BlocoCabecalho", "BlocoDestaques", "BlocoImoveis", "BlocoRodape", "BlocoTitulo"]);
+  for (const nome of unicos) {
+    assert.equal(configVitrine.components[nome].resolvePermissions({ type: nome, props: {} }).duplicate, false, nome);
+  }
+  assert.equal(configVitrine.components.Widget_text.resolvePermissions({ props: {} }).duplicate, true);
+
+  /* Página de antes da regra: com duas grades, uma pode ser excluída. */
+  const grade = (id) => ({ type: "BlocoImoveis", props: { id } });
+  const pode = (content) => configVitrine.components.BlocoImoveis.resolvePermissions(grade("a"), { appState: { data: { content } } }).delete;
+  assert.equal(pode([grade("a")]), false);
+  assert.equal(pode([grade("a"), grade("b")]), true);
+});
+
+test("'Aparece em': a página publicada leva a classe, e só o editor mostra a tarja", () => {
+  const { render: Texto, defaultProps } = configVitrine.components.Widget_text;
+  const desenhar = (aparelho, isEditing) => desenharNaVitrine(<Texto {...defaultProps} id="x" aparelho={aparelho} puck={{ isEditing }} />);
+  assert.match(desenhar("celular", false), /puck-envolucro--so-celular/);
+  assert.doesNotMatch(desenhar("celular", false), /puck-oculta/);
+  assert.match(desenhar("computador", true), /Só aparece no computador/);
+  assert.doesNotMatch(desenhar(undefined, true), /--so-|puck-oculta/);
+});
+
 test("os sete widgets que leem o cadastro deixam escolher a fonte", () => {
   for (const tipo of Object.keys(FONTES_REAIS)) {
     const peca = configVitrine.components[`Widget_${tipo}`];

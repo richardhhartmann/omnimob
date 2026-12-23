@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api";
+import { loadSession } from "../session";
 import { normalizeShowcaseConfig } from "../utils/showcaseConfig";
 import { SITE, useSeo } from "../utils/seo";
 import { esquemaDaImobiliaria, useDadosEstruturados } from "../utils/dadosEstruturados";
@@ -56,12 +57,27 @@ const VitrinePorPuck = lazy(() =>
   import("../components/showcase/VitrinePorPuck.jsx").then((m) => ({ default: m.VitrinePorPuck }))
 );
 
+/* O rascunho por cima do que está no ar: a mesma mescla que o "Publicar" faz no
+   servidor (`editorVitrineRoutes.js`), só que sem gravar. */
+function comRascunho(tenant, rascunho) {
+  if (!rascunho) return tenant;
+  return {
+    ...tenant,
+    ...rascunho.cadastro,
+    showcaseConfig: { ...tenant?.showcaseConfig, ...rascunho.opcoes, puck: rascunho.documento },
+  };
+}
+
 export function ShowcasePage({ slugFixo }) {
   /* Em domínio próprio não há slug na URL — ele vem resolvido do host, por
      `slugFixo`. Nos endereços da Omnimob continua vindo da rota. */
   const { tenantSlug: slugDaRota } = useParams();
   const tenantSlug = slugFixo || slugDaRota;
   const location = useLocation();
+  /* O "Visualizar" do editor abre a página com `?rascunho=1`. Só vale para quem
+     tem sessão nesta imobiliária; para o visitante o endereço é a vitrine normal. */
+  const [busca] = useSearchParams();
+  const previa = busca.get("rascunho") === "1" && loadSession()?.tenant?.slug === tenantSlug;
 
   const [payload, setPayload] = useState(null);
   const [carouselIndexes, setCarouselIndexes] = useState({});
@@ -76,9 +92,12 @@ export function ShowcasePage({ slugFixo }) {
       setCarregando(true);
       setErro("");
       try {
-        const dados = await api.getPublicShowcase(tenantSlug);
+        const [dados, doEditor] = await Promise.all([
+          api.getPublicShowcase(tenantSlug),
+          previa ? api.lerRascunhoDaVitrine(tenantSlug) : null,
+        ]);
         if (cancelado) return;
-        setPayload(dados);
+        setPayload({ ...dados, tenant: comRascunho(dados.tenant, doEditor?.rascunho) });
         setCachedTenant(tenantSlug, dados.tenant);
         const indices = {};
         (dados.properties || []).forEach((p) => { indices[p.id] = 0; });
@@ -91,7 +110,7 @@ export function ShowcasePage({ slugFixo }) {
     }
     carregar();
     return () => { cancelado = true; };
-  }, [tenantSlug]);
+  }, [tenantSlug, previa]);
 
   // O modo é decidido pelo MESMO limiar que o editor usa (ver `tema.js`).
   useEffect(() => {
@@ -238,6 +257,7 @@ export function ShowcasePage({ slugFixo }) {
         {/* Fora do editor de propósito: as PÁGINAS desenham a assinatura do
             produto, depois de tudo o que o editor controla. Ver o componente. */}
         <CreditoOmnimob tenantSlug={tenantSlug} isLightMode={classeDeAparencia(layout) === "showcase-theme-light"} />
+        {previa ? <div className="vitrine-previa" role="status">Prévia do rascunho. O visitante só vê depois que você publicar.</div> : null}
       </div>
     </VitrineProvider>
   );

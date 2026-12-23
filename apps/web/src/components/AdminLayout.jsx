@@ -667,6 +667,15 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
   // /imoveis/editar, que é o formulário de imóvel.
   const isShowcaseEditor = p.startsWith("/vitrine/") && p.endsWith("/editar");
 
+  /* Em tela de notebook o editor de vitrine começa com a barra recolhida: aberta,
+     ela deixava a página a um terço do tamanho. Nada é gravado — ao sair, a barra
+     volta a como a pessoa a deixou. */
+  useEffect(() => {
+    if (!isShowcaseEditor || window.innerWidth >= 1600) return undefined;
+    setBarraAberta(false);
+    return () => setBarraAberta(!noCelular() && lerDoUsuario(CHAVES.barraAberta, tenantId, session?.usuario?.id) === "1");
+  }, [isShowcaseEditor]); // eslint-disable-line react-hooks/exhaustive-deps
+
   /* ═══════════════════════════════════════════════════════════════════════
      O MÓDULO ATIVO
      ═══════════════════════════════════════════════════════════════════════

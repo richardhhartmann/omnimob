@@ -776,7 +776,7 @@ esbuild que já vem dentro do Vite, então nenhuma dependência nova entrou.
 | `test/normalizacao.test.js` | migração de config antigo, espelho legado, tolerância a lixo |
 | `test/imagemResponsiva.test.js` | as URLs de foto redimensionada (Cloudinary/Unsplash; o resto intocado) e a trava do pacote: só as páginas da vitrine entram por `import` estático no `App.jsx` |
 | `test/dadosEstruturados.test.js` | o JSON-LD: endereço oculto não vaza, número ausente não vira zero, e o anúncio só vira `Product` com preço E foto (sem os dois, o Rich Results Test acusa erro) |
-| `test/autosave.test.js` | a trava do autosave do editor (`puck/autosave.js`): abrir sem mexer não grava (a normalização do Puck dispara `onChange` sozinha); uma gravação de cada vez; a falha volta a ser pendente; `agora()` espera tudo antes de publicar |
+| `test/autosave.test.js` | a trava do autosave do editor (`puck/autosave.js`): abrir sem mexer não grava (a normalização do Puck dispara `onChange` sozinha); uma gravação de cada vez; a falha volta a ser pendente e tenta sozinha; `agora()` espera tudo antes de publicar |
 | `test/barraLateral.test.js` | a barra personalizada: a seção mostra só o escolhido com o pai em volta; chave que o cargo não alcança não reabre nada; criar, renomear, mover e apagar seções |
 | `test/mira.test.js` | onde a peça cai: acima, abaixo ou ao lado, e a vaga aberta pela prévia sem mudar a decisão |
 | `test/chaveDaTela.test.js` | a lista e o cadastro da mesma tela dividem a chave: abrir um registro não recria a página |
@@ -1072,7 +1072,32 @@ Fechar a aba com algo não salvo pede confirmação, e o pendente vai na saída 
 `keepalive`. O histórico de versões vem do servidor; as antigas do
 `localStorage` aparecem à parte. A vitrine ainda no formato antigo migra na
 primeira PUBLICAÇÃO; a volta (apagar a chave `puck`) é
-`npm run vitrines-classicas -- --slug=X --voltar --aplicar`.
+`npm run vitrines-classicas -- --slug=X --voltar --aplicar`. A gravação que falha
+tenta de novo sozinha (5 s, 10 s, 20 s… até 1 min). A situação ("Não publicado")
+mora no cabeçalho, e não por cima da página.
+
+**Visualizar** abre `/vitrine/<slug>?rascunho=1` em outra aba: a página pública
+desenhada com o rascunho. O parâmetro só vale com sessão da MESMA imobiliária;
+visitante com esse endereço vê a página que está no ar.
+
+**Tudo no editor se desfaz.** O Puck deixa `setData` FORA do histórico se
+ninguém pedir: todo `dispatch({ type: "setData" })` nosso leva
+`recordHistory: true`. Trocar o documento (modelo, versão, "Voltar à primeira
+versão") é um despacho desses, precedido de `useConfirm`, e não um editor
+remontado. "Descartar alterações" recarrega, e por isso não tem volta. Com o
+cursor num texto, o Ctrl + Z é o das letras (`useTeclasDeTexto`). O Esc não sai
+do editor: `paiDaRota` devolve a própria rota.
+
+**Bloco único:** `unico: true` em `comAfordancias` (os cinco blocos da página) não
+duplica, e o cartão da gaveta fica apagado enquanto houver um na página. A grade
+de imóveis continua sem exclusão, a não ser que haja duas.
+
+**"Aparece em"** (`aparelho`: vazio, `computador` ou `celular`) esconde a peça por
+CSS na largura de 768px: o HTML publicado é um só. No editor fica uma tarja no
+lugar dela.
+
+**Em janela menor que 1600px** os painéis estreitam e a barra lateral do painel
+entra recolhida (sem gravar): é o que faz a página aparecer a 57% em 1366px.
 
 **A gaveta do editor** tem categorias (`categories` em `configVitrine`) e a
 `other` é invisível: a `Secao` (colunas) e a peça genérica `Widget` seguem na

@@ -15,10 +15,12 @@ import { ProvedorDaPagina, usarPagina } from "./contextoDaPagina.jsx";
 import { PonteDeEdicao } from "./PonteDeEdicao.jsx";
 import { EnsaioDaPeca } from "./ensaioDaPeca.jsx";
 import { campoDeCor } from "./CampoDeCor.jsx";
-import { campoCabecalhoFixo, campoEstiloDaZebra, campoFonteDoConteudo, campoLarguraDaPagina, campoLarguraDaPeca, campoOculto, campoTema, campoTravado, campoZebrado } from "./CampoDeAlternar.jsx";
+import { campoAparelho, campoCabecalhoFixo, campoEstiloDaZebra, campoFonteDoConteudo, campoLarguraDaPagina, campoLarguraDaPeca, campoOculto, campoTema, campoTravado, campoZebrado } from "./CampoDeAlternar.jsx";
 import { campoArredondamento, campoArredondamentoDaSecao, campoBrilho, campoEscurecer, campoEspacoExterno, campoEspacoInterno, campoLargura, campoLarguraGlobal } from "./CampoDeslizante.jsx";
 import { ComBanner, useSobBanner } from "./ComBanner.jsx";
 import { campoEnquadramento, campoImagemDoBanner } from "./CampoImagemDoBanner.jsx";
+import { campoLogotipo } from "./CampoDoLogotipo.jsx";
+import { contarTipo } from "./agrupar.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
    PROVA DE CONCEITO — a vitrine no Puck.
@@ -220,6 +222,7 @@ const CAMPOS_DE_BANNER = {
    excluir, em vez de aparecer e falhar. */
 const CAMPOS_DA_PECA = {
   oculto: campoOculto,
+  aparelho: campoAparelho,
   travado: campoTravado,
   larguraDaPeca: campoLarguraDaPeca,
   /* Só aparece com a página OU a peça em largura livre — ver `semLarguraSePaginaTravada`. */
@@ -245,11 +248,11 @@ function semLarguraSePaginaTravada(campos, params, dados) {
    vista. Aqui a Estrutura é uma aba entre duas, e uma peça que evapora sem
    deixar marca é uma peça que a pessoa dá por perdida. A tarja é aparato de
    edição, como a etiqueta de seleção: não existe no ar. */
-function PecaOculta({ rotulo }) {
+function PecaOculta({ rotulo, so = "" }) {
   return (
-    <div className="puck-oculta">
+    <div className={`puck-oculta${so ? ` puck-oculta--so-${so}` : ""}`}>
       <strong>{rotulo}</strong>
-      <span>Escondida da página. Para trazer de volta, marque "Mostrar na página".</span>
+      <span>{so ? `Só aparece no ${so}.` : "Escondida da página. Para trazer de volta, marque \"Mostrar\" em Visibilidade."}</span>
     </div>
   );
 }
@@ -361,9 +364,15 @@ function PecaDaVitrine({ desenhar, rotulo, props, semRaio = false }) {
   const raio = !semRaio && typeof props.arredondamento === "number" && props.arredondamento >= 0
     ? `${props.arredondamento}px`
     : "initial";
+  /* Só no computador ou só no celular: quem esconde é o CSS, pela largura da
+     tela, porque a página publicada é uma só para os dois. No editor fica a
+     tarja no lugar, para a peça não sumir da mão de quem acabou de escolher. */
+  const so = props.aparelho === "computador" || props.aparelho === "celular" ? props.aparelho : "";
   return (
+    <>
+    {so && props.puck?.isEditing ? <PecaOculta rotulo={rotulo} so={so} /> : null}
     <div
-      className={`puck-envolucro${livre ? " puck-envolucro--livre" : ""}`}
+      className={`puck-envolucro${livre ? " puck-envolucro--livre" : ""}${so ? ` puck-envolucro--so-${so}` : ""}`}
       style={{
         /* Largura própria vence; sem ela, a global da página (variável). */
         ...sangria,
@@ -375,6 +384,7 @@ function PecaDaVitrine({ desenhar, rotulo, props, semRaio = false }) {
     >
       {miolo}
     </div>
+    </>
   );
 }
 
@@ -401,10 +411,13 @@ function semAjustesDeBannerVazio(campos, dados) {
 
 /** Acrescenta ocultar/travar a uma peça — e a trava de exclusão, quando pedida.
  *  `raioPadrao` é o arredondamento que a peça já tem pelo CSS (cartões, 20px;
- *  blocos de página, 0) — é o que o deslizante mostra antes de alguém mexer. */
-function comAfordancias(config, { rotulo, naoApagar = false, raioPadrao = 0, semRaio = false } = {}) {
+ *  blocos de página, 0) — é o que o deslizante mostra antes de alguém mexer.
+ *  `unico`: a página só comporta um. Não duplica, e o cartão da gaveta se apaga
+ *  enquanto houver um (`CartaoDaGaveta`). */
+function comAfordancias(config, { rotulo, naoApagar = false, raioPadrao = 0, semRaio = false, unico = false } = {}) {
   return {
     ...config,
+    unico,
     fields: { ...CAMPOS_DA_PECA, arredondamento: campoArredondamento(raioPadrao), ...(config.fields || {}) },
     /* Encadeado, e não substituído: se um dia uma peça trouxer o próprio
        `resolveFields`, ele continua valendo e o banner entra por cima. */
@@ -415,12 +428,14 @@ function comAfordancias(config, { rotulo, naoApagar = false, raioPadrao = 0, sem
       return semLarguraSePaginaTravada(semAjustesDeBannerVazio(base, dados), params, dados);
     },
     defaultProps: { oculto: false, travado: false, larguraDaPeca: "travada", largura: 100, espacoInterno: 0, espacoExterno: 0, ...(config.defaultProps || {}) },
-    resolvePermissions: (data) => {
+    resolvePermissions: (data, { appState } = {}) => {
       const travado = Boolean(data?.props?.travado);
+      /* O que não se apaga é a ÚLTIMA: página de antes da regra pode ter duas. */
+      const sobra = contarTipo(appState?.data?.content, data?.type) > 1;
       return {
         drag: !travado,
-        duplicate: !travado,
-        delete: !travado && !naoApagar,
+        duplicate: !travado && !unico,
+        delete: !travado && (!naoApagar || sobra),
       };
     },
     render: (props) => (
@@ -565,7 +580,7 @@ export const configVitrine = {
          Descrição, WhatsApp e e-mail também se editam na prancheta, porque o
          rodapé os desenha. Logo e slogan não aparecem como texto em lugar
          nenhum — sem estes campos, não havia por onde mexer neles. */
-      logoUrl: { type: "text", label: "Logotipo (URL da imagem)" },
+      logoUrl: campoLogotipo,
       slogan: { type: "text", label: "Slogan" },
       description: { type: "textarea", label: "Descrição da imobiliária" },
       whatsapp: { type: "text", label: "WhatsApp" },
@@ -686,8 +701,10 @@ export const configVitrine = {
      (`agrupar.js`). O componente continua existindo para os documentos que já
      a têm. */
   categories: {
-    blocos: { title: "Blocos da página", components: ["BlocoCabecalho", "BlocoTitulo", "BlocoDestaques", "BlocoImoveis", "BlocoRodape"] },
+    /* As peças primeiro: os cinco blocos quase sempre já estão na página, e
+       em cima eles empurravam para fora da tela o que dá para acrescentar. */
     pecas: { title: "Peças", components: WIDGET_LIBRARY.map((m) => `Widget_${m.type}`), defaultExpanded: true },
+    blocos: { title: "Blocos da página", components: ["BlocoCabecalho", "BlocoTitulo", "BlocoDestaques", "BlocoImoveis", "BlocoRodape"] },
     other: { visible: false },
   },
 
@@ -710,7 +727,10 @@ export const configVitrine = {
       render: ({ widget }) => (widget ? <ShowcaseWidget widget={widget} /> : null),
     }, { rotulo: "Peça da vitrine", raioPadrao: 20 }),
 
-    /* ── Os cinco blocos fixos, todos desenhando de verdade ───────────────── */
+    /* ── Os cinco blocos fixos, todos desenhando de verdade ─────────────────
+       ÚNICOS: dois cabeçalhos ou dois rodapés não querem dizer nada, duas grades
+       mostram os mesmos imóveis, e dois Destaques se editariam juntos (o
+       endereço da edição é o índice do cartão, e não a peça). */
 
     BlocoCabecalho: comAfordancias({
       label: "Cabeçalho da vitrine",
@@ -731,7 +751,7 @@ export const configVitrine = {
           />
         );
       },
-    }, { rotulo: "Cabeçalho da vitrine" }),
+    }, { rotulo: "Cabeçalho da vitrine", unico: true }),
 
     BlocoTitulo: comAfordancias({
       label: "Título da página",
@@ -741,7 +761,7 @@ export const configVitrine = {
         const blockStyles = useEstiloDoBloco("title", props);
         return <ShowcaseHero tenant={tenant} blockStyles={blockStyles} />;
       },
-    }, { rotulo: "Título da página" }),
+    }, { rotulo: "Título da página", unico: true }),
 
     /* Destaques é o único bloco fixo que desenha só com o que está no
        documento — daí ele já ter funcionado na fase 2. */
@@ -757,13 +777,13 @@ export const configVitrine = {
         );
         return <ShowcaseHighlights config={config} blockStyles={blockStyles} />;
       },
-    }, { rotulo: "Destaques", raioPadrao: 20 }),
+    }, { rotulo: "Destaques", raioPadrao: 20, unico: true }),
 
     BlocoImoveis: comAfordancias({
       label: "Grade de imóveis",
       fields: { ...CAMPOS_DE_COR, ...CAMPOS_DE_BANNER },
       render: (props) => <GradeComCarrossel {...props} />,
-    }, { rotulo: "Grade de imóveis", naoApagar: true }),
+    }, { rotulo: "Grade de imóveis", naoApagar: true, unico: true }),
 
     BlocoRodape: comAfordancias({
       label: "Rodapé",
@@ -785,7 +805,7 @@ export const configVitrine = {
           />
         );
       },
-    }, { rotulo: "Rodapé" }),
+    }, { rotulo: "Rodapé", unico: true }),
     /* ── A biblioteca inteira, um componente por tipo de widget ───────────
        Catorze peças, geradas de WIDGET_LIBRARY. Foi o que faltava para este
        editor conseguir MONTAR uma página em vez de só rearrumar a que veio

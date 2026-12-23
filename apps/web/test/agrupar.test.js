@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { agruparCom, agruparComAnterior, arrumarColunas, cabeAoLado, comPropsNasPecasDaSecao, desagrupar, levarParaOFim, pecasDaSecao, estaAgrupada, motivoParaNaoAgrupar, moverJunto, moverPara, ordemDasPecas, podarSecoesVazias, removerPeca, temAnterior } from "../src/puck/agrupar.js";
+import { agruparCom, agruparComAnterior, arrumarColunas, cabeAoLado, contarTipo, comPropsNasPecasDaSecao, desagrupar, levarParaOFim, pecasDaSecao, estaAgrupada, motivoParaNaoAgrupar, moverJunto, moverPara, ordemDasPecas, podarSecoesVazias, removerPeca, temAnterior } from "../src/puck/agrupar.js";
 
 /* ── O que esta suíte guarda ─────────────────────────────────────────────────
 
@@ -25,6 +25,12 @@ test("duas peças soltas viram uma seção de duas colunas", () => {
   assert.equal(novo[0].props.colunas, 2);
   assert.deepEqual(ids(novo[0].props.conteudo), ["a", "b"]);
   assert.deepEqual(ids(novo.slice(1)), ["c"]);
+});
+
+test("contar um tipo alcança o que está dentro das seções", () => {
+  const pagina = [p("a", "BlocoImoveis"), secao("s", [p("b", "BlocoImoveis"), p("c")])];
+  assert.equal(contarTipo(pagina, "BlocoImoveis"), 2);
+  assert.equal(contarTipo(pagina, "BlocoRodape"), 0);
 });
 
 test("nenhuma peça se perde no caminho", () => {

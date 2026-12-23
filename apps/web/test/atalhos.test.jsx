@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   ACOES, mapaDeAtalhos, telaDosAtalhos, conflitosDe, acoesConfiguraveis,
-  teclaValida, apenasMudancas,
+  teclaValida, apenasMudancas, paiDaRota,
 } from "../src/utils/atalhos.js";
 
 const ADMIN = {
@@ -13,6 +13,11 @@ const ADMIN = {
 
 test("o padrão de fábrica não tem conflito", () => {
   assert.deepEqual(conflitosDe({}, ADMIN), [], "duas ações na mesma tecla já de fábrica");
+});
+
+test("o Esc sobe um nível, menos no editor de vitrine", () => {
+  assert.equal(paiDaRota("/vitrine/casa-nobre/editar", "/inicio"), "/vitrine/casa-nobre/editar", "Esc solta a peça ou fecha o menu; não sai da tela");
+  assert.notEqual(paiDaRota("/usuarios/editar/12", "/inicio"), "/usuarios/editar/12");
 });
 
 test("a mesma tecla pode significar coisas diferentes em telas diferentes", () => {
