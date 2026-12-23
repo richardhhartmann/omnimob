@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { agruparCom, agruparComAnterior, arrumarColunas, cabeAoLado, comPropsNasPecasDaSecao, desagrupar, levarParaOFim, pecasDaSecao, estaAgrupada, motivoParaNaoAgrupar, moverJunto, ordemDasPecas, podarSecoesVazias, removerPeca, temAnterior } from "../src/puck/agrupar.js";
+import { agruparCom, agruparComAnterior, arrumarColunas, cabeAoLado, comPropsNasPecasDaSecao, desagrupar, levarParaOFim, pecasDaSecao, estaAgrupada, motivoParaNaoAgrupar, moverJunto, moverPara, ordemDasPecas, podarSecoesVazias, removerPeca, temAnterior } from "../src/puck/agrupar.js";
 
 /* ── O que esta suíte guarda ─────────────────────────────────────────────────
 
@@ -356,4 +356,13 @@ test("cabeAoLado: recusa só a seção cheia", () => {
   assert.equal(cabeAoLado(doc, "d"), false, "seção de quatro não recebe a quinta");
   assert.equal(cabeAoLado(doc, "cheia"), false);
   assert.equal(cabeAoLado(doc, "nao-existe"), false);
+});
+
+test("moverPara: encosta a peça na outra, inclusive dentro de uma seção", () => {
+  const doc = [p("a"), p("b"), { type: "Secao", props: { id: "s", conteudo: [p("x"), p("y")] } }];
+  assert.deepEqual(moverPara(doc, "a", "s", "depois").map((i) => i.props.id), ["b", "s", "a"]);
+  assert.deepEqual(moverPara(doc, "b", "a", "antes").map((i) => i.props.id), ["b", "a", "s"]);
+  assert.deepEqual(moverPara(doc, "a", "y", "antes")[1].props.conteudo.map((i) => i.props.id), ["x", "a", "y"]);
+  assert.equal(moverPara(doc, "a", "sumiu", "antes"), null);
+  assert.equal(moverPara(doc, "sumiu", "a", "antes"), null);
 });

@@ -444,6 +444,16 @@ export function acharPeca(conteudo, id) {
   return null;
 }
 
+/** Põe a peça encostada em outra, no nível dela. `null` se falta uma das duas. */
+export function moverPara(conteudo, id, alvoId, posicao) {
+  const peca = acharPeca(conteudo, id);
+  const sem = peca && removerPeca(conteudo, id);
+  return sem && naListaDe(sem, alvoId, (lista, i) => {
+    const onde = posicao === "antes" ? i : i + 1;
+    return [...lista.slice(0, onde), peca, ...lista.slice(onde)];
+  });
+}
+
 /* ── MOVER VÁRIAS PEÇAS COMO UMA SÓ ─────────────────────────────────────────
 
    O arrasto do Puck move UMA peça: ele reordena a lista e pronto. Para levar

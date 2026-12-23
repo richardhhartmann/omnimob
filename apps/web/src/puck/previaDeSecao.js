@@ -55,8 +55,9 @@
    o espaço aberto é uma CÓPIA dela, translúcida e surda ao ponteiro; a original
    fica onde está, apagada, para o olho entender de onde a cópia veio.
 
-   Vinda da gaveta não há o que copiar — a peça ainda não existe na página —, e
-   aí o clone mostra o nome dela, que é o que se sabe dizer naquele momento.
+   Vinda da gaveta a peça ainda não existe na página, e a cópia sai de uma
+   montada fora da vista (ver `ensaioDaPeca`). O nome dela é a reserva, para a
+   peça que nasce sem nada para mostrar.
    ──────────────────────────────────────────────────────────────────────────── */
 
 /**
@@ -138,12 +139,18 @@ export function criarPreviaDeSecao(raiz) {
     }
   };
 
+  /* ── A CÓPIA MORA DENTRO DA FOLHA ───────────────────────────────────────
+     É lá que estão a fonte e as cores da imobiliária; fora, a peça aparecia com
+     as do painel. A folha não é posicionada, então o `absolute` da cópia
+     continua se resolvendo contra a ponte (`.puck-ponte`), que é a referência
+     das contas. */
+  const folha = () => raiz.querySelector(".vitrine-puck") || raiz;
+
   /** Põe a moldura sobre a peça-alvo. Só a recusa usa. */
   function posicionar(rect) {
-    const base = raiz.getBoundingClientRect();
     caixa.hidden = false;
-    caixa.style.top = `${rect.top - base.top}px`;
-    caixa.style.left = `${rect.left - base.left}px`;
+    caixa.style.top = `${rect.top}px`;
+    caixa.style.left = `${rect.left}px`;
     caixa.style.width = `${rect.width}px`;
     caixa.style.height = `${rect.height}px`;
   }
@@ -206,17 +213,7 @@ export function criarPreviaDeSecao(raiz) {
       if (!clone) {
         clone = doc.createElement("div");
         clone.className = "puck-clone";
-        /* ── DENTRO DO INVÓLUCRO DA PONTE, E NÃO NO `body` ──────────────────
-           A cópia PRECISA herdar as variáveis de tema da vitrine — cor
-           primária, tinta, fonte. No `body` ela ficava fora delas e o widget
-           saía sem cor nenhuma: o que aparecia era só a moldura da prévia, e
-           não a peça.
-
-           Ficar aqui exige que o invólucro seja bloco de contenção, e é o que a
-           classe `puck-ponte` faz. Sem ela o clone ia parar fora da folha —
-           `absolute` sobe até achar um ancestral posicionado, e achava qualquer
-           um. */
-        raiz.appendChild(clone);
+        folha().appendChild(clone);
       }
 
       /* O conteúdo é copiado UMA vez por peça arrastada. Refazer a cópia a cada
@@ -228,7 +225,7 @@ export function criarPreviaDeSecao(raiz) {
          algumas peças, o miolo escondido. É trocada uma vez por peça arrastada:
          refazê-la a cada movimento clonaria uma árvore inteira sessenta vezes
          por segundo, e a peça não muda no meio do gesto. */
-      const assinatura = arrastada ? arrastada.getAttribute("data-puck-component") : `nome:${nome}`;
+      const assinatura = arrastada ? arrastada.getAttribute("data-puck-component") : `nome:${nome}:${Boolean(copiaPronta)}`;
       if (clone.dataset.de !== assinatura) {
         clone.dataset.de = assinatura;
         clone.innerHTML = "";
@@ -247,20 +244,18 @@ export function criarPreviaDeSecao(raiz) {
          canto OPOSTO ao dele: as duas metades da caixa ficam ocupadas, uma por
          cada peça, e nenhuma das duas muda de tamanho no layout.
 
-         Coordenadas de DOCUMENTO (rect + rolagem), porque agora ele mora no
-         `body` do quadro. Ler a caixa no quadro seguinte é obrigatório: o
-         `transform` do alvo só entra depois de o navegador aplicar a classe. */
+         Coordenadas da PONTE, onde ele mora (ver `medirPecas`, em `mira.js`):
+         a página pode rolar no meio do gesto sem a cópia sair do lugar. */
       const desenhar = () => {
         if (!clone || alvoVestido !== alvo) return;
-        const base = raiz.getBoundingClientRect();
         /* ── A METADE LIVRE, NO TAMANHO FINAL ───────────────────────────────
            Metade da caixa do alvo, do lado em que a peca entra. Sem escala: o
            conteudo reflui nessa largura exatamente como vai refluir depois de
            soltar. A altura fica por conta do conteudo — a linha resultante tem
            a altura da peca mais alta, e cravar a do alvo cortava a copia. */
         const metade = caixaDoAlvo.width / 2;
-        clone.style.top = `${caixaDoAlvo.top - base.top}px`;
-        clone.style.left = `${caixaDoAlvo.left - base.left + (lado === "esquerda" ? 0 : metade)}px`;
+        clone.style.top = `${caixaDoAlvo.top}px`;
+        clone.style.left = `${caixaDoAlvo.left + (lado === "esquerda" ? 0 : metade)}px`;
         clone.style.width = `${metade}px`;
         clone.style.height = "auto";
         clone.classList.add("is-posto");
@@ -277,17 +272,26 @@ export function criarPreviaDeSecao(raiz) {
      * @param {HTMLElement|null} arrastada   a peça na mão, quando já existe
      * @param {string} nome                  como chamá-la quando não existe
      * @param {DOMRect} caixaDoAlvo          a caixa do alvo ANTES de deslizar
-     * @param {number} altura                a altura da vaga (a da arrastada)
+     * @param {number} altura                a altura da arrastada
+     * @returns {number} quanto a página abriu — é o que `mirar` desconta
      */
     empilhar(alvo, posicao, arrastada, nome, caixaDoAlvo, copiaPronta, altura) {
       caixa.hidden = true;
       if (alvoVestido && alvoVestido !== alvo) desvestir();
-      const vaga = Math.max(48, Math.round(altura || 0));
+      /* A vaga inclui o respiro que a página põe entre duas peças, para a prévia
+         ter o desenho de depois de soltar. Dentro de uma seção ele não existe. */
+      const respiro = alvo.matches(".vitrine-puck > [data-puck-dropzone] > *")
+        ? parseFloat(doc.defaultView.getComputedStyle(alvo).getPropertyValue("--vitrine-espaco")) || 0
+        : 0;
+      const vaga = Math.round(altura) + respiro;
+      /* A margem do alvo soma a que ele já tinha; embaixo, a do próximo. */
+      const primeira = !alvo.previousElementSibling?.hasAttribute("data-puck-component");
+      const margem = posicao === "antes" && primeira ? 0 : respiro;
       if (alvoVestido !== alvo) {
         alvo.classList.add("puck-abre");
         alvoVestido = alvo;
       }
-      alvo.style.setProperty("--abre", `${vaga}px`);
+      alvo.style.setProperty("--abre", `${vaga + margem}px`);
       alvo.classList.toggle("is-antes", posicao === "antes");
       alvo.classList.toggle("is-depois", posicao !== "antes");
 
@@ -306,9 +310,9 @@ export function criarPreviaDeSecao(raiz) {
       if (!clone) {
         clone = doc.createElement("div");
         clone.className = "puck-clone";
-        raiz.appendChild(clone);
+        folha().appendChild(clone);
       }
-      const assinatura = arrastada ? arrastada.getAttribute("data-puck-component") : `nome:${nome}`;
+      const assinatura = arrastada ? arrastada.getAttribute("data-puck-component") : `nome:${nome}:${Boolean(copiaPronta)}`;
       if (clone.dataset.de !== assinatura) {
         clone.dataset.de = assinatura;
         clone.innerHTML = "";
@@ -325,14 +329,14 @@ export function criarPreviaDeSecao(raiz) {
          logo depois dele. Largura do alvo, altura da arrastada. */
       const desenhar = () => {
         if (!clone || alvoVestido !== alvo) return;
-        const base = raiz.getBoundingClientRect();
-        clone.style.left = `${caixaDoAlvo.left - base.left}px`;
+        clone.style.left = `${caixaDoAlvo.left}px`;
         clone.style.width = `${caixaDoAlvo.width}px`;
-        clone.style.top = `${(posicao === "antes" ? caixaDoAlvo.top : caixaDoAlvo.bottom) - base.top}px`;
-        clone.style.height = `${vaga}px`;
+        clone.style.top = `${posicao === "antes" ? caixaDoAlvo.top : caixaDoAlvo.bottom + respiro}px`;
+        clone.style.height = `${altura}px`;
         clone.classList.add("is-posto");
       };
       requestAnimationFrame(desenhar);
+      return vaga;
     },
 
     /** Não dá para juntar, e o motivo aparece na etiqueta. */

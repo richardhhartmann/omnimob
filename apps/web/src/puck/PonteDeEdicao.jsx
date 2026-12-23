@@ -4,9 +4,11 @@ import { VitrineProvider } from "../components/showcase/contexto.jsx";
 import { aplicarEdicaoNoWidget } from "../utils/edicaoDeWidget.js";
 import { agruparCom, cabeAoLado, motivoParaNaoAgrupar } from "./agrupar.js";
 import { criarPreviaDeSecao } from "./previaDeSecao.js";
-import { anotarIntencao, consumirIntencao, ladoDoPonteiro, limparIntencao } from "./intencaoDeAgrupar.js";
-import { moverJunto, ordemDasPecas, removerPeca } from "./agrupar.js";
+import { anotarIntencao, consumirIntencao, limparIntencao } from "./intencaoDeAgrupar.js";
+import { moverJunto, moverPara, ordemDasPecas, removerPeca } from "./agrupar.js";
 import { assinarPecaArmada, desarmarPeca, pecaArmada } from "./pecaArmada.js";
+import { ensaiarPeca, pecaMontada } from "./ensaioDaPeca.jsx";
+import { medirPecas, mirar, naPonte, pecaVizinha } from "./mira.js";
 import {
   alternarNaSelecao,
   definirSelecao,
@@ -359,21 +361,6 @@ function useSelecionarAoClicar(raiz, pegarPuck) {
    ───────────────────────────────────────────────────────────────────────── */
 const DISTANCIA_MINIMA = 12;
 
-/* Até quantos pixels FORA de uma peça o ponteiro ainda mira a borda dela. O
-   respiro entre peças é de 28px (`--vitrine-espaco`); com folga para a
-   margem própria de cada uma, sem chegar a "puxar" de longe. */
-const FRESTA_MAXIMA = 48;
-
-/** A peça imediatamente acima ou abaixo, pulando o que não é peça (o marcador
- *  do dnd-kit, a linha do Puck). */
-function pecaVizinha(el, posicao) {
-  let atual = el;
-  do {
-    atual = posicao === "antes" ? atual.previousElementSibling : atual.nextElementSibling;
-  } while (atual && (!atual.hasAttribute("data-puck-component") || atual.hasAttribute("data-dnd-placeholder")));
-  return atual;
-}
-
 /* ── PEÇA TRAVADA NÃO TEM PRÉVIA ─────────────────────────────────────────────
    Travar vira PERMISSÃO no Puck (`resolvePermissions` → `drag: false`), e ele
    respeita: não arrasta, e ao soltar nada muda. Mas a mira desta ponte não
@@ -395,6 +382,21 @@ function podeArrastar(pegarPuck, id) {
   return !item.props?.travado;
 }
 
+const ZONA_RAIZ = "root:default-zone";
+
+const idDe = (el) => el.getAttribute("data-puck-component");
+
+/* "Acima/abaixo" de uma peça de dentro de uma seção é acima/abaixo da SEÇÃO —
+   numa linha de colunas, "abaixo" não existe: sobe até a peça que mora na raiz
+   da página. */
+function pecaNaRaiz(el, pegarPuck) {
+  const { getSelectorForId } = pegarPuck();
+  for (let atual = el; atual; atual = atual.parentElement?.closest("[data-puck-component]")) {
+    if (getSelectorForId(idDe(atual))?.zone === ZONA_RAIZ) return atual;
+  }
+  return el;
+}
+
 function useArrastarAoLado(raiz, pegarPuck) {
   useEffect(() => {
     const alvo = raiz.current;
@@ -409,22 +411,8 @@ function useArrastarAoLado(raiz, pegarPuck) {
     const previa = criarPreviaDeSecao(alvo);
     let gesto = null;
 
-    /* ── A DECISÃO CONGELA QUANDO A PRÉVIA ACENDE ─────────────────────────────
-
-       A prévia reorganiza a página de verdade: o alvo encolhe para metade. Isso
-       MUDA o layout — e o teste de acerto lê o layout. Sem esta trava o gesto
-       entrava em laço: encolhe, a peça sob o ponteiro passa a ser outra, a
-       prévia cai, o layout volta, o ponteiro está de novo sobre o alvo, encolhe
-       outra vez. Na tela isso aparece como piscação, e é exatamente o laço que
-       o comentário antigo de `previaDeSecao` temia.
-
-       `mira` guarda o alvo e a caixa dele MEDIDA ANTES de encolher. Enquanto o
-       ponteiro estiver dentro dessa caixa congelada, ninguém refaz o teste de
-       acerto: só o LADO é reavaliado, contra a mesma caixa. A decisão deixa de
-       depender do que ela própria causou.
-
-       Sair da caixa congelada é o que solta a trava — e aí o teste de acerto
-       roda de novo, sobre o layout já restaurado. */
+    /* O destino no ar e as caixas medidas ANTES de a prévia mexer na página.
+       Quem decide é `mirar` — ver o cabeçalho de `mira.js`. */
     let mira = null;
 
     /* ── ESCONDER A MIRA NÃO É DESISTIR DE AGRUPAR ───────────────────────────
@@ -501,6 +489,24 @@ function useArrastarAoLado(raiz, pegarPuck) {
       copia.style.setProperty("width", "100%", "important");
       return copia;
     };
+
+    /* A peça só existe depois de o Puck aplicar a inserção, e ela passa por um
+       render a mais que um movimento dentro do canvas. Uma tentativa por quadro,
+       com um teto: fixar um atraso único acertava numa máquina e errava na
+       outra. */
+    const aoNascer = (antes, fazer, tentativas = 0) => requestAnimationFrame(() => {
+      const nova = [...idsAgora()].find((x) => !antes.has(x));
+      if (nova) fazer(nova);
+      else if (tentativas < 20) aoNascer(antes, fazer, tentativas + 1);
+    });
+
+    const mudarConteudo = (transformar) => pegarPuck().dispatch({
+      type: "setData",
+      data: (atual) => {
+        const novo = transformar(atual.content);
+        return novo ? { ...atual, content: novo } : atual;
+      },
+    });
 
     const aoDescer = (evento, deFora) => {
       /* Gesto novo começa sem herança. É isto que substitui o prazo de 500ms que
@@ -618,161 +624,53 @@ function useArrastarAoLado(raiz, pegarPuck) {
         : { x: evento.clientX, y: evento.clientY };
       if (!ponto) { esconder(); return; }
 
-      /* Com a prévia no ar, a caixa congelada manda. Ver o comentário de
-         `mira`, acima: refazer o teste de acerto aqui é o laço. */
-      if (mira) {
-        const r = mira.rect;
-        /* Empilhando, a vaga que a prévia ABRIU também conta como "sobre o
-           alvo". Sem esta folga, o ponteiro que acompanha a cópia para dentro
-           da vaga saía da caixa congelada, a prévia fechava, o alvo voltava
-           para o lugar e a vaga reabria — piscando a cada movimento. */
-        const folga = mira.modo === "empilhar" ? Math.max(48, mira.altura || 0) : 0;
-        const dentro = ponto.x >= r.left && ponto.x <= r.right && ponto.y >= r.top - folga && ponto.y <= r.bottom + folga;
-        if (dentro) {
-          const ladoAgora = ladoDoPonteiro(r, ponto.x);
-          if (mira.modo === "empilhar") {
-            /* Foi para a faixa lateral: vira colunas — solta a trava e deixa
-               o teste de acerto abaixo montar a outra prévia. */
-            if (ladoAgora) { desistir(); }
-            else {
-              const posicaoAgora = ponto.y < r.top + r.height / 2 ? "antes" : "depois";
-              if (posicaoAgora !== mira.posicao) {
-                mira.posicao = posicaoAgora;
-                previa.empilhar(mira.el, posicaoAgora, mira.arrastadaEl, mira.nome, mira.rect, mira.copia, mira.altura);
-              }
-              return;
-            }
-          } else {
-            /* Foi para o MEIO da peça: a pessoa desistiu de pôr ao lado. */
-            if (!ladoAgora) { desistir(); }
-            else {
-              if (ladoAgora !== mira.lado) {
-                mira.lado = ladoAgora;
-                anotarIntencao(mira.alvoId, ladoAgora);
-                previa.colunas(mira.el, ladoAgora, mira.arrastadaEl, mira.nome, mira.rect, mira.copia);
-              }
-              return;
-            }
-          }
-        } else {
-          /* Saiu da caixa: solta a trava e deixa o teste de acerto decidir de
-             novo, já com o layout de volta ao normal. */
-          desistir();
-        }
-      }
-
-      /* ── QUEM ESTÁ SOB O PONTEIRO, POR GEOMETRIA E NÃO POR TESTE DE ACERTO ──
-
-         Isto era um `elementsFromPoint` percorrendo a pilha. E era o defeito:
-         durante o arrasto o Puck cobre a prancheta com a própria sobreposição,
-         então a pilha vinha cheia de elementos dele e NENHUM `[data-puck-
-         component]`. O gesto passava quase inteiro respondendo "não há alvo",
-         a mira não acendia, e soltar no terço lateral só reordenava.
-
-         Medir as caixas resolve porque não depende de quem está por cima. A
-         MENOR que contém o ponto é a resposta certa: uma peça dentro de uma
-         seção também tem a seção contendo o mesmo ponto, e agrupar com a seção
-         inteira não é o que a pessoa mirou.
-
-         A arrastada fica de fora — o Puck a leva junto do ponteiro, e ela seria
-         sempre a resposta. */
-      /* ── O MARCADOR DO DND-KIT NÃO É PEÇA ──
-         Durante o arrasto o dnd-kit insere, logo depois da original, uma cópia
-         dela que guarda o lugar — com o mesmo `data-puck-component`. O próprio
-         Puck a filtra por `data-dnd-placeholder`; aqui ela entrava como alvo
-         e como "vizinho", e a conferência de vizinho imediato (abaixo)
-         comparava com a cópia em vez da peça, recusando a vaga errada. */
-      const PECA = "[data-puck-component]:not([data-dnd-placeholder])";
-      let peca = null;
-      let menorArea = Infinity;
-      const caixas = [];
-      for (const el of doc.querySelectorAll(PECA)) {
-        if (el.getAttribute("data-puck-component") === gesto.id) continue;
-        const r = el.getBoundingClientRect();
-        if (!r.width || !r.height) continue;
-        caixas.push({ el, r });
-        if (ponto.x < r.left || ponto.x > r.right || ponto.y < r.top || ponto.y > r.bottom) continue;
-        const area = r.width * r.height;
-        if (area < menorArea) { menorArea = area; peca = el; }
-      }
-
-      /* ── NA FRESTA ENTRE DUAS PEÇAS ──
-         Entre uma peça e a próxima há o respiro da página (28px), e ali
-         nenhuma caixa contém o ponteiro. A prévia de empilhar se apagava em
-         cada fresta — justamente onde a pessoa solta quando quer pôr a peça
-         ENTRE as duas. A fresta passa a mirar a borda mais próxima, da peça
-         que está na mesma coluna do ponteiro: é a vaga que ela está pedindo. */
-      let naFresta = false;
-      if (!peca) {
-        let menorDistancia = FRESTA_MAXIMA;
-        for (const { el, r } of caixas) {
-          if (ponto.x < r.left || ponto.x > r.right) continue;
-          const distancia = ponto.y < r.top ? r.top - ponto.y : ponto.y - r.bottom;
-          if (distancia >= 0 && distancia < menorDistancia) { menorDistancia = distancia; peca = el; }
-        }
-        naFresta = Boolean(peca);
-      }
-      const alvoId = peca?.getAttribute("data-puck-component");
-      if (!alvoId) { esconder(); return; }
-
-      const rect = peca.getBoundingClientRect();
-      /* Na fresta não há lado: o ponteiro está acima ou abaixo da peça, e o
-         que se pede é a vaga entre as duas. */
-      const lado = naFresta ? null : ladoDoPonteiro(rect, ponto.x);
-
-      /* Fora da faixa lateral: vai EMPILHAR. A prévia abre a vaga acima ou
-         abaixo do alvo e põe a cópia da arrastada nela — a ordem nova, antes
-         de soltar. Quem grava a ordem continua sendo o Puck: aqui só se
-         mostra. (A versão antiga contornava o alvo e cobria a linha dele; esta
-         não cobre nada, abre espaço.)
-
-         A arrastada de dentro da mesma pilha, mirando o vizinho imediato do
-         lado de onde ela já está, seria uma vaga que não muda nada — pula. */
-      if (!lado) {
-        limparIntencao();
-        const posicao = ponto.y < rect.top + rect.height / 2 ? "antes" : "depois";
-        const arrastadaEl = gesto.origem === "gaveta" ? null : doc.querySelector(`[data-puck-component="${gesto.id}"]:not([data-dnd-placeholder])`);
-        /* O vizinho é a PEÇA ao lado, pulando o marcador do dnd-kit e a linha
-           que o Puck desenha. E só existe vizinho para conferir quando a
-           arrastada já está na página: vinda da gaveta, `arrastadaEl` é nulo,
-           e a comparação antiga (`null === null`) dava verdadeiro — a peça
-           nova NUNCA ganhava a prévia de empilhar, só a de colunas. */
-        const vizinho = arrastadaEl && pecaVizinha(peca, posicao);
-        if (arrastadaEl && vizinho === arrastadaEl) { desistir(); return; }
-        const nome = gesto.origem === "gaveta" ? gesto.rotulo : nomeDaPeca(gesto.id);
-        const altura = gesto.altura || 120;
-        mira = { modo: "empilhar", alvoId, posicao, rect, el: peca, arrastadaEl, nome, copia: gesto.copia, altura };
-        previa.empilhar(peca, posicao, arrastadaEl, nome, rect, gesto.copia, altura);
+      const daGaveta = gesto.origem === "gaveta";
+      const nova = mirar(naPonte(alvo, ponto), mira, mira ? null : medirPecas(alvo, gesto.id), daGaveta
+        /* Peça nova: as mesmas regras do clique (`useColocarAoClicar`). */
+        ? { cabe: (el) => cabeAoLado(pegarPuck().appState.data.content, idDe(el)), subir: (el) => pecaNaRaiz(el, pegarPuck) }
+        : undefined);
+      if (nova && nova === mira) return;
+      if (!nova) {
+        /* Sair de um alvo é mudar de ideia; não ter achado nenhum ainda, não. */
+        if (mira) desistir(); else esconder();
         return;
       }
 
-      /* Peça vinda da gaveta ainda não existe no documento: não há par para
-         conferir, e a única recusa possível é a seção cheia — que a própria
-         transformação aplica ao inserir. */
+      const { el: peca, rect } = nova;
+      const alvoId = idDe(peca);
+      const arrastadaEl = daGaveta ? null : doc.querySelector(`[data-puck-component="${gesto.id}"]:not([data-dnd-placeholder])`);
+      const nome = daGaveta ? gesto.rotulo : nomeDaPeca(gesto.id);
+      /* Outra forma sobre a mesma peça: a anterior sai antes. */
+      if (mira && mira.modo !== nova.modo) previa.esconder();
+
+      /* Fora da faixa lateral: vai EMPILHAR. A prévia abre a vaga acima ou
+         abaixo do alvo e põe a cópia da arrastada nela — a ordem nova, antes
+         de soltar. (A versão antiga contornava o alvo e cobria a linha dele;
+         esta não cobre nada, abre espaço.) */
+      if (nova.modo === "empilhar") {
+        limparIntencao();
+        /* Mirando o vizinho imediato do lado de onde a arrastada já está, seria
+           uma vaga que não muda nada. */
+        if (arrastadaEl && pecaVizinha(peca, nova.posicao) === arrastadaEl) { desistir(); return; }
+        const montada = daGaveta ? pecaMontada(doc, rect.width) : gesto;
+        nova.vaga = previa.empilhar(peca, nova.posicao, arrastadaEl, nome, rect, montada?.copia, montada?.altura || 120);
+        mira = nova;
+        return;
+      }
+
       /* Só a peça vinda da GAVETA escapa da conferência, e por um motivo
          literal: ela ainda não existe no documento, então não há par para
-         comparar. Vinda da Estrutura ou do canvas, a peça existe e a regra é a
-         mesma — foi o que consertou a mira que prometia colunas numa seção
-         cheia. */
-      const motivo = gesto.origem === "gaveta"
-        ? null
-        : motivoParaNaoAgrupar(pegarPuck().appState.data.content, gesto.id, alvoId);
-      if (motivo) { limparIntencao(); previa.recusa(rect, motivo); return; }
+         comparar — e a seção cheia, `mirar` já recusou. Vinda da Estrutura ou do
+         canvas, a peça existe e a regra é a mesma — foi o que consertou a mira
+         que prometia colunas numa seção cheia. */
+      const motivo = daGaveta ? null : motivoParaNaoAgrupar(pegarPuck().appState.data.content, gesto.id, alvoId);
+      if (motivo) { limparIntencao(); previa.recusa(rect, motivo); mira = null; return; }
 
-
-      anotarIntencao(alvoId, lado);
-      /* Os ELEMENTOS, e não as caixas: a prévia agora reorganiza a página de
-         verdade — o alvo encolhe e a arrastada pula para o espaço. Ver
-         `previaDeSecao`. */
-      const arrastadaEl = gesto.origem === "gaveta"
-        ? null
-        : doc.querySelector(`[data-puck-component="${gesto.id}"]:not([data-dnd-placeholder])`);
-      const nome = gesto.origem === "gaveta" ? gesto.rotulo : nomeDaPeca(gesto.id);
-
-      /* A caixa é guardada AGORA, antes de encolher: é ela que vai responder
-         "o ponteiro ainda está sobre o alvo?" pelo resto do gesto. */
-      mira = { modo: "colunas", alvoId, lado, rect, el: peca, arrastadaEl, nome, copia: gesto.copia };
-      previa.colunas(peca, lado, arrastadaEl, nome, rect, gesto.copia);
+      anotarIntencao(alvoId, nova.lado);
+      /* Os ELEMENTOS, e não as caixas: a prévia reorganiza a página de verdade —
+         o alvo encolhe e a arrastada pula para o espaço. Ver `previaDeSecao`. */
+      previa.colunas(peca, nova.lado, arrastadaEl, nome, rect, daGaveta ? pecaMontada(doc, rect.width / 2)?.copia : gesto.copia);
+      mira = nova;
     };
 
     /* O ponteiro está sobre a prancheta? Só vale perguntar para o gesto que veio
@@ -786,7 +684,9 @@ function useArrastarAoLado(raiz, pegarPuck) {
     };
 
     const aoSoltar = (evento, deFora) => {
+      const destino = mira?.modo === "empilhar" ? { alvoId: idDe(mira.el), posicao: mira.posicao } : null;
       previa.esconder();
+      ensaiarPeca(null);
       mira = null;
       const intencao = consumirIntencao();
       const solto = gesto;
@@ -813,27 +713,15 @@ function useArrastarAoLado(raiz, pegarPuck) {
          quadro, a soltura foi na prancheta por definição e não há o que
          cancelar. */
       if (solto.origem === "gaveta" && deFora && evento && !soltouNaPrancheta(evento)) {
-        /* A peça só existe depois de o Puck aplicar a inserção, e ela passa por
-           um render a mais que um movimento dentro do canvas. Uma tentativa por
-           quadro, com um teto: fixar um atraso único acertava numa máquina e
-           errava na outra — e errar aqui é deixar a peça que a pessoa recusou. */
-        let tentativas = 0;
-        const retirar = () => {
-          const nova = [...idsAgora()].find((x) => !solto.antes.has(x));
-          if (!nova) {
-            if (tentativas++ < 20) requestAnimationFrame(retirar);
-            return;
-          }
-          const { dispatch } = pegarPuck();
-          dispatch({
-            type: "setData",
-            data: (atual) => {
-              const podado = removerPeca(atual.content, nova);
-              return podado ? { ...atual, content: podado } : atual;
-            },
-          });
-        };
-        requestAnimationFrame(retirar);
+        aoNascer(solto.antes, (nova) => mudarConteudo((conteudo) => removerPeca(conteudo, nova)));
+        return;
+      }
+
+      /* ── A PEÇA NOVA CAI ONDE A PRÉVIA MOSTROU ─────────────────────────────
+         Quem insere é o Puck, e a conta dele para escolher o lugar é outra: a
+         prévia abria a vaga embaixo de uma peça e a nova aparecia em cima. */
+      if (solto.origem === "gaveta" && destino) {
+        aoNascer(solto.antes, (nova) => mudarConteudo((conteudo) => moverPara(conteudo, nova, destino.alvoId, destino.posicao)));
         return;
       }
 
@@ -891,6 +779,16 @@ function useArrastarAoLado(raiz, pegarPuck) {
       }, 60);
     };
 
+    /* O Puck cancela o arrasto no Esc; sem isto a prévia ficava na tela até o
+       botão subir, e aí a mira de colunas agrupava mesmo assim. `isTrusted`: a
+       Estrutura manda um Esc sintético que não é desistência (`ArrastoNaEstrutura`). */
+    const aoTeclar = (e) => {
+      if (e.key !== "Escape" || !e.isTrusted || !gesto) return;
+      gesto = null;
+      ensaiarPeca(null);
+      desistir();
+    };
+
     const dentro = { down: (e) => aoDescer(e, false), move: (e) => aoMover(e, false), up: (e) => aoSoltar(e, false) };
     const fora = { down: (e) => aoDescer(e, true), move: (e) => aoMover(e, true), up: (e) => aoSoltar(e, true) };
 
@@ -898,8 +796,10 @@ function useArrastarAoLado(raiz, pegarPuck) {
     doc.addEventListener("pointermove", dentro.move, true);
     doc.addEventListener("pointerup", dentro.up, true);
     doc.addEventListener("pointercancel", esconder, true);
+    doc.addEventListener("keydown", aoTeclar, true);
 
     if (hospedeiro) {
+      hospedeiro.addEventListener("keydown", aoTeclar, true);
       hospedeiro.addEventListener("pointerdown", fora.down, true);
       hospedeiro.addEventListener("pointermove", fora.move, true);
       hospedeiro.addEventListener("pointerup", fora.up, true);
@@ -911,7 +811,9 @@ function useArrastarAoLado(raiz, pegarPuck) {
       doc.removeEventListener("pointermove", dentro.move, true);
       doc.removeEventListener("pointerup", dentro.up, true);
       doc.removeEventListener("pointercancel", esconder, true);
+      doc.removeEventListener("keydown", aoTeclar, true);
       if (hospedeiro) {
+        hospedeiro.removeEventListener("keydown", aoTeclar, true);
         hospedeiro.removeEventListener("pointerdown", fora.down, true);
         hospedeiro.removeEventListener("pointermove", fora.move, true);
         hospedeiro.removeEventListener("pointerup", fora.up, true);
@@ -1288,16 +1190,8 @@ function useAcenderNaGaveta(raiz, pegarPuck) {
    (`useSelecionarAoClicar`) e o apertar começaria um arrasto dela. A captura
    na janela do quadro roda antes da do documento, onde os outros escutam.
 
-   ── A DECISÃO CONGELA, COMO NO ARRASTO ──
-
-   A prévia reorganiza a página (abre a vaga, encolhe o alvo), e o teste de
-   acerto lê a página: sem trava, abrir a vaga muda quem está sob o ponteiro, a
-   prévia fecha, a vaga fecha, e o par pisca. A caixa do alvo é guardada ANTES
-   da prévia, e enquanto o ponteiro estiver nela só o lado/metade é reavaliado.
-   É a mesma lição de `useArrastarAoLado`.
+   A conta do destino é a mesma do arrasto: `mirar`, em `mira.js`.
    ──────────────────────────────────────────────────────────────────────────── */
-const ZONA_RAIZ = "root:default-zone";
-
 function useColocarAoClicar(raiz, pegarPuck) {
   useEffect(() => {
     const alvo = raiz.current;
@@ -1310,74 +1204,25 @@ function useColocarAoClicar(raiz, pegarPuck) {
 
     const apagar = () => { previa.esconder(); mira = null; };
 
-    /* A peça sob o ponteiro, pela menor caixa que o contém — a mesma conta do
-       arrasto: durante a edição o Puck cobre a prancheta com a sobreposição, e
-       a geometria não depende de quem está por cima. */
-    const pecaSob = (ponto) => {
-      let achada = null;
-      let menor = Infinity;
-      for (const el of doc.querySelectorAll("[data-puck-component]:not([data-dnd-placeholder])")) {
-        const r = el.getBoundingClientRect();
-        if (!r.width || !r.height) continue;
-        if (ponto.x < r.left || ponto.x > r.right || ponto.y < r.top || ponto.y > r.bottom) continue;
-        if (r.width * r.height < menor) { menor = r.width * r.height; achada = el; }
-      }
-      return achada;
-    };
-
-    /* "Acima/abaixo" de uma peça de dentro de uma seção é acima/abaixo da
-       seção: sobe até a peça que mora na raiz da página. */
-    const naRaiz = (el) => {
-      let atual = el;
-      const { getSelectorForId } = pegarPuck();
-      while (atual) {
-        const id = atual.getAttribute("data-puck-component");
-        if (getSelectorForId(id)?.zone === ZONA_RAIZ) return atual;
-        atual = atual.parentElement?.closest("[data-puck-component]") || null;
-      }
-      return el;
-    };
-
     /* O destino do ponteiro agora: o que a prévia mostra e o que o clique faz. */
     const decidir = (ponto) => {
       const armada = pecaArmada();
       if (!armada) return null;
-
-      if (mira) {
-        const r = mira.rect;
-        const folga = mira.modo === "empilhar" ? 120 : 0;
-        if (ponto.x >= r.left && ponto.x <= r.right && ponto.y >= r.top - folga && ponto.y <= r.bottom + folga) {
-          const lado = ladoDoPonteiro(r, ponto.x);
-          if (mira.modo === "colunas" && lado) {
-            if (lado !== mira.lado) { mira.lado = lado; previa.colunas(mira.el, lado, null, armada.rotulo, r, null); }
-            return mira;
-          }
-          if (mira.modo === "empilhar" && !lado) {
-            const posicao = ponto.y < r.top + r.height / 2 ? "antes" : "depois";
-            if (posicao !== mira.posicao) { mira.posicao = posicao; previa.empilhar(mira.el, posicao, null, armada.rotulo, r, null, 120); }
-            return mira;
-          }
-        }
-        apagar();
+      const nova = mirar(naPonte(alvo, ponto), mira, mira ? null : medirPecas(alvo), {
+        cabe: (el) => cabeAoLado(pegarPuck().appState.data.content, idDe(el)),
+        subir: (el) => pecaNaRaiz(el, pegarPuck),
+      });
+      if (nova && nova === mira) return mira;
+      if (!nova) { apagar(); return { modo: "fim" }; }
+      if (mira && mira.modo !== nova.modo) previa.esconder();
+      const { el, rect } = nova;
+      if (nova.modo === "colunas") {
+        previa.colunas(el, nova.lado, null, armada.rotulo, rect, pecaMontada(doc, rect.width / 2)?.copia);
+      } else {
+        const montada = pecaMontada(doc, rect.width);
+        nova.vaga = previa.empilhar(el, nova.posicao, null, armada.rotulo, rect, montada?.copia, montada?.altura || 120);
       }
-
-      const sob = pecaSob(ponto);
-      if (!sob) return { modo: "fim" };
-      const rectSob = sob.getBoundingClientRect();
-      const lado = ladoDoPonteiro(rectSob, ponto.x);
-      const alvoId = sob.getAttribute("data-puck-component");
-      /* Seção cheia não recebe uma quinta coluna: o clique na lateral dela
-         empilha, em vez de prometer o que a transformação recusaria. */
-      if (lado && cabeAoLado(pegarPuck().appState.data.content, alvoId)) {
-        mira = { modo: "colunas", alvoId, el: sob, rect: rectSob, lado };
-        previa.colunas(sob, lado, null, armada.rotulo, rectSob, null);
-        return mira;
-      }
-      const el = naRaiz(sob);
-      const rect = el.getBoundingClientRect();
-      const posicao = ponto.y < rect.top + rect.height / 2 ? "antes" : "depois";
-      mira = { modo: "empilhar", alvoId: el.getAttribute("data-puck-component"), el, rect, posicao };
-      previa.empilhar(el, posicao, null, armada.rotulo, rect, null, 120);
+      mira = { ...nova, alvoId: idDe(el) };
       return mira;
     };
 
