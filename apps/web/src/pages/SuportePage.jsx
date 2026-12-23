@@ -4,7 +4,9 @@ import {
   ArrowLeft, ArrowsClockwise, CheckCircle, Lifebuoy, PaperPlaneRight, Plus,
 } from "@phosphor-icons/react";
 import { api } from "../api";
+import { BtnNovo } from "../components/ActionIcons";
 import { TextoDoChamado } from "../components/TextoDoChamado.jsx";
+import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
 import {
   EVENTO_CHAMADOS, ROTULO_CATEGORIA, STATUS_CHAMADO, avisarQueChamadosMudaram, quandoChamado as quando,
 } from "../utils/suporte";
@@ -66,6 +68,7 @@ function Lista({ session }) {
   const tenantSlug = session?.tenant?.slug || "";
   const contexto = useOutletContext() || {};
   const { showToast, abrirChamado } = contexto;
+  useTituloDaTela({ titulo: "Meus chamados", subtitulo: "O que você abriu com o suporte, e as respostas." });
   const [chamados, setChamados] = useState(null);
   const [podeVerTodos, setPodeVerTodos] = useState(false);
   const [todos, setTodos] = useState(false);
@@ -104,23 +107,6 @@ function Lista({ session }) {
 
   return (
     <div className="sup" style={{ animation: "fadeIn 0.3s ease-in-out" }}>
-      <header className="sup-cabeca">
-        <div>
-          <h2 className="sup-cabeca__titulo"><Lifebuoy size={24} weight="duotone" /> Meus chamados</h2>
-          <p className="sup-cabeca__sub">O que você abriu com o suporte, e as respostas.</p>
-        </div>
-        <div className="sup-cabeca__acoes">
-          <button type="button" className="button-secondary sup-botao" onClick={() => setVersao((v) => v + 1)} title="Buscar de novo">
-            <ArrowsClockwise size={14} weight="bold" /> Atualizar
-          </button>
-          {abrirChamado ? (
-            <button type="button" className="sup-botao sup-botao--primario" onClick={abrirChamado}>
-              <Plus size={14} weight="bold" /> Abrir chamado
-            </button>
-          ) : null}
-        </div>
-      </header>
-
       {aguardando ? (
         <p className="sup-aviso sup-aviso--alerta">
           <PaperPlaneRight size={14} weight="bold" />
@@ -128,7 +114,7 @@ function Lista({ session }) {
         </p>
       ) : null}
 
-      <div className="sup-barra">
+      <div className="lst-barra">
         <div className="sup-segmento" role="group" aria-label="Filtro">
           {[["abertos", "Em aberto"], ["resolvidos", "Resolvidos"], ["todos", "Todos"]].map(([id, rotulo]) => (
             <button key={id} type="button" className={`sup-segmento__botao${filtro === id ? " is-on" : ""}`} onClick={() => setFiltro(id)}>
@@ -142,6 +128,12 @@ function Lista({ session }) {
             <span>Ver os chamados de todos os usuários</span>
           </label>
         ) : null}
+        <div className="lst-barra__fim">
+          <button type="button" className="btn-secundario is-icone" onClick={() => setVersao((v) => v + 1)} title="Buscar de novo" aria-label="Buscar de novo">
+            <ArrowsClockwise size={17} />
+          </button>
+          {abrirChamado ? <BtnNovo onClick={abrirChamado} label="Abrir chamado" /> : null}
+        </div>
       </div>
 
       {chamados === null ? (
@@ -243,14 +235,11 @@ function Conversa({ session, numero }) {
   }
 
   const c = chamado;
+  useTituloDaTela({ titulo: c ? `Chamado #${c.numero}` : "Chamado", subtitulo: c?.titulo });
 
   return (
     <div className="sup" style={{ animation: "fadeIn 0.3s ease-in-out" }}>
       <header className="sup-cabeca">
-        <div style={{ minWidth: 0 }}>
-          <h2 className="sup-cabeca__titulo">{c ? `Chamado #${c.numero}` : "Chamado"}</h2>
-          {c ? <p className="sup-cabeca__sub">{c.titulo}</p> : null}
-        </div>
         <div className="sup-cabeca__acoes">
           <Link to="/suporte" className="button-secondary sup-botao"><ArrowLeft size={14} weight="bold" /> Meus chamados</Link>
           {c && !c.resolvido ? (

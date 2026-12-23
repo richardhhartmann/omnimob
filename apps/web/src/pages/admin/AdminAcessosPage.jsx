@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { adminApi } from "../../api";
 import { Alert, Button, Eyebrow, Reveal } from "../../styles/omnimobKit";
+import { useConfirm } from "../../components/ConfirmModal";
 
 /* ────────────────────────────────────────────────────────────────────────────
    CONTAS E ACESSO — porte da aba do VYA.
@@ -17,6 +18,7 @@ const TIPO = { painel: "", demo: "demonstração", reativacao: "conta suspensa",
 const quando = (iso) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
 export function AdminAcessosPage({ tenantId = "", podeEncerrar = false }) {
+  const { confirm, modal } = useConfirm();
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState("");
 
@@ -31,7 +33,7 @@ export function AdminAcessosPage({ tenantId = "", podeEncerrar = false }) {
   useEffect(() => { carregar(); }, [tenantId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function encerrar(s) {
-    if (!window.confirm(`Encerrar a sessão de ${s.usuario.nome} (${s.dispositivo})? A pessoa vai precisar entrar de novo.`)) return;
+    if (!(await confirm(`${s.usuario.nome} (${s.dispositivo}) vai precisar entrar de novo.`, "Encerrar sessão"))) return;
     try {
       await adminApi.encerrarSessao(s.jti);
       await carregar();
@@ -43,6 +45,7 @@ export function AdminAcessosPage({ tenantId = "", podeEncerrar = false }) {
   const r = dados?.resumo;
   return (
     <>
+      {modal}
       <Reveal className="sa-head">
         <Eyebrow>CONTAS E ACESSO</Eyebrow>
         <h1 className="dl-h2 sa-title">

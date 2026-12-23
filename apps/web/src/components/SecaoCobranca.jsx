@@ -339,7 +339,7 @@ export function SecaoCobranca({ session, Secao }) {
           Sem cabeçalho de tabela: são quatro campos por linha e a tela é
           estreita no celular. Cada linha se lê sozinha. */}
       <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-        <span style={{ fontSize: "11px", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--text-muted)" }}>
+        <span style={{ fontSize: "11px", fontWeight: 700, color: "var(--text-muted)" }}>
           Pagamentos
         </span>
 
@@ -406,7 +406,7 @@ const botaoDiscreto = {
 function Numero({ rotulo, children }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "5px", minWidth: "120px" }}>
-      <span style={{ fontSize: "11px", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--text-muted)" }}>
+      <span style={{ fontSize: "11px", fontWeight: 700, color: "var(--text-muted)" }}>
         {rotulo}
       </span>
       <span style={{ fontSize: "15px", fontWeight: 600 }}>{children}</span>

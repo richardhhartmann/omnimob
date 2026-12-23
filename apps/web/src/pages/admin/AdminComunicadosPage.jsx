@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { adminApi } from "../../api";
 import { Alert, Button, Eyebrow, Field, Reveal } from "../../styles/omnimobKit";
+import { useConfirm } from "../../components/ConfirmModal";
 
 /* ────────────────────────────────────────────────────────────────────────────
    COMUNICADOS — o aviso avulso da Omnimob, para um cliente ou para todos.
@@ -17,6 +18,7 @@ import { Alert, Button, Eyebrow, Field, Reveal } from "../../styles/omnimobKit";
 const VAZIO = { titulo: "", texto: "", expiraEm: "" };
 
 export function AdminComunicadosPage({ tenants = [], foco = null }) {
+  const { confirm, modal } = useConfirm();
   const [lista, setLista] = useState(null);
   const [form, setForm] = useState(VAZIO);
   const [destino, setDestino] = useState(foco?.id || "");
@@ -37,7 +39,7 @@ export function AdminComunicadosPage({ tenants = [], foco = null }) {
   async function mandar(e) {
     e.preventDefault();
     const para = destino ? tenants.find((t) => t.id === destino)?.name || "esta imobiliária" : "TODOS os clientes";
-    if (!window.confirm(`Mandar este aviso para ${para}? Ele abre para cada pessoa ao entrar no painel.`)) return;
+    if (!(await confirm(`Este aviso vai para ${para} e abre para cada pessoa ao entrar no painel.`, "Mandar aviso", "primary"))) return;
     setEnviando(true);
     setAviso(null);
     try {
@@ -58,7 +60,7 @@ export function AdminComunicadosPage({ tenants = [], foco = null }) {
   }
 
   async function encerrar(c) {
-    if (!window.confirm(`Encerrar "${c.titulo}"? Quem ainda não viu não vai ver.`)) return;
+    if (!(await confirm(`Quem ainda não viu "${c.titulo}" não vai ver.`, "Encerrar aviso"))) return;
     try {
       await adminApi.encerrarComunicado(c.id);
       await carregar();
@@ -71,6 +73,7 @@ export function AdminComunicadosPage({ tenants = [], foco = null }) {
 
   return (
     <>
+      {modal}
       <Reveal className="sa-head">
         <Eyebrow>COMUNICADOS</Eyebrow>
         <h1 className="dl-h2 sa-title">

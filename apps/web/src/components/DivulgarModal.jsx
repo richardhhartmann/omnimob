@@ -316,7 +316,7 @@ export function DivulgarModal({ property, tenantSlug, onClose, onSuccess }) {
 
           {publications.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-              <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-muted)" }}>
+              <span style={{ fontSize: "12px", fontWeight: 700, color: "var(--text-muted)" }}>
                 Publicações ativas ({publications.length})
               </span>
               <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>

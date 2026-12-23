@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext, useNavigate, useParams, useLocation } from "react-router-dom";
 import { api } from "../api";
 import { naHora } from "../utils/naHora.js";
-import { BtnAtivar, BtnDesativar, BtnEditar, BtnExcluir, BtnNovo, BtnReenviarConvite } from "../components/ActionIcons";
+import { BtnNovo } from "../components/ActionIcons";
+import { TabelaDaLista } from "../components/Lista.jsx";
+import { podeExcluir } from "../session";
 import { Avatar, Chip, EmptyState, FilterTabs, SearchInput, StatCard, StatGrid, StatusPill } from "../components/adminUi";
 import { useConfirm } from "../components/ConfirmModal";
 import { SelectCustom } from "../components/SelectCustom";
@@ -11,7 +13,7 @@ import { FLOW, modulosDoTenant } from "../utils/modulos";
 import { SkeletonStats, SkeletonListRows } from "../components/Skeleton";
 import { uploadToCloudinary } from "../utils/uploadToCloudinary";
 import { ConviteDeCriacao } from "../components/ConviteDeCriacao.jsx";
-import { UserPlus, PlusCircle, PencilSimple } from "@phosphor-icons/react";
+import { UserPlus, PlusCircle, PencilSimple, CheckCircle, PaperPlaneTilt, Prohibit, Trash } from "@phosphor-icons/react";
 import { degrausAte } from "../utils/trilhaDoPainel";
 import { useSaidaDaTela } from "../components/useSaidaDaTela";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
@@ -181,12 +183,6 @@ export function UsuariosPage({ session }) {
     ]).then(([u, c]) => {
       setUsuarios(u);
       setCargos(c);
-      // Roda uma vez por entrada na tela (a dependência é só o slug), então
-      // não precisa da trava de "primeira carga" que Clientes e Imóveis usam.
-      const n = Array.isArray(u) ? u.length : 0;
-      showToast?.(
-        n === 1 ? "1 usuário carregado." : `${n} usuários carregados.`,
-      );
     }).catch(() => {}).finally(() => setInitialLoading(false));
   }, [tenantSlug]);
 
@@ -376,7 +372,7 @@ export function UsuariosPage({ session }) {
         showToast?.(`${updated.nome} foi reativado.`);
       }
     } catch (err) {
-      showToast ? showToast(err.message, "error") : alert(err.message);
+      showToast?.(err.message, "error");
     }
   }
 
@@ -397,7 +393,7 @@ export function UsuariosPage({ session }) {
     } catch (err) {
       // Recusa por histórico ou por ser o último gestor volta explicada pela
       // API; o toast repassa a frase dela em vez de inventar outra.
-      showToast ? showToast(err.message, "error") : alert(err.message);
+      showToast?.(err.message, "error");
     }
   }
 
@@ -413,43 +409,38 @@ export function UsuariosPage({ session }) {
     return (
       <section className="glass-panel" style={{ animation: "fadeIn 0.3s ease-in-out" }}>
         {error ? <div className="error">{error}</div> : null}
-        <form className="grid" onSubmit={handleSubmit}>
-          <input
-            data-tour="usuario-nome"
-            placeholder="Nome completo"
-            value={form.nome}
-            onChange={(e) => setForm((p) => ({ ...p, nome: e.target.value }))}
-            required disabled={loading}
-          />
+        <form className="form-linhas" onSubmit={handleSubmit}>
+          <label>Nome completo<input data-tour="usuario-nome" value={form.nome} onChange={(e) => setForm((p) => ({ ...p, nome: e.target.value }))} required disabled={loading} /></label>
 
           {/* Obrigatório na criação: é por este e-mail que a pessoa ATIVA a
               conta (o convite com o link de criar a senha) e é com ele que
               ela pode entrar depois. Na edição continua opcional para não
               travar a tela nos usuários antigos, que nasceram sem e-mail. */}
-          <div>
+          <label>
+            E-mail
             <input
               type="email"
-              placeholder={editando ? "E-mail (para recuperação de senha)" : "E-mail (recebe o convite de acesso)"}
               value={form.email}
               onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
               disabled={loading}
               required={!editando}
               autoComplete="off"
             />
-            <p style={{ margin: "5px 2px 0", fontSize: "11.5px", color: "var(--text-muted)", lineHeight: 1.5 }}>
+            <small>
               {editando
                 ? (form.email.trim()
                   ? "É para cá que vai o link de redefinir senha — e serve como login."
                   : "Sem e-mail, esta pessoa não consegue recuperar a senha sozinha.")
                 : "A pessoa recebe um e-mail com o link para criar a senha. Depois, entra com o login ou com este e-mail."}
-            </p>
-          </div>
+            </small>
+          </label>
           {/* Campo composto: a pessoa digita a base e vê o sufixo do tenant
               colado, para o login final não ser surpresa na tela de entrada. */}
-          <div data-tour="usuario-login">
+          <div data-tour="usuario-login" className="form-linhas" style={{ gap: "6px" }}>
+            <label htmlFor="usu-login">Login</label>
             <div style={{ display: "flex", alignItems: "stretch" }}>
               <input
-                placeholder="Login"
+                id="usu-login"
                 value={form.login}
                 onChange={(e) => setForm((p) => ({ ...p, login: normalizarBaseLogin(e.target.value) }))}
                 required disabled={loading}
@@ -463,7 +454,7 @@ export function UsuariosPage({ session }) {
                   id="usu-login-sufixo"
                   style={{
                     display: "flex", alignItems: "center", flexShrink: 0,
-                    padding: "14px 16px", borderRadius: "0 12px 12px 0",
+                    padding: "0 14px", borderRadius: "0 10px 10px 0",
                     border: "1px solid var(--glass-border)",
                     background: "var(--sup-04, rgba(255,255,255,0.04))",
                     color: "var(--text-muted)", fontSize: "14px", whiteSpace: "nowrap",
@@ -646,21 +637,8 @@ export function UsuariosPage({ session }) {
   return (
     <div style={{ animation: "fadeIn 0.3s ease-in-out" }}>
       {confirmModal}
-      {/* A trilha vale na lista também, e não só nas sub-telas: ela começa no
-          Dashboard, então até a tela de primeiro nível tem de onde ter descido. */}
-      {/* A trilha subiu para a faixa do painel, que a desenha a partir da rota —
-          uma só, no mesmo lugar em toda tela. Ver `CabecalhoDoPainel`. */}
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "24px", flexWrap: "wrap", gap: "12px" }}>
-        {/* O título subiu para a faixa do painel; a âncora do tour fica, porque
-            um passo do primeiro acesso aponta para ela. */}
-        <header data-tour="usuarios-cabecalho" />
-        {/* Vazio: o convite já traz o botão, a tecla e a âncora do tour. */}
-        {semNenhum ? null : (
-          <span data-tour="usuarios-novo">
-            <BtnNovo onClick={abrirCriar} label="Novo Usuário" />
-          </span>
-        )}
-      </div>
+      {/* Título e trilha moram na faixa do painel; a âncora do tour fica. */}
+      <header data-tour="usuarios-cabecalho" />
 
       {/* O link de ativação, quando o e-mail não sai daqui (dev). Aparece uma
           vez, como a senha temporária do super-admin: quem cadastrou passa o
@@ -711,13 +689,16 @@ export function UsuariosPage({ session }) {
       </StatGrid>
       )}
 
-      <div className="glass-panel" style={{ padding: "16px", marginBottom: "20px", display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}>
+      <div className="lst-barra">
         <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por nome, login ou cargo…" />
         <FilterTabs value={statusFilter} onChange={setStatusFilter} options={[
           { key: "all", label: "Todos" },
           { key: "active", label: "Ativos" },
           { key: "inactive", label: "Inativos" },
         ]} />
+        <div className="lst-barra__fim">
+          <span data-tour="usuarios-novo"><BtnNovo onClick={abrirCriar} label="Novo Usuário" /></span>
+        </div>
       </div>
 
       {initialLoading ? (
@@ -726,53 +707,44 @@ export function UsuariosPage({ session }) {
         /* Só o filtro que não achou: a coleção vazia já saiu por cima. */
         <EmptyState mensagem="Nenhum usuário encontrado com estes filtros." />
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-          {visiveis.map((u) => (
-            <div key={u.id} className="glass-panel" style={{
-              display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px",
-              padding: "14px 18px", opacity: u.ativo ? 1 : 0.6,
-            }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "14px", minWidth: 0, flex: 1 }}>
-                <Avatar name={u.nome} size={42} />
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                    <span style={{ fontWeight: "600", fontSize: "15px" }}>{u.nome}</span>
-                    <LoginDoUsuario login={u.login} slug={tenantSlug} />
-                    {/* Sem isto a linha do próprio usuário parece apenas ter
-                        perdido um botão; a marca explica a falta. */}
-                    {u.id === meuId ? <Chip color="var(--accent)">você</Chip> : null}
-                  </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "6px" }}>
-                    {u.cargo?.descricao ? <Chip color="#a78bfa">{u.cargo.descricao}</Chip> : null}
-                    {u.forcaAlterarSenha ? <Chip color="#f59e0b" title="O usuário deverá trocar a senha no próximo acesso">Trocar senha</Chip> : null}
-                    {u.semSenha ? <Chip color="#f59e0b" title="Ainda não criou a senha pelo link do convite">Aguardando ativação</Chip> : null}
-                  </div>
-                </div>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <StatusPill active={u.ativo} />
-                {u.semSenha && u.ativo ? <BtnReenviarConvite onClick={() => reenviarConvite(u)} /> : null}
-                <BtnEditar onClick={() => abrirEditar(u)} />
-                {/* Nada de ação destrutiva na própria linha — nem a
-                    reversível, nem a definitiva. */}
-                {u.id === meuId ? null : u.ativo ? (
-                  <BtnDesativar onClick={() => toggleAtivo(u)} />
-                ) : (
-                  <>
-                    <BtnAtivar onClick={() => toggleAtivo(u)} />
-                    {/* A lixeira só existe para quem já está inativo. Desativar
-                        vira degrau obrigatório do excluir: a pessoa perde o
-                        acesso primeiro, dá tempo de perceber que ainda precisa
-                        dela, e só depois a linha pode ser apagada. Some também
-                        o risco de a lixeira estar a um pixel da desativação e
-                        levar um clique que era para a outra. */}
-                    <BtnExcluir onClick={() => excluir(u)} />
-                  </>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
+        <TabelaDaLista
+          colunas={[
+            { key: "nome", titulo: "Usuário", valor: (u) => u.nome, celula: (u) => (
+              <span className="lst-nome">
+                <Avatar name={u.nome} size={34} />
+                {/* Sem o "você" a linha da própria pessoa parece apenas ter
+                    perdido ações; a marca explica a falta. */}
+                <span>{u.nome} {u.id === meuId ? <Chip color="var(--accent)">você</Chip> : null}<small><LoginDoUsuario login={u.login} slug={tenantSlug} /></small></span>
+              </span>
+            ) },
+            { key: "cargo", titulo: "Cargo", valor: (u) => u.cargo?.descricao, celula: (u) => u.cargo?.descricao || "—" },
+            { key: "email", titulo: "E-mail", valor: (u) => u.email, celula: (u) => u.email || "Sem e-mail" },
+            { key: "acesso", titulo: "Acesso", valor: (u) => (u.semSenha ? 0 : u.forcaAlterarSenha ? 1 : 2), celula: (u) => (
+              u.semSenha ? <Chip color="#f59e0b" title="Ainda não criou a senha pelo link do convite">Aguardando ativação</Chip>
+              : u.forcaAlterarSenha ? <Chip color="#f59e0b" title="O usuário deverá trocar a senha no próximo acesso">Trocar senha</Chip>
+              : "Em dia"
+            ) },
+            { key: "ativo", titulo: "Situação", valor: (u) => (u.ativo ? 0 : 1), celula: (u) => <StatusPill active={u.ativo} /> },
+          ]}
+          linhas={visiveis}
+          nomeDaLinha={(u) => u.nome}
+          inativa={(u) => !u.ativo}
+          aoAbrir={abrirEditar}
+          acoes={(u) => [
+            { key: "editar", rotulo: "Editar", Icone: PencilSimple, aoClicar: () => abrirEditar(u) },
+            u.semSenha && u.ativo ? { key: "convite", rotulo: "Reenviar convite", Icone: PaperPlaneTilt, aoClicar: () => reenviarConvite(u) } : null,
+            /* Nada de ação destrutiva na própria linha — nem a reversível, nem a
+               definitiva. E excluir só existe para quem já está inativo: a pessoa
+               perde o acesso primeiro, dá tempo de perceber que ainda precisa dela. */
+            u.id === meuId ? null
+              : u.ativo ? { key: "desativar", rotulo: "Desativar", Icone: Prohibit, perigo: true, aoClicar: () => toggleAtivo(u) }
+              : { key: "ativar", rotulo: "Reativar", Icone: CheckCircle, aoClicar: () => toggleAtivo(u) },
+            u.id !== meuId && !u.ativo && podeExcluir() ? { key: "excluir", rotulo: "Excluir", Icone: Trash, perigo: true, aoClicar: () => excluir(u) } : null,
+          ]}
+          porPagina={50}
+          nome={["usuário", "usuários"]}
+          volta={`${search}|${statusFilter}`}
+        />
       )}
       </>
       )}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { api } from "../api";
 
 /* O relatório abre como a pessoa deixou, também em outro computador.
@@ -27,7 +28,24 @@ export function restaurar(padrao, guardado, hoje = hojeISO()) {
   return f;
 }
 
-/** `[filtros, mudar({ campo: valor })]`, lembrados por pessoa e por tela. */
+/**
+ * Roda `aoChegar(parametros, state)` a cada chegada por um endereço novo, mesmo
+ * com a tela já aberta: é por ele que a busca do painel (Ctrl+K) entrega o
+ * termo, o dia ou a pergunta.
+ */
+export function useChegada(aoChegar) {
+  const { search, state, key } = useLocation();
+  const vista = useRef(null);
+  useEffect(() => {
+    if (vista.current === key) return;
+    vista.current = key;
+    aoChegar(new URLSearchParams(search), state);
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** `[filtros, mudar({ campo: valor }, guardar)]`, lembrados por pessoa e por
+ *  tela. Com `guardar` falso a mudança vale agora e não vira lembrança: é a de
+ *  quem chegou por um link, e não a escolha da pessoa. */
 export function useFiltrosLembrados(tela, session, padrao) {
   const chave = `omnimob_filtros_${session?.usuario?.id}_${tela}`;
   const [filtros, setFiltros] = useState(() => {
@@ -38,13 +56,14 @@ export function useFiltrosLembrados(tela, session, padrao) {
     return restaurar(padrao, remoto && (!local || remoto.dia > local.dia) ? remoto : local);
   });
   const primeira = useRef(true);
+  const semGuardar = useRef(false);
   useEffect(() => {
-    if (primeira.current) { primeira.current = false; return undefined; }
+    if (primeira.current || semGuardar.current) { primeira.current = semGuardar.current = false; return undefined; }
     const guardar = { filtros, dia: hojeISO() };
     try { localStorage.setItem(chave, JSON.stringify(guardar)); } catch { /* sem espaço: fica só no servidor */ }
     if (session?.demo) return undefined;
     const t = setTimeout(() => api.guardarFiltros(tela, guardar).catch(() => {}), 1500);
     return () => clearTimeout(t);
   }, [filtros]); // eslint-disable-line react-hooks/exhaustive-deps
-  return [filtros, (mudanca) => setFiltros((f) => ({ ...f, ...mudanca }))];
+  return [filtros, (mudanca, guardar = true) => { semGuardar.current = !guardar; setFiltros((f) => ({ ...f, ...mudanca })); }];
 }

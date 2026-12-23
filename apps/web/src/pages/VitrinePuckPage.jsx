@@ -23,6 +23,7 @@ import { CartaoDaGaveta } from "../puck/PreviaDaPeca.jsx";
 import { BarraDaSelecao } from "../puck/BarraDaSelecao.jsx";
 import { documentoDaVersao, lerHistorico, quandoFoi } from "../puck/historicoDeVersoes.js";
 import { criarAutosave } from "../puck/autosave.js";
+import { useConfirm } from "../components/ConfirmModal.jsx";
 import { BUILDER_TEMPLATES } from "../components/builder/data/templates";
 import { PreviaDoModelo } from "../components/builder/data/PreviaDoModelo.jsx";
 import { baseDaVitrine } from "../utils/enderecoVitrine";
@@ -168,6 +169,7 @@ const TELAS = [
 
 export function VitrinePuckPage() {
   const { tenantSlug } = useParams();
+  const { confirm, modal } = useConfirm();
   const [carga, setCarga] = useState({ estado: "carregando" });
   const [avisosAbertos, setAvisosAbertos] = useState(true);
   const [recado, setRecado] = useState("");
@@ -521,7 +523,7 @@ export function VitrinePuckPage() {
   }
 
   async function descartarRascunho() {
-    if (!window.confirm("Descartar as alterações não publicadas? A página volta a ser a que está no ar.")) return;
+    if (!(await confirm("A página volta a ser a que está no ar, e o que não foi publicado se perde.", "Descartar alterações"))) return;
     autosave.descartar();
     try {
       await api.descartarRascunhoDaVitrine(tenantSlug);
@@ -637,6 +639,7 @@ export function VitrinePuckPage() {
 
   return (
     <div ref={caixa} className="puck-caixa" style={{ height: altura }}>
+      {modal}
       {/* As fotos dos imóveis chegam ao campo de imagem do banner por aqui —
           os mesmos imóveis que a prancheta já desenha. Ver `CampoImagemDoBanner`. */}
       <FotosDoAcervo imoveis={carga.properties}>

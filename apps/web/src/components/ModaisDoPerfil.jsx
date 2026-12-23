@@ -268,6 +268,7 @@ function Aviso({ tipo = "info", children }) {
 }
 
 const ATALHOS = [
+  { onde: "Qualquer tela", teclas: "Ctrl + K", faz: "Abre a busca: telas, imóveis, clientes, leads, negócios (⌘ + K no Mac)" },
   { onde: "Editor de vitrine", teclas: "Ctrl + Z", faz: "Desfaz o último movimento" },
   { onde: "Editor de vitrine", teclas: "Ctrl + Y", faz: "Refaz" },
   { onde: "Editor de vitrine", teclas: "Ctrl + Shift + Z", faz: "Refaz (alternativo)" },

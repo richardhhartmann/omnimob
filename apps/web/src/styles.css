@@ -150,7 +150,7 @@ body {
    de brigar com um limite fixo, e é o mesmo valor que a faixa usa — as duas
    caixas alinham sozinhas. */
 .main-content {
-  padding: 32px 28px 48px;
+  padding: 16px 28px 48px;
   width: 100%;
   max-width: none;
   margin: 0;
@@ -448,7 +448,6 @@ button:disabled {
 .metric-label {
   color: var(--text-muted);
   font-size: 13px;
-  text-transform: uppercase;
   letter-spacing: 1px;
   margin-bottom: 8px;
 }
@@ -495,7 +494,6 @@ button:disabled {
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
-  text-transform: uppercase;
   letter-spacing: 0.5px;
   background: rgba(255, 255, 255, 0.1);
 }
@@ -1345,7 +1343,7 @@ html[data-tema-painel="claro"] .seq-marca { background: rgba(15,23,42,0.08); }
   display: grid; gap: 7px;
 }
 .lista-editavel__rotulo {
-  font-size: 10px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
+  font-size: 11px; font-weight: 700;
   color: rgba(230,232,238,0.6);
 }
 .lista-editavel__itens { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
@@ -4959,39 +4957,11 @@ html[data-tema-painel="claro"] .sel-menu {
    de vermelho continua lendo pelo ícone.
    ────────────────────────────────────────────────────────────────────────── */
 
-.aud-filtros {
-  display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
-  padding: 14px 16px;
-}
-.aud-filtros select,
-.aud-filtros input {
-  width: auto; padding: 8px 11px; font-size: 13px; border-radius: 9px;
-}
-.aud-busca {
-  display: flex; align-items: center; gap: 8px; flex: 1 1 240px;
-  padding: 0 11px; border-radius: 9px;
-  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
-  color: var(--text-muted);
-}
-.aud-busca input {
-  flex: 1; background: none; border: none; padding: 9px 0; outline: none;
-  color: inherit; font-size: 13px;
-}
-.aud-data {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 12.5px; color: var(--text-muted); white-space: nowrap;
-}
-.aud-limpar {
-  width: auto; display: inline-flex; align-items: center; gap: 5px;
-  padding: 7px 12px; border-radius: 999px; font-size: 12px;
-  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
-  color: inherit; box-shadow: none; transform: none;
-}
 
 .aud-dia { padding: 6px 0 2px; }
 .aud-dia__titulo {
   margin: 0; padding: 10px 16px 6px;
-  font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
+  font-size: 11px; font-weight: 700;
   color: var(--text-muted);
 }
 .aud-lista { list-style: none; margin: 0; padding: 0; }
@@ -5039,7 +5009,7 @@ html[data-tema-painel="claro"] .sel-menu {
 
 .aud-campos__titulo {
   display: block; margin-bottom: 6px;
-  font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  font-size: 11px; font-weight: 700;
   color: var(--text-muted);
 }
 .aud-campos ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -5061,14 +5031,12 @@ html[data-tema-painel="claro"] .sel-menu {
    `currentColor`, para valer nos dois temas do painel sem regra duplicada. */
 .sup { display: flex; flex-direction: column; gap: 16px; }
 .sup-cabeca { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.sup-cabeca__titulo { margin: 0 0 4px; font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-.sup-cabeca__sub { margin: 0; font-size: 14px; color: var(--text-muted); }
-.sup-cabeca__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; }
+.sup-cabeca__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; margin-left: auto; }
 .sup-botao {
   width: auto; display: inline-flex; align-items: center; gap: 7px;
   padding: 8px 14px; font-size: 12.5px; font-weight: 600; border-radius: 10px; text-decoration: none;
 }
-.sup-botao--primario { background: var(--accent, var(--accent)); color: #fff; border: none; }
+.sup-botao--primario { background: var(--accent); color: var(--accent-tinta, #fff); border: none; }
 .sup-botao:disabled { opacity: 0.55; cursor: default; }
 
 .sup-aviso { margin: 0; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 11px; font-size: 13px; line-height: 1.5; }
@@ -5076,7 +5044,6 @@ html[data-tema-painel="claro"] .sel-menu {
 .sup-aviso--ok { background: rgba(16,185,129,0.10); border: 1px solid rgba(16,185,129,0.28); color: #10b981; }
 .sup-aviso--erro { background: rgba(239,68,68,0.10); border: 1px solid rgba(239,68,68,0.28); color: #ef4444; }
 
-.sup-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .sup-segmento {
   display: inline-flex; gap: 3px; padding: 3px; border-radius: 11px;
   background: color-mix(in srgb, currentColor 5%, transparent); border: 1px solid color-mix(in srgb, currentColor 10%, transparent);
@@ -5168,20 +5135,7 @@ html[data-tema-painel="claro"] .sel-menu {
   .sup-item__topo { flex-wrap: wrap; }
 }
 
-.aud-paginacao {
-  display: flex; align-items: center; justify-content: center; gap: 16px;
-  font-size: 12.5px; color: var(--text-muted);
-}
-.aud-paginacao button {
-  width: auto; padding: 7px 14px; border-radius: 9px; font-size: 12.5px;
-  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
-  color: inherit; box-shadow: none; transform: none;
-}
-.aud-paginacao button:disabled { opacity: 0.4; cursor: not-allowed; }
-
 @media (max-width: 720px) {
-  .aud-filtros select, .aud-filtros input { width: 100%; }
-  .aud-busca { flex-basis: 100%; }
   .aud-item__linha { flex-direction: column; gap: 3px; }
 }
 
@@ -5718,14 +5672,14 @@ html[data-tema-painel="claro"] .sel-menu {
 .lead-atend {
   display: flex; flex-direction: column; gap: 10px;
   margin-top: 12px; padding-top: 12px;
-  border-top: 1px solid rgba(255,255,255,0.06);
+  border-top: 1px solid var(--linha-06, rgba(255,255,255,0.06));
 }
 
 /* O funil como uma régua contínua e não como botões soltos: a forma diz que
    existe uma ordem, que é a informação que o corretor usa. */
 .lead-funil {
   display: flex; flex-wrap: wrap; gap: 2px;
-  background: rgba(0,0,0,0.22); border: 1px solid rgba(255,255,255,0.07);
+  background: var(--codigo-fundo, rgba(0,0,0,0.22)); border: 1px solid var(--linha-07, rgba(255,255,255,0.07));
   border-radius: 9px; padding: 3px; width: fit-content; max-width: 100%;
 }
 .ds-shell .lead-funil__passo {
@@ -5736,10 +5690,10 @@ html[data-tema-painel="claro"] .sel-menu {
   transition: background 0.16s ease, color 0.16s ease;
 }
 .ds-shell .lead-funil__passo:hover:not(.is-ativo):not(:disabled) {
-  background: rgba(255,255,255,0.05); color: var(--text-main); box-shadow: none; transform: none;
+  background: var(--sup-05, rgba(255,255,255,0.05)); color: var(--text-main); box-shadow: none; transform: none;
 }
 .ds-shell .lead-funil__passo.is-ativo {
-  color: #fff;
+  color: var(--text-main);
   background: color-mix(in srgb, var(--cor) 26%, transparent);
   border-color: color-mix(in srgb, var(--cor) 46%, transparent);
   box-shadow: none; transform: none;
@@ -5753,20 +5707,20 @@ html[data-tema-painel="claro"] .sel-menu {
 .ds-shell .lead-hist__botao {
   width: auto; display: inline-flex; align-items: center; gap: 6px;
   padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
-  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+  background: var(--sup-04, rgba(255,255,255,0.04)); border: 1px solid var(--linha-10, rgba(255,255,255,0.1));
   color: var(--text-muted); box-shadow: none; transform: none;
 }
-.ds-shell .lead-hist__botao:hover { color: var(--text-main); background: rgba(255,255,255,0.07); box-shadow: none; transform: none; }
+.ds-shell .lead-hist__botao:hover { color: var(--text-main); background: var(--sup-07, rgba(255,255,255,0.07)); box-shadow: none; transform: none; }
 
 .lead-hist {
   display: flex; flex-direction: column; gap: 10px;
   padding: 12px; border-radius: 10px;
-  background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.07);
+  background: var(--sup-02, rgba(255,255,255,0.025)); border: 1px solid var(--linha-07, rgba(255,255,255,0.07));
 }
 .lead-hist__form { display: flex; gap: 8px; }
 .lead-hist__form input {
   flex: 1; padding: 9px 12px; font-size: 13px; border-radius: 8px;
-  background: rgba(0,0,0,0.22); border: 1px solid rgba(255,255,255,0.1); color: inherit;
+  background: var(--codigo-fundo, rgba(0,0,0,0.22)); border: 1px solid var(--linha-10, rgba(255,255,255,0.1)); color: inherit;
 }
 .ds-shell .lead-hist__form button {
   width: auto; padding: 9px 16px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
@@ -5781,7 +5735,7 @@ html[data-tema-painel="claro"] .sel-menu {
 }
 .lead-hist__ponto { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; align-self: center; }
 .lead-hist__tipo {
-  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  font-size: 11px; font-weight: 700;
   color: var(--text-muted); min-width: 108px;
 }
 .lead-hist__texto { flex: 1; min-width: 140px; word-break: break-word; }
@@ -6045,7 +5999,7 @@ html[data-tema-painel="claro"] .sel-menu {
 }
 .ia-bloqueio__selo {
   display: inline-flex; align-items: center; gap: 5px;
-  font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  font-size: 11px; font-weight: 700;
   color: #d4af37;
 }
 .ia-bloqueio h4 { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.3; }
@@ -6106,10 +6060,8 @@ html[data-tema-painel="claro"] .sel-menu {
   padding: 2px 6px;
   border-radius: 5px;
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   line-height: 1;
   white-space: nowrap;
   color: #fbbf24;
@@ -6522,9 +6474,7 @@ main[data-tema="claro"] .api-grupo { border-left: 2px solid var(--linha-08); pad
 .api-grupo__nome {
   display: block;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 11px;
   color: var(--text-muted);
   margin-bottom: 7px;
 }
@@ -6599,9 +6549,7 @@ main[data-tema="claro"] .api-grupo { border-left: 2px solid var(--linha-08); pad
 }
 .api-exemplo > span {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 11px;
   color: var(--text-muted);
 }
 /* `overflow-x` na caixa e não quebra de linha: um comando de terminal quebrado
@@ -6658,7 +6606,7 @@ main[data-tema="claro"] .api-grupo { border-left: 2px solid var(--linha-08); pad
 .api-escopos__grupo { display: flex; flex-direction: column; gap: 6px; }
 .api-escopos__grupo > span {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-muted);
+  font-size: 11px; color: var(--text-muted);
 }
 .api-escopo-item { display: flex; flex-direction: row; align-items: center; gap: 9px; font-size: 13px; cursor: pointer; }
 .api-escopo-item em { font-style: normal; font-size: 11px; color: #fbbf24; }
@@ -6681,7 +6629,7 @@ main[data-tema="claro"] .api-grupo { border-left: 2px solid var(--linha-08); pad
   padding: 2px 7px; border-radius: 6px; background: rgba(255, 255, 255, 0.06); color: var(--text-muted);
 }
 .api-chave__selo {
-  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  font-size: 11px; font-weight: 700;
   padding: 2px 8px; border-radius: 999px;
   color: #fca5a5; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.28);
 }
@@ -7504,10 +7452,14 @@ main[data-tema="claro"] .inicio-atalho:hover {
 /* O selo da tecla DENTRO do botão de novo registro. Sobre o fundo do acento,
    ele não pode usar a caixa cinza do selo de canto — vira um borrão. Aqui é só
    a letra, num véu claro. */
-.tecla-atalho--no-botao {
+/* Classe dupla: a regra base (`.tecla-atalho`) vem mais abaixo na folha e
+   vencia esta, deixando a letra cinza translúcida sobre o acento. A cor é a do
+   próprio botão, então vale nos dois temas e em qualquer fundo. */
+.tecla-atalho.tecla-atalho--no-botao {
   position: static; margin-left: 4px; padding: 1px 5px;
-  background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.28);
-  color: #fff; opacity: 0.9;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  border-color: color-mix(in srgb, currentColor 32%, transparent);
+  color: inherit;
 }
 
 /* ── Paginação da grade de índices ──────────────────────────────────────────
@@ -7698,7 +7650,6 @@ main[data-tema="claro"] {
   --passo-borda: rgba(15, 23, 42, 0.14);
   --passo-trilho: rgba(15, 23, 42, 0.1);
   --passo-travado-fundo: rgba(15, 23, 42, 0.03);
-  --passo-travado-cor: rgba(15, 23, 42, 0.35);
 }
 
 /* ── Cartão de prévia do imóvel (.pf-previa) ── */
@@ -8099,6 +8050,26 @@ main[data-tema="claro"] [style*="color: rgb(199, 210, 254)"],
 main[data-tema="claro"] [style*="#c7d2fe"] { color: var(--accent-hover) !important; }
 main[data-tema="claro"] [style*="color: rgb(129, 140, 248)"],
 main[data-tema="claro"] [style*="#818cf8"] { color: var(--accent-hover) !important; }
+/* Os tons das etiquetas (contato, imóvel, cargo, "Ativo") e dos números de
+   ganho. `^` e `; ` prendem à propriedade `color`: sem isso `border-color` com
+   o mesmo valor também casaria. */
+main[data-tema="claro"] :is([style^="color: rgb(134, 239, 172)"], [style*="; color: rgb(134, 239, 172)"]) { color: #15803d !important; }
+main[data-tema="claro"] :is([style^="color: rgb(37, 211, 102)"], [style*="; color: rgb(37, 211, 102)"]) { color: #15803d !important; }
+main[data-tema="claro"] :is([style^="color: rgb(34, 197, 94)"], [style*="; color: rgb(34, 197, 94)"]) { color: #15803d !important; }
+main[data-tema="claro"] :is([style^="color: rgb(52, 211, 153)"], [style*="; color: rgb(52, 211, 153)"]) { color: #047857 !important; }
+main[data-tema="claro"] :is([style^="color: rgb(16, 185, 129)"], [style*="; color: rgb(16, 185, 129)"]) { color: #047857 !important; }
+main[data-tema="claro"] :is([style^="color: rgb(167, 139, 250)"], [style*="; color: rgb(167, 139, 250)"]) { color: #6d28d9 !important; }
+main[data-tema="claro"] :is([style^="color: rgb(196, 181, 253)"], [style*="; color: rgb(196, 181, 253)"]) { color: #6d28d9 !important; }
+main[data-tema="claro"] :is([style^="color: rgb(139, 92, 246)"], [style*="; color: rgb(139, 92, 246)"]) { color: #6d28d9 !important; }
+main[data-tema="claro"] :is([style^="color: rgb(14, 165, 233)"], [style*="; color: rgb(14, 165, 233)"]) { color: #0369a1 !important; }
+main[data-tema="claro"] :is([style^="color: rgb(56, 189, 248)"], [style*="; color: rgb(56, 189, 248)"]) { color: #0369a1 !important; }
+main[data-tema="claro"] :is([style^="color: rgb(239, 68, 68)"], [style*="; color: rgb(239, 68, 68)"]) { color: #b91c1c !important; }
+main[data-tema="claro"] :is([style^="color: rgb(245, 158, 11)"], [style*="; color: rgb(245, 158, 11)"]) { color: #a16207 !important; }
+main[data-tema="claro"] :is([style^="color: rgb(232, 207, 122)"], [style*="; color: rgb(232, 207, 122)"]) { color: #856518 !important; }
+main[data-tema="claro"] :is([style^="color: rgb(148, 163, 184)"], [style*="; color: rgb(148, 163, 184)"]) { color: #64748b !important; }
+html[data-tema-painel="claro"] .error { color: #b91c1c; }
+html[data-tema-painel="claro"] .pfb__abrir { color: #6d28d9; }
+html[data-tema-painel="claro"] .lead-atend__marca--alerta { color: #a16207; }
 
 /* ═══ MENU DO PERFIL ═════════════════════════════════════════════════════════
    O balão que sobe do rodapé da barra lateral, e os dois modais que ele abre.
@@ -8159,100 +8130,127 @@ main[data-tema="claro"] [style*="#818cf8"] { color: var(--accent-hover) !importa
      descobre por hover uma coisa que não sabe que existe.
    ────────────────────────────────────────────────────────────────────────── */
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   A BUSCA DE ATALHOS (.bat) — a paleta de comandos do painel
-   ═══════════════════════════════════════════════════════════════════════════
+/* ── A BUSCA DO PAINEL (Ctrl+K) ──────────────────────────────────────────────
 
-   Ver `components/BuscaDeAtalhos.jsx`. Ela sai por portal para o <body>, pelo
-   motivo de sempre nesta base: o `<Outlet>` do AdminLayout tem um `transform`
-   residual da animação de entrada, e `position: fixed` lá dentro passa a medir
-   por ele em vez de pela janela.
+   Ver `components/BuscaDoPainel.jsx`. Uma tela inteira por cima do painel, com
+   as cores da moldura (`--s-*`): claro, escuro e o acento vêm junto. Fica acima
+   dos modais e abaixo das torradas e do tour. */
 
-   ── ESCURA NOS DOIS TEMAS ──
-
-   Como o menu do perfil e os três pontinhos. Ela é uma camada FLUTUANTE sobre a
-   página, não parte dela — e no tema claro uma caixa branca sobre um fundo
-   branco desbotado perderia a borda que a separa do que está atrás. */
-
-.bat-raiz {
+.ds-shell .bsc {
   position: fixed; inset: 0; z-index: 9600;
-  display: flex; align-items: flex-start; justify-content: center;
-  padding: 12vh 20px 20px;
+  display: flex; flex-direction: column;
+  background: var(--s-bg); color: var(--s-strong);
+  animation: bscEntra 0.16s ease-out both;
 }
-.bat-veu {
-  position: absolute; inset: 0;
-  background: rgba(5, 7, 12, 0.62);
-  backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+@keyframes bscEntra { from { opacity: 0; transform: scale(0.99); } }
+/* Saindo, ela não recebe clique: o que está embaixo já é a tela nova. */
+.ds-shell .bsc.is-saindo { animation: bscSai 0.15s ease-in forwards; pointer-events: none; }
+@keyframes bscSai { to { opacity: 0; transform: scale(0.99); } }
+.ds-shell .bsc button {
+  width: auto; border: 0; border-radius: 8px; background: transparent; color: var(--s-text);
+  box-shadow: none; transform: none; font-family: inherit; font-weight: 500; white-space: nowrap;
 }
-.bat-caixa {
-  position: relative; width: min(560px, 100%);
-  display: flex; flex-direction: column; max-height: 70vh;
-  border-radius: 16px; overflow: hidden;
-  background: #14161d; border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.9);
-  animation: batEntra 0.16s cubic-bezier(0.22, 1, 0.36, 1);
-}
-@keyframes batEntra { from { opacity: 0; transform: translateY(-8px) scale(0.99); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .bat-caixa { animation: none; } }
-
-.bat-campo {
-  display: flex; align-items: center; gap: 11px;
-  padding: 15px 17px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  color: #64748b; flex: none;
-}
-.bat-campo input {
-  flex: 1; min-width: 0; padding: 0; border: 0; outline: none;
-  background: transparent; color: #f1f5f9;
-  font-family: inherit; font-size: 15px;
-}
-.bat-campo input::placeholder { color: #556070; }
-.bat-campo kbd, .bat-rodape kbd {
-  padding: 2px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 600;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: #94a3b8; background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+.ds-shell .bsc button:hover { background: var(--s-hover); color: var(--s-strong); }
+.ds-shell .bsc button:focus-visible { outline: 2px solid var(--modulo-acento); outline-offset: -2px; }
+.ds-shell .bsc kbd {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 5px;
+  font-family: var(--s-mono); font-size: 10.5px; font-weight: 600; line-height: 1; white-space: nowrap;
+  color: var(--s-strong); background: var(--s-hover); border: 1px solid var(--s-border);
 }
 
-.bat-lista { flex: 1; min-height: 0; overflow-y: auto; padding: 7px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent; }
-.bat-titulo {
-  display: block; padding: 6px 10px 4px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #556070;
+.ds-shell .bsc__barra {
+  position: relative; flex: none; display: flex; align-items: center; gap: 12px;
+  height: 64px; padding: 0 20px 0 24px; border-bottom: 1px solid var(--s-border);
 }
-.bat-vazio { margin: 0; padding: 22px 14px; text-align: center; font-size: 12.5px; line-height: 1.6; color: #7c8798; }
+.ds-shell .bsc__lupa { flex: none; color: var(--modulo-acento); }
+.ds-shell .bsc__campo {
+  flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; outline: none; box-shadow: none;
+  background: transparent; color: var(--s-strong); font-family: inherit; font-size: 16px; font-weight: 500;
+}
+.ds-shell .bsc__campo::placeholder { color: var(--s-text); opacity: 0.85; }
+.ds-shell .bsc__fechar { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 7px 0 10px; font-size: 13px; }
+/* O fio que corre sob a barra enquanto o servidor não responde. */
+.ds-shell .bsc__carregando {
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--modulo-acento), transparent) no-repeat;
+  background-size: 40% 100%; animation: bscCarrega 1s ease-in-out infinite;
+}
+@keyframes bscCarrega { from { background-position: -70% 0; } to { background-position: 170% 0; } }
 
-.ds-shell .bat-item, .bat-item {
-  display: flex; align-items: center; gap: 11px; width: 100%;
-  padding: 9px 10px; border-radius: 9px; border: 0;
-  background: transparent; box-shadow: none; transform: none;
-  font-family: inherit; font-size: 13.5px; font-weight: 500; text-align: left;
-  color: #cbd5e1; cursor: pointer;
-}
-/* O destaque é UM SÓ e é o do teclado — o hover apenas move o destaque (ver o
-   `onMouseMove` no componente), em vez de acender um segundo item. Dois itens
-   acesos ao mesmo tempo fariam o Enter parecer imprevisível. */
-.ds-shell .bat-item.is-marcado, .bat-item.is-marcado {
-  background: rgba(255, 255, 255, 0.08); color: #f8fafc;
-  box-shadow: none; transform: none;
-}
-.bat-item__icone { display: flex; flex: none; color: #7c8798; }
-.bat-item.is-marcado .bat-item__icone { color: var(--modulo-acento, var(--accent)); }
-.bat-item__texto { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
-.bat-item__texto small { font-size: 11px; font-weight: 400; color: #6b7688; }
-.bat-item__selo {
-  flex: none; font-size: 8.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  padding: 2px 6px; border-radius: 5px;
-  color: #d4af37; background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.28);
-}
-.bat-item__enter { flex: none; color: #6b7688; display: flex; }
+.ds-shell .bsc__corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 28px 32px 32px; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--s-strong) 24%, transparent) transparent; }
+.ds-shell .bsc__corpo > * { max-width: 1240px; margin-left: auto; margin-right: auto; }
 
-.bat-rodape {
-  display: flex; gap: 16px; flex: none;
-  padding: 9px 15px; border-top: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 11px; color: #6b7688;
+.ds-shell .bsc__abas { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 24px; }
+.ds-shell .bsc .bsc__aba { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; font-size: 13.5px; }
+.ds-shell .bsc__aba span { font-size: 12px; font-variant-numeric: tabular-nums; opacity: 0.8; }
+.ds-shell .bsc .bsc__aba.is-on { color: var(--s-strong); background: color-mix(in srgb, var(--modulo-acento) 20%, transparent); }
+
+.ds-shell .bsc__grupo + .bsc__grupo { margin-top: 24px; }
+.ds-shell .bsc__grupo-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin-bottom: 4px; padding-left: 14px; }
+.ds-shell .bsc__grupo-cab h3 { margin: 0; font-family: inherit; font-size: 12.5px; font-weight: 600; color: var(--s-text); }
+.ds-shell .bsc__grupo-cab button { height: 28px; padding: 0 10px; font-size: 12.5px; }
+
+/* O nome numa coluna e o "onde fica" na outra. O escolhido é um só, pelo
+   teclado ou pelo ponteiro. */
+.ds-shell .bsc__item {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; gap: 12px;
+  min-height: 46px; padding: 6px 14px; border-bottom: 1px solid var(--s-sep);
+  color: var(--s-strong); text-decoration: none; scroll-margin: 40px;
 }
-.bat-rodape span { display: inline-flex; align-items: center; gap: 5px; }
+.ds-shell .bsc__item.is-ativo { background: color-mix(in srgb, var(--modulo-acento) 16%, transparent); box-shadow: inset 2px 0 0 var(--modulo-acento); }
+.ds-shell .bsc__icone { position: relative; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; color: var(--s-text); }
+.ds-shell .bsc__item.is-ativo .bsc__icone, .ds-shell .bsc__grupo.is-ia .bsc__icone { color: var(--modulo-acento); }
+/* A foto por cima do ícone: se não carregar, ela some e o ícone fica. */
+.ds-shell .bsc__icone img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 6px; object-fit: cover; }
+.ds-shell .bsc__titulo { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ds-shell .bsc__titulo em { margin-left: 8px; padding: 1px 6px; border-radius: 5px; font-size: 11px; font-style: normal; font-weight: 600; color: var(--modulo-acento); background: color-mix(in srgb, var(--modulo-acento) 14%, transparent); }
+.ds-shell .bsc__desc { font-size: 13px; color: var(--s-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ds-shell .bsc__aviso { margin: 18px auto 0; padding-left: 14px; font-size: 13.5px; line-height: 1.5; color: var(--s-text); }
+.ds-shell .bsc__aviso:empty { display: none; }
+.ds-shell .bsc__aviso strong { color: var(--s-strong); }
+.ds-shell .bsc__aviso.is-erro { color: #f87171; }
+.ds-shell[data-tema="claro"] .bsc__aviso.is-erro { color: #b91c1c; }
+
+.ds-shell .bsc__rodape { flex: none; display: flex; justify-content: center; gap: 20px; padding: 10px 24px; border-top: 1px solid var(--s-border); font-size: 12px; color: var(--s-text); }
+.ds-shell .bsc__rodape span { display: inline-flex; align-items: center; gap: 5px; }
+
+/* A busca vazia. A grade some nas bordas; a máscara fica no `::before` para os
+   quadros da beira continuarem inteiros. */
+.ds-shell .bsc__vazio { display: flex; flex-direction: column; align-items: center; margin-bottom: 28px; }
+.ds-shell .bsc__ilustracao { position: relative; width: min(600px, 100%); aspect-ratio: 2 / 1; }
+.ds-shell .bsc__ilustracao::before {
+  content: ""; position: absolute; inset: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--s-strong) 12%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--s-strong) 12%, transparent) 1px, transparent 1px);
+  background-size: 75px 75px; background-position: center;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 35%, transparent 72%);
+  mask-image: radial-gradient(ellipse at center, #000 35%, transparent 72%);
+}
+.ds-shell .bsc__quadro {
+  position: absolute; width: 50px; height: 50px; transform: translate(-50%, -50%);
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--s-strong) 22%, transparent); background: var(--s-bg); color: var(--s-strong);
+}
+.ds-shell .bsc__quadro.is-centro {
+  left: 50%; top: 50%; width: 110px; height: 110px; color: var(--modulo-acento);
+  border-color: color-mix(in srgb, var(--modulo-acento) 70%, transparent); background: color-mix(in srgb, var(--modulo-acento) 10%, var(--s-bg));
+}
+.ds-shell .bsc__vazio p { margin: 16px 0 0; max-width: 540px; text-align: center; font-size: 13px; line-height: 1.5; color: var(--s-text); }
+
+@media (max-width: 640px) {
+  .ds-shell .bsc__barra { padding: 0 8px 0 16px; }
+  .ds-shell .bsc__fechar span, .ds-shell .bsc__fechar kbd, .ds-shell .bsc__rodape { display: none; }
+  .ds-shell .bsc .bsc__fechar { width: 44px; height: 44px; justify-content: center; padding: 0; }
+  .ds-shell .bsc__corpo { padding: 18px 12px 24px; }
+  .ds-shell .bsc__abas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .ds-shell .bsc__item { grid-template-columns: 30px minmax(0, 1fr); row-gap: 2px; }
+  .ds-shell .bsc__desc { grid-column: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-shell .bsc, .ds-shell .bsc.is-saindo, .ds-shell .bsc__carregando { animation: none; }
+  .ds-shell .bsc.is-saindo { opacity: 0; }
+}
 
 /* ── A faixa do painel no tema claro ────────────────────────────────────────
    Só os tons: a estrutura é a mesma. O `color-mix` da faixa usa
@@ -8279,14 +8277,6 @@ main[data-tema="claro"] [style*="#818cf8"] { color: var(--accent-hover) !importa
      desta regra vencia o "transparente" do repouso e o claro ficava com a
      linha sempre. */
 }
-.ds-coluna[data-tema="claro"] .ds-busca {
-  background: #ffffff; border-color: rgba(15, 23, 42, 0.12);
-}
-.ds-coluna[data-tema="claro"] .ds-busca:hover { background: #ffffff; border-color: rgba(15, 23, 42, 0.24); }
-.ds-coluna[data-tema="claro"] .ds-busca__tecla {
-  background: rgba(15, 23, 42, 0.05); border-color: rgba(15, 23, 42, 0.1);
-}
-
 .mkb-hospedeiro { position: relative; }
 .mkb-caixa { display: inline-flex; }
 
@@ -8300,7 +8290,9 @@ main[data-tema="claro"] [style*="#818cf8"] { color: var(--accent-hover) !importa
 .mkb-hospedeiro:hover .mkb,
 .mkb-hospedeiro:focus-within .mkb,
 .mkb.is-aberto,
-.mkb.tem-badge { opacity: 1; }
+.mkb.tem-badge,
+.mkb-caixa.is-linha .mkb { opacity: 1; }
+.ds-shell .mkb-caixa.is-linha .mkb { width: 32px; height: 32px; border-radius: 8px; }
 .ds-shell .mkb:hover, .mkb:hover {
   background: var(--sup-10, rgba(255, 255, 255, 0.1));
   color: var(--text-main); box-shadow: none; transform: none;
@@ -8361,6 +8353,18 @@ main[data-tema="claro"] [style*="#818cf8"] { color: var(--accent-hover) !importa
 .mkb-linha__icone { display: flex; flex: none; color: #94a3b8; }
 .mkb-linha__texto { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .mkb-linha__texto small { font-size: 11px; font-weight: 400; color: #7c8798; line-height: 1.4; }
+/* A ação sem volta fica por último, em vermelho e separada por um fio. */
+.ds-shell .mkb-linha.is-perigo, .mkb-linha.is-perigo { position: relative; color: #f87171; }
+.mkb-linha.is-perigo .mkb-linha__icone { color: inherit; }
+.mkb-linha:not(.is-perigo) + .mkb-linha.is-perigo { margin-top: 11px; }
+.mkb-linha:not(.is-perigo) + .mkb-linha.is-perigo::before {
+  content: ""; position: absolute; left: 6px; right: 6px; top: -6px; height: 1px; background: rgba(255, 255, 255, 0.1);
+}
+html[data-tema-painel="claro"] .mkb-linha.is-perigo,
+html[data-tema-painel="claro"] .mkb-linha.is-perigo:hover { color: #dc2626; }
+html[data-tema-painel="claro"] .mkb-linha.is-perigo::before { background: rgba(15, 23, 42, 0.1); }
+.mkb-linha__tecla { flex: none; font: 500 11.5px/1 inherit; font-family: inherit; opacity: 0.55; }
+.mkb-linha:focus-visible { outline: 2px solid var(--modulo-acento, var(--accent)); outline-offset: -2px; }
 .mkb-linha__badge {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
@@ -8875,7 +8879,7 @@ html[data-tema-painel="claro"] .mp-google small { color: #64748b; }
 .ci-selo {
   margin-left: auto; flex-shrink: 0;
   padding: 3px 9px; border-radius: 999px;
-  font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  font-size: 11px; font-weight: 700;
 }
 .ci-selo.is-on { background: rgba(16,185,129,0.16); color: #34d399; }
 .ci-selo.is-off { background: var(--sup-06, rgba(255,255,255,0.06)); color: var(--text-muted); }
@@ -9162,7 +9166,7 @@ html[data-tema-painel="claro"] .perm-item.is-risco.is-on svg { color: #b45309; }
 .perm-secao__titulo {
   display: block; margin-bottom: 8px;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase;
+  font-size: 11px;
   color: var(--text-muted); font-weight: 500;
 }
 .perm-secao + .perm-secao .perm-secao__titulo {
@@ -9386,9 +9390,15 @@ html[data-tema-painel="claro"] .perm-item.is-on .perm-marca { color: var(--accen
   from { opacity: 0; transform: scale(0.96) translateY(10px); }
   to   { opacity: 1; transform: none; }
 }
+/* A cópia que sai (ver `Modal`): o véu e o cartão voltam pelo caminho da entrada. */
+.mdl-raiz.is-saindo { pointer-events: none; }
+.mdl-raiz.is-saindo > * { animation: mdl-sair 0.16s ease-in forwards; }
+@keyframes mdl-sair { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .mdl-veu, .mdl-cartao { animation: none; }
 }
+.mdl-cartao:focus { outline: none; }
+.mdl-pergunta { margin: 0; font-size: 14px; line-height: 1.6; white-space: pre-line; }
 
 .mdl-x {
   position: absolute; top: 12px; right: 12px;
@@ -9453,8 +9463,8 @@ html[data-tema-painel="claro"] .perm-item.is-on .perm-marca { color: var(--accen
 }
 .pbl-secoes ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .pbl-titulo {
-  display: block; margin: 0 4px 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
-  text-transform: uppercase; color: var(--tinta-55, rgba(255, 255, 255, 0.55));
+  display: block; margin: 0 4px 6px; font-size: 11px; font-weight: 600;
+  color: var(--tinta-55, rgba(255, 255, 255, 0.55));
 }
 .pbl-secao { position: relative; display: flex; align-items: center; border-radius: 9px; }
 .pbl-secao:hover, .pbl-secao.is-selecionada { background: var(--sup-07, rgba(255, 255, 255, 0.07)); }
@@ -9505,8 +9515,8 @@ button.pbl-adicionar:hover:not(:disabled) { color: var(--text-main); border-colo
 }
 .pbl-grupo { padding-top: 10px; }
 .pbl-grupo-nome {
-  display: block; padding: 2px 8px 4px; font-size: 10px; font-weight: 600; letter-spacing: 0.14em;
-  text-transform: uppercase; color: var(--tinta-55, rgba(255, 255, 255, 0.55));
+  display: block; padding: 2px 8px 4px; font-size: 11px; font-weight: 600;
+  color: var(--tinta-55, rgba(255, 255, 255, 0.55));
 }
 .pbl-item { padding: 1px 0; }
 .pbl-caixa {
@@ -10221,7 +10231,7 @@ html[data-tema-painel="claro"] .ea-tela__rota { background: rgba(15, 23, 42, 0.0
 .flow-aviso {
   display: flex; align-items: flex-start; gap: 10px;
   padding: 13px 16px; margin-bottom: 18px; border-radius: 12px;
-  font-size: 13px; line-height: 1.55; color: var(--text-muted);
+  font-size: 13px; line-height: 1.55; color: color-mix(in srgb, var(--text-muted) 55%, var(--text-main));
   background: rgba(212, 175, 55, 0.08);
   border: 1px solid rgba(212, 175, 55, 0.24);
 }
@@ -10247,7 +10257,7 @@ html[data-tema-painel="claro"] .ea-tela__rota { background: rgba(15, 23, 42, 0.0
 .flow-aviso__icone { flex: none; color: #d4af37; margin-top: 2px; }
 .flow-aviso.is-config .flow-aviso__icone { color: var(--modulo-acento, var(--accent)); }
 .flow-aviso strong { color: var(--text-main); }
-.flow-aviso a { color: var(--modulo-acento, var(--accent)); font-weight: 600; }
+.flow-aviso a { color: color-mix(in srgb, var(--modulo-acento, var(--accent)) 70%, var(--text-main)); font-weight: 600; }
 
 /* ── O alerta de negócios parados ──────────────────────────────────────────── */
 
@@ -10275,6 +10285,9 @@ html[data-tema-painel="claro"] .ea-tela__rota { background: rgba(15, 23, 42, 0.0
   box-shadow: none; transform: none; cursor: pointer; font-family: inherit;
   transition: background 0.15s ease;
 }
+/* As barras e os atalhos são botões, e botão herda a tinta que vai SOBRE o
+   acento: no fundo do cartão ela some. */
+.ds-shell :is(.flow-barra, .flow-atalho) { color: var(--text-main); }
 .ds-shell .flow-barra:hover { background: var(--sup-04, rgba(255, 255, 255, 0.04)); box-shadow: none; transform: none; }
 .flow-barra__rotulo { font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
 .flow-barra__trilho {
@@ -10703,7 +10716,7 @@ main[data-tema="claro"] .funil {
 .flow-parte { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .flow-parte__rotulo {
   font-family: var(--s-mono, ui-monospace, monospace);
-  font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted);
+  font-size: 11px; color: var(--text-muted);
   margin-bottom: 3px;
 }
 .flow-parte strong { font-size: 13px; }
@@ -10925,7 +10938,7 @@ main[data-tema="claro"] .funil {
 .flow-marcadores__grupo { margin-bottom: 14px; }
 .flow-marcadores__grupo h4 {
   margin: 0 0 6px; font-family: var(--s-mono, ui-monospace, monospace);
-  font-size: 9.5px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--text-muted);
+  font-size: 11px; color: var(--text-muted);
 }
 .ds-shell .flow-marcadores__grupo button {
   display: flex; flex-direction: column; gap: 1px; width: 100%; text-align: left;
@@ -10999,31 +11012,6 @@ main[data-tema="claro"] .funil {
 }
 .ds-shell .flow-chip-filtro.is-on { color: #f59e0b; background: rgba(245, 158, 11, 0.13); border-color: rgba(245, 158, 11, 0.3); }
 
-/* ── Tabela ────────────────────────────────────────────────────────────────── */
-
-.flow-tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
-.flow-tabela thead th {
-  text-align: left; padding: 11px 16px;
-  font-family: var(--s-mono, ui-monospace, monospace);
-  font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--text-muted); font-weight: 500;
-  border-bottom: 1px solid var(--linha-08, rgba(255, 255, 255, 0.08));
-}
-.flow-tabela tbody tr { border-bottom: 1px solid var(--linha-06, rgba(255, 255, 255, 0.06)); transition: background 0.12s ease; }
-.flow-tabela tbody tr:last-child { border-bottom: 0; }
-.flow-tabela tbody tr:hover { background: var(--sup-04, rgba(255, 255, 255, 0.04)); }
-.flow-tabela td { padding: 11px 16px; vertical-align: top; }
-.flow-tabela__sub { display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px; }
-.flow-tabela__sub.is-erro { color: #f87171; }
-.flow-tabela__vazio { color: var(--text-muted); font-style: italic; }
-.flow-tabela td.is-alerta { color: #f59e0b; font-weight: 600; }
-@media (max-width: 860px) {
-  /* Rolagem lateral em vez de empilhar as células: uma tabela de negócios
-     virada em cartões perde o alinhamento das colunas, que é o que permite
-     comparar valores de relance. */
-  .flow-tabela { display: block; overflow-x: auto; white-space: nowrap; }
-}
-
 /* ── Fila de validação ─────────────────────────────────────────────────────── */
 
 .flow-fila { display: flex; flex-direction: column; gap: 12px; }
@@ -11046,7 +11034,7 @@ main[data-tema="claro"] .funil {
 .flow-fila__dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 11px; margin: 0 0 14px; }
 .flow-fila__dados dt {
   font-family: var(--s-mono, ui-monospace, monospace);
-  font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted);
+  font-size: 11px; color: var(--text-muted);
 }
 .flow-fila__dados dd { margin: 2px 0 0; font-size: 12.5px; }
 .flow-fila__setores { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -11056,7 +11044,8 @@ main[data-tema="claro"] .funil {
 /* ── Comissões ─────────────────────────────────────────────────────────────── */
 
 .flow-mes { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
-.flow-mes strong { font-size: 15px; text-transform: capitalize; min-width: 170px; text-align: center; }
+.flow-mes strong::first-letter { text-transform: uppercase; }
+.flow-mes strong { font-size: 15px; min-width: 170px; text-align: center; }
 .ds-shell .flow-mes button {
   width: 32px; height: 32px; padding: 0; border-radius: 9px; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
@@ -11076,7 +11065,7 @@ main[data-tema="claro"] .funil {
 .flow-corretores__nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .flow-corretores__nome strong { font-size: 13px; }
 .flow-corretores__nome span { font-size: 11.5px; color: var(--text-muted); }
-.flow-corretores__valor { font-size: 15px; color: #d4af37; }
+.flow-corretores__valor { font-size: 15px; color: var(--accent); }
 
 /* ── Captação ──────────────────────────────────────────────────────────────── */
 
@@ -11089,7 +11078,7 @@ main[data-tema="claro"] .funil {
 .flow-fonte__campo > span {
   flex: none; width: 128px;
   font-family: var(--s-mono, ui-monospace, monospace);
-  font-size: 8.5px; letter-spacing: 0.11em; text-transform: uppercase; color: var(--text-muted);
+  font-size: 11px; color: var(--text-muted);
 }
 .flow-fonte__campo code {
   flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -14555,7 +14544,7 @@ html[data-tema-painel="claro"] .puck-menu__lista {
    vitrine: rgba branco no escuro, rgba escuro no claro. */
 .prop-h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; margin: 0 0 14px; }
 .prop-h2--titulo { font-size: 22px; }
-.prop-sub { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); margin: 18px 0 10px; }
+.prop-sub { font-size: 11px; font-weight: 700; color: var(--text-muted); margin: 18px 0 10px; }
 .prop-itens { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
 .prop-item {
   display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px;
@@ -14804,8 +14793,18 @@ ul:has(> [data-puck-layer-tree-id]):not([data-puck-layer-tree-id] ul) {
 .btn-secundario.is-ativo { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .btn-secundario.is-perigo { color: #ef4444; }
 .btn-principal { color: var(--accent-tinta, #fff); background: var(--accent); }
+.btn-principal.is-perigo { color: #fff; background: #dc2626; }
+.btn-principal.is-perigo:hover:not(:disabled) { background: #b91c1c; }
+.btn-secundario.is-icone { width: 40px; height: 40px; padding: 0; flex: none; }
+.btn-novo {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; width: auto; height: 40px; padding: 0 14px;
+  border: 0; border-radius: 10px; font-size: 13px; font-weight: 600; white-space: nowrap;
+  color: var(--accent-tinta, #fff); background: var(--accent);
+}
+.btn-novo:hover { background: var(--accent-hover); }
 html[data-tema-painel="claro"] .modal-cartao .btn-secundario:not(.is-perigo) { color: #334155; }
-.acoes-relatorio { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.acoes-relatorio { display: flex; gap: 2px; margin-left: auto; }
+.campo-periodo-par { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .campo-periodo { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); }
 .campo-periodo input { width: auto; padding: 7px 10px; border-radius: 8px; font-size: 13px; }
 .nota-relatorio { margin: 12px 2px 0; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
@@ -14831,14 +14830,73 @@ html[data-tema-painel="claro"] .modal-cartao .form-linhas textarea { background:
 .barra-meta span { flex: 1; height: 7px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, currentColor 12%, transparent); }
 .barra-meta i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 
+/* ── As listas de cadastro ──────────────────────────────────────────────────
+   Uma barra só (busca, filtros, exportar, "+ Novo"), a tabela (`Lista.jsx`) e o
+   rodapé (`Paginacao.jsx`). Iguais em toda lista do painel. */
+.lst-barra { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.lst-barra input:not([type="checkbox"], [type="date"]) { height: 40px; }
+.lst-barra .ui-segmentado { height: 40px; align-items: center; }
+.lst-barra .acoes-relatorio { margin-left: 0; }
+.lst-barra__fim { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+@media (max-width: 640px) { .lst-barra__fim { flex: 1; justify-content: flex-end; } }
+
+.lst-tabela tr.is-inativa td { color: var(--text-muted); }
+.lst-tabela .lst-nome { display: flex; align-items: center; gap: 12px; min-width: 0; font-weight: 600; }
+.lst-tabela .lst-nome small { font-weight: 400; }
+.lst-tabela .lst-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.lst-tabela .lst-acoes { width: 48px; text-align: right; }
+.lst-detalhe td { white-space: normal; }
+.tabela-painel :is(.lst-alerta, small.lst-alerta) { color: #f59e0b; font-weight: 600; }
+html[data-tema-painel="claro"] .tabela-painel :is(.lst-alerta, small.lst-alerta) { color: #a16207; }
+.lst-ordena {
+  display: inline-flex; align-items: center; gap: 5px; width: auto; margin: -5px -7px; padding: 5px 7px;
+  border: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit;
+}
+.lst-ordena svg { opacity: 0.45; }
+.lst-ordena:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+.lst-ordena.is-ativa { color: var(--text-main); }
+.lst-ordena.is-ativa svg { opacity: 1; }
+
+.lst-rodape {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px;
+  min-height: 34px; margin-top: 12px; padding: 0 4px; font-size: 12.5px; color: var(--text-muted); font-variant-numeric: tabular-nums;
+}
+.lst-rodape__paginas { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.lst-rodape__paginas > span { margin-right: 8px; }
+.lst-rodape button {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: 8px; background: transparent; color: var(--text-main);
+}
+.lst-rodape button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 9%, transparent); }
+.lst-rodape button:disabled { opacity: 0.35; }
+
+/* No celular a linha vira cartão, com o título da coluna ao lado do valor. */
+@media (max-width: 640px) {
+  .lst-tabela.tabela-painel { padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; overflow: visible; }
+  .lst-tabela :is(table, tbody) { display: block; }
+  .lst-tabela thead { display: none; }
+  .lst-tabela tr {
+    position: relative; display: grid; gap: 9px; margin-bottom: 10px; padding: 14px 16px; border-radius: 14px;
+    background: var(--sup-04, rgba(255, 255, 255, 0.04)); border: 1px solid var(--linha-10, rgba(255, 255, 255, 0.1));
+  }
+  .lst-tabela td, .lst-tabela td.n { display: flex; justify-content: space-between; gap: 14px; padding: 0; border: 0; text-align: right; white-space: normal; overflow-wrap: anywhere; }
+  .lst-tabela td::before { content: attr(data-rotulo); flex: none; font-size: 12.5px; color: var(--text-muted); }
+  .lst-tabela td:first-child { justify-content: flex-start; padding-right: 40px; text-align: left; }
+  .lst-tabela td:is(:first-child, .lst-acoes)::before { content: none; }
+  .lst-tabela td.lst-acoes { position: absolute; top: 10px; right: 10px; width: auto; }
+  .lst-tabela .lst-chips { justify-content: flex-end; }
+  .lst-tabela .lst-detalhe td { display: block; padding: 0; text-align: left; }
+}
+
 .tabela-painel tfoot td { font-weight: 700; border-top-width: 2px; }
-.barra-gestao { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 16px; }
-.barra-gestao > strong { font-size: 15px; }
+.lst-barra > strong { font-size: 15px; }
+.imovel-cartao { transition: border-color 0.15s ease; }
+.imovel-cartao:hover { border-color: color-mix(in srgb, var(--text-main) 26%, transparent); }
 .acoes-linha { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
 .acoes-linha .btn-secundario { padding: 7px 11px; font-size: 12.5px; white-space: nowrap; }
 .selo-gestao {
   display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
-  color: color-mix(in srgb, var(--selo) 78%, var(--text-main)); background: color-mix(in srgb, var(--selo) 16%, transparent);
+  color: color-mix(in srgb, var(--selo) 55%, var(--text-main)); background: color-mix(in srgb, var(--selo) 16%, transparent);
 }
 
 .restricao-acesso { margin: 26px 0 0; padding: 18px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 14px; }
@@ -14853,14 +14911,14 @@ html[data-tema-painel="claro"] .modal-cartao .form-linhas textarea { background:
 .agenda-dia { display: flex; flex-direction: column; gap: 6px; min-height: 110px; padding: 8px; border-radius: 12px; background: color-mix(in srgb, currentColor 4%, transparent); border: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
 .agenda-grade.is-semana .agenda-dia { min-height: 340px; }
 .agenda-dia.is-hoje { border-color: var(--accent); }
-.agenda-dia.is-fora { opacity: 0.5; }
+.agenda-dia.is-fora { background: none; border-style: dashed; }
 .agenda-dia__cab, .agenda-item { width: 100%; padding: 4px 6px; background: none; border: 0; border-radius: 8px; color: inherit; font-family: inherit; }
 .agenda-dia__cab { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted); text-transform: capitalize; }
 .agenda-dia__cab strong { font-size: 15px; color: var(--text-main); }
 .agenda-item { display: block; padding: 7px 9px; text-align: left; font-size: 12.5px; line-height: 1.35; border-left: 3px solid var(--cor); background: color-mix(in srgb, var(--cor) 14%, transparent); overflow-wrap: anywhere; }
 .agenda-item b span { font-weight: 500; }
-.agenda-item small { display: block; font-size: 11.5px; color: var(--text-muted); }
-.agenda-item.is-realizado { opacity: 0.65; }
+.agenda-item small { display: block; font-size: 11.5px; color: color-mix(in srgb, var(--text-muted) 55%, var(--text-main)); }
+.agenda-item.is-realizado { opacity: 0.8; }
 .agenda-item.is-cancelado { opacity: 0.5; text-decoration: line-through; }
 @media (max-width: 900px) {
   .agenda-grade { grid-template-columns: 1fr; }
@@ -14947,7 +15005,6 @@ html[data-tema-painel="claro"] :is(.mkb-balao, .mp-balao, .mp-flutuante) { --rea
 @supports (anchor-scope: all) {
   :is(html[data-tema-painel], .sa-root) table { position: relative; anchor-scope: --linha-da-tabela; }
   :is(html[data-tema-painel], .sa-root) :is(tbody, table) > tr:hover:not(:has(> :only-child)) { anchor-name: --linha-da-tabela; }
-  .flow-tabela tbody tr:hover { background: transparent; }
   :is(html[data-tema-painel], .sa-root) table::after {
     content: ""; position: absolute; pointer-events: none;
     position-anchor: --linha-da-tabela;

@@ -34,7 +34,8 @@ import { MenuDeCanto } from "./MenuDeCanto.jsx";
 import { CabecalhoDoPainel } from "./CabecalhoDoPainel.jsx";
 import { TrilhaDaFaixa } from "./TrilhaDaFaixa.jsx";
 import { lerHistorico, registrarTela } from "../utils/historicoDeTelas";
-import { BuscaDeAtalhos } from "./BuscaDeAtalhos.jsx";
+import { BuscaDoPainel } from "./BuscaDoPainel.jsx";
+import { telasDaBusca } from "../utils/busca.js";
 import { ProvedorDeCabecalho } from "../utils/contextoDeCabecalho.jsx";
 import { BarraInferior } from "./BarraInferior.jsx";
 import { LimiteDeErro } from "./LimiteDeErro.jsx";
@@ -61,6 +62,7 @@ import {
   PencilSimple,
   ArrowSquareOut,
   CheckCircle,
+  X,
   XCircle,
   WarningCircle,
   PlusCircle,
@@ -533,12 +535,17 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
 
   // ── Toast ─────────────────────────────────────────────────────────────────────
   const [toasts, setToasts] = useState([]);
+  /* Sai em dois tempos: marca, a animação corre, e só então some da lista. */
+  const fecharToast = useCallback((id) => {
+    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, saindo: true } : t)));
+    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 180);
+  }, []);
   const showToast = useCallback((message, type = "success") => {
     const id = Date.now() + Math.random();
-    setToasts((prev) => [...prev, { id, message, type }]);
+    setToasts((prev) => [...prev, { id, message, type }].slice(-4));
     // O erro fica mais: há o que ler e um botão para clicar.
-    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), type === "error" ? 8000 : 3500);
-  }, []);
+    setTimeout(() => fecharToast(id), type === "error" ? 8000 : 3500);
+  }, [fecharToast]);
 
   /* Escrita recusada na demonstração (o cliente HTTP avisa por evento — ver
      `request` em api.js). Um aviso só, do layout, em vez de cada formulário
@@ -721,16 +728,17 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
     [disponiveis, moduloAtivo],
   );
 
-  /* A paleta de busca. Ctrl+K (⌘K no Mac) é a tecla que todo produto usa para
+  /* A busca do painel. Ctrl+K (⌘K no Mac) é a tecla que todo produto usa para
      isto, e é por isso que ela não passa pelo catálogo de atalhos do painel:
      aquele catálogo é o que a imobiliária PODE remapear, e remapear o ⌘K seria
      desfazer a única convenção que a pessoa já traz de fora. */
   const [buscaAberta, setBuscaAberta] = useState(false);
+  const fecharBusca = useCallback(() => setBuscaAberta(false), []);
   /* ⌘ no Mac, Ctrl no resto. Mostrar a tecla errada é pior que não mostrar
-     nenhuma: quem lê "Ctrl K" num Mac aperta e não acontece nada, e conclui que
+     nenhuma: quem lê "Ctrl + K" num Mac aperta e não acontece nada, e conclui que
      o atalho está quebrado. */
   const noMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || "");
-  const atalhoDeBusca = noMac ? "⌘ K" : "Ctrl K";
+  const atalhoDeBusca = noMac ? "⌘ + K" : "Ctrl + K";
 
   useEffect(() => {
     function aoTeclar(e) {
@@ -980,6 +988,12 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
     ],
   );
   const grupos = useMemo(() => gruposDoModulo(moduloAtivo, ctxDaNavegacao), [moduloAtivo, ctxDaNavegacao]);
+  /* A busca alcança os DOIS módulos: o registro que ela acha pode ser do outro,
+     e a tela dele também. Só entram os que a pessoa alcança. */
+  const telasParaBuscar = useMemo(
+    () => (buscaAberta ? telasDaBusca(grupos, outrosModulos.map((m) => ({ nome: m.nome, grupos: gruposDoModulo(m.key, ctxDaNavegacao) }))) : []),
+    [buscaAberta, grupos, outrosModulos, ctxDaNavegacao],
+  );
 
   /* ── A BARRA PERSONALIZADA (seções da pessoa) ───────────────────────────────
      A regra (filtrar, criar seção, marcar) mora em `utils/barraLateral.js`.
@@ -1059,7 +1073,7 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
   }, [grupos]);
   const IconeDaTela = itemDaTela?.Icon || null;
 
-  /* E o mesmo item alimenta o HISTÓRICO das sugestões da paleta de busca. A
+  /* E o mesmo item alimenta as telas recentes da busca. A
      fonte é uma só de propósito: uma segunda tabela rota → tela discordaria do
      item aceso no menu na primeira tela nova, e o histórico passaria a sugerir
      um nome que a barra não usa. Ver `utils/historicoDeTelas`. */
@@ -1255,19 +1269,6 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
         />
       ) : null}
 
-      {/* A paleta. Fora do `.ds-shell` como os outros modais do layout: ela sai
-          por portal, e o que importa é ela existir enquanto o painel existir. */}
-      <BuscaDeAtalhos
-        aberta={buscaAberta}
-        aoFechar={() => setBuscaAberta(false)}
-        grupos={grupos}
-        modulo={moduloAtivo}
-        /* Lido a cada ABERTURA, e não na montagem do layout: o layout não
-           remonta ao trocar de tela, então um valor lido lá ficaria congelado
-           no que o histórico era quando a sessão começou. */
-        historico={buscaAberta ? lerHistorico(session?.tenant?.id, session?.usuario?.id) : null}
-      />
-
       <AjudaModal
         open={ajudaAberta}
         passoInicial={ajudaEm}
@@ -1308,6 +1309,14 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
           "--modulo-acento-suave": infoModulo.acentoSuave,
         }}
       >
+        <BuscaDoPainel
+          aberta={buscaAberta}
+          aoFechar={fecharBusca}
+          tenantSlug={tenantSlug}
+          telas={telasParaBuscar}
+          /* Lido a cada ABERTURA: o layout não remonta ao trocar de tela. */
+          historico={buscaAberta ? lerHistorico(session?.tenant?.id, session?.usuario?.id) : null}
+        />
         {/* ══ A FAIXA DO TOPO ══════════════════════════════════════════════
             Uma linha atravessando a tela, acima da barra lateral e da coluna, e
             dentro dela UMA caixa com o hambúrguer e o wordmark lado a lado.
@@ -1414,10 +1423,11 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
             type="button"
             className="ds-busca"
             onClick={() => setBuscaAberta(true)}
-            aria-label="Buscar telas do painel"
+            aria-label="Buscar no painel"
+            aria-keyshortcuts="Control+K Meta+K"
           >
             <MagnifyingGlass size={15} weight="bold" />
-            <span className="ds-busca__texto">Buscar no painel…</span>
+            <span className="ds-busca__texto">Buscar</span>
             <kbd className="ds-busca__tecla">{atalhoDeBusca}</kbd>
           </button>
         </header>
@@ -1796,16 +1806,17 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
         )}
 
         {/* ── Toasts ───────────────────────────────────────────────────────────── */}
-        <div className="ds-toasts">
+        <div className="ds-toasts" role="status" aria-live="polite">
           {toasts.map((toast) => {
             const meta = TOAST_META[toast.type] ?? TOAST_META.success;
             return (
-              <div key={toast.id} className="ds-toast">
+              <div key={toast.id} className={`ds-toast${toast.saindo ? " is-saindo" : ""}`}>
                 <span className="ds-toast__icon" style={{ color: meta.cor }}>
                   <meta.Icon size={15} weight="fill" />
                 </span>
                 <span>{toast.message}</span>
                 {toast.type === "error" && !demo ? <button type="button" className="ds-toast__acao" onClick={() => abrirChamadoDoErro(toast.message)}>Abrir chamado</button> : null}
+                <button type="button" className="ds-toast__fechar" onClick={() => fecharToast(toast.id)} aria-label="Fechar aviso" title="Fechar"><X size={13} weight="bold" /></button>
               </div>
             );
           })}
@@ -2050,28 +2061,25 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
 .ds-topo__dir { display: flex; align-items: center; gap: 12px; flex: none; }
 .ds-topo__acao { flex: none; }
 
-/* O gatilho da busca tem CARA de campo e e um botao: o que ele abre e a paleta,
-   e um <input> aqui prometeria digitar no lugar onde ninguem vai digitar. */
-.ds-shell .ds-busca, .ds-busca {
-  display: flex; align-items: center; gap: 9px; width: auto;
-  padding: 8px 12px; border-radius: 10px; cursor: pointer;
-  background: var(--sup-04, rgba(255,255,255,0.04));
-  border: 1px solid var(--linha-10, rgba(255,255,255,0.1));
-  color: var(--text-muted); font-family: inherit; font-size: 12.5px; font-weight: 500;
+/* O gatilho da busca tem CARA de campo e e um botao: ele abre a tela de busca
+   (components/BuscaDoPainel), e o campo de verdade e o de la. */
+.ds-shell .ds-busca {
+  display: inline-flex; align-items: center; gap: 8px; flex: none; margin-left: auto;
+  width: 240px; height: 34px; padding: 0 6px 0 12px; box-sizing: border-box;
+  border-radius: 10px; border: 1px solid var(--s-border); background: var(--s-hover);
+  color: var(--s-text); font-family: inherit; font-size: 12.5px; font-weight: 500;
   box-shadow: none; transform: none;
-  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease;
 }
-.ds-shell .ds-busca:hover, .ds-busca:hover {
-  color: var(--text-main); background: var(--sup-06, rgba(255,255,255,0.06));
-  border-color: var(--linha-18, rgba(255,255,255,0.18));
-  box-shadow: none; transform: none;
+.ds-shell .ds-busca:hover {
+  color: var(--s-strong); background: var(--s-hover); box-shadow: none; transform: none;
+  border-color: color-mix(in srgb, var(--s-strong) 22%, transparent);
 }
-.ds-busca__texto { min-width: 128px; text-align: left; }
+.ds-busca__texto { flex: 1; text-align: left; }
 .ds-busca__tecla {
-  padding: 2px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 600;
-  font-family: var(--s-mono, ui-monospace, monospace);
-  background: var(--sup-08, rgba(255,255,255,0.08));
-  border: 1px solid var(--linha-10, rgba(255,255,255,0.1));
+  display: inline-flex; align-items: center; height: 20px; padding: 0 6px; box-sizing: border-box;
+  border-radius: 5px; font-size: 10.5px; font-weight: 600; font-family: var(--s-mono); line-height: 1;
+  color: var(--s-strong); background: var(--s-hover); border: 1px solid var(--s-border);
 }
 
 /* Em tela estreita o rotulo e a tecla saem e sobra a lupa: o titulo da tela e o
@@ -2081,7 +2089,7 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
   .ds-side.is-aberta ~ .ds-coluna .ds-topo,
   .ds-side.is-aberta ~ .ds-coluna .main-content { padding-left: 18px; }
   .ds-busca__texto, .ds-busca__tecla { display: none; }
-  .ds-busca { padding: 8px; }
+  .ds-shell .ds-busca { width: 34px; padding: 0; justify-content: center; }
   .ds-topbar { padding-right: 18px; }
 }
 
@@ -2273,34 +2281,6 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
 
 @media (max-width: 900px) {
   .ds-topbar__conta { display: none; }
-}
-
-/* ── A BUSCA DENTRO DA FAIXA ───────────────────────────────────────────────
-   margin-left auto e o que a joga para a direita: a faixa e um flex de dois
-   filhos, e o grupo da esquerda tem largura fixa. Ela fica no mesmo canto da
-   tela onde ja estava quando morava no cabecalho — o que mudou foi a altura,
-   nao o lado, e a mao vai para o mesmo lugar.
-
-   As cores saem da familia --s-*, e nao dos tokens de conteudo. A regra base
-   dela le --text-muted e --sup-04, que o tema claro so redefine DENTRO do
-   <main>: fora dali ela ficaria com os valores do escuro — texto cinza-claro e
-   fundo branco a 4% sobre uma faixa clara, ou seja, quase invisivel. Aqui ela e
-   moldura, e moldura le os tokens da moldura.
-   (Sem crases nestes comentarios: template literal.) */
-.ds-shell .ds-topbar .ds-busca {
-  margin-left: auto; flex: none;
-  color: var(--s-text);
-  background: var(--s-hover);
-  border-color: var(--s-border);
-}
-.ds-shell .ds-topbar .ds-busca:hover {
-  color: var(--s-strong);
-  background: var(--s-hover);
-  border-color: color-mix(in srgb, var(--s-strong) 22%, transparent);
-}
-.ds-topbar .ds-busca__tecla {
-  background: color-mix(in srgb, var(--s-strong) 8%, transparent);
-  border-color: var(--s-border);
 }
 
 /* ── O SELETOR DE MODULO DENTRO DA FAIXA ───────────────────────────────────
@@ -2790,7 +2770,7 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
 .ds-plano {
   margin-left: auto; flex-shrink: 0;
   padding: 3px 9px; border-radius: 999px;
-  font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  font-size: 10px; font-weight: 700;
   color: var(--plano);
   background: color-mix(in srgb, var(--plano) 16%, transparent);
   border: 1px solid color-mix(in srgb, var(--plano) 34%, transparent);
@@ -3027,7 +3007,7 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
 .ds-shell .ds-item.is-bloqueado { opacity: 0.62; }
 .ds-item__cadeado {
   margin-left: auto; flex: none;
-  font-size: 8.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  font-size: 8.5px; font-weight: 700;
   font-family: var(--s-mono);
   padding: 2px 6px; border-radius: 5px;
   color: #d4af37; background: rgba(212,175,55,0.12);
@@ -3278,6 +3258,14 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
   animation: toastIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .ds-toast__icon { display: flex; flex-shrink: 0; }
+.ds-toast.is-saindo { animation: dsToastOut 0.18s ease forwards; }
+@keyframes dsToastOut { to { opacity: 0; transform: translateY(6px); } }
+.ds-shell .ds-toast__fechar {
+  width: 24px; height: 24px; padding: 0; margin: -4px -6px -4px 0; flex: none; border: 0; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; color: inherit; opacity: 0.6; box-shadow: none; transform: none;
+}
+.ds-shell .ds-toast__fechar:hover { opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent); }
 .ds-shell .ds-toast__acao {
   flex: none; width: auto; min-height: 0; padding: 5px 10px; border-radius: 8px; border: 1px solid currentColor;
   background: transparent; color: inherit; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; box-shadow: none; transform: none; opacity: 0.85;

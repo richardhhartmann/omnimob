@@ -16,6 +16,7 @@ import { ModalTravaDeFechamento } from "../../components/flow/ModalTravaDeFecham
 import { ListaDePendencias } from "../../components/flow/ListaDePendencias.jsx";
 import { PainelDeContrato } from "../../components/flow/PainelDeContrato.jsx";
 import { SelectCustom } from "../../components/SelectCustom.jsx";
+import { useConfirm } from "../../components/ConfirmModal";
 
 /* ────────────────────────────────────────────────────────────────────────────
    A FICHA DE UM NEGÓCIO — onde ele de fato é trabalhado.
@@ -37,6 +38,7 @@ import { SelectCustom } from "../../components/SelectCustom.jsx";
    ──────────────────────────────────────────────────────────────────────────── */
 
 export function NegocioPage({ session }) {
+  const { confirm, modal } = useConfirm();
   const { negocioId } = useParams();
   const tenantSlug = session?.tenant?.slug;
   const cargo = session?.usuario?.cargo;
@@ -200,6 +202,7 @@ export function NegocioPage({ session }) {
 
   return (
     <div data-tour="flow-negocio">
+      {modal}
       {/* ── A régua ────────────────────────────────────────────────────────
           Todos os estágios visíveis e clicáveis, inclusive os que já passaram:
           voltar é normal (o cliente sumiu, voltou, mudou de imóvel) e um funil
@@ -332,7 +335,7 @@ export function NegocioPage({ session }) {
                           type="button"
                           className="is-perigo"
                           onClick={async () => {
-                            if (!window.confirm(`Remover "${d.nome}"?`)) return;
+                            if (!(await confirm(`O documento "${d.nome}" sai deste negócio.`, "Remover documento"))) return;
                             try { await api.removerDocumento(tenantSlug, d.id); carregar(); }
                             catch (e) { showToast?.(e.message, "error"); }
                           }}

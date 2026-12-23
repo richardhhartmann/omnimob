@@ -217,7 +217,7 @@ export function FunilAtendimento({ session }) {
             <Cabecalho titulo="Por corretor" nota="Leads que chegaram no período, por quem é o responsável hoje." />
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px", minWidth: "560px" }}>
               <thead>
-                <tr style={{ color: "var(--text-muted)", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                <tr style={{ color: "var(--text-muted)", fontSize: "11px" }}>
                   <th style={th}>Responsável</th>
                   <th style={thNum}>Leads</th>
                   <th style={thNum}>Em aberto</th>
@@ -271,7 +271,7 @@ function Cabecalho({ titulo, nota }) {
 function Numero({ rotulo, valor, cor, dica }) {
   return (
     <div title={dica}>
-      <span style={{ display: "block", fontSize: "11px", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: "3px" }}>{rotulo}</span>
+      <span style={{ display: "block", fontSize: "11px", color: "var(--text-muted)", marginBottom: "3px" }}>{rotulo}</span>
       <span style={{ fontSize: "20px", fontWeight: 700, color: cor || "inherit" }}>{valor}</span>
     </div>
   );

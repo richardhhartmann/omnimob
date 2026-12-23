@@ -199,7 +199,7 @@ function MetricCard({ icon, label, value, color, subtitle }) {
       borderRadius: "16px", padding: "20px", display: "flex", flexDirection: "column", gap: "12px",
     }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <span style={{ fontSize: "12px", fontWeight: "600", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+        <span style={{ fontSize: "12px", fontWeight: "600", color: "var(--text-muted)" }}>
           {label}
         </span>
         <div style={{ padding: "8px", borderRadius: "10px", background: `${color}18`, color }}>
@@ -370,29 +370,29 @@ export function PropertyInsightsPage({ session }) {
         <div style={{ flex: "1 1 320px", minWidth: "280px", padding: "24px 28px", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: "16px" }}>
           <div>
             <div style={{ display: "flex", gap: "8px", marginBottom: "10px", flexWrap: "wrap" }}>
-              <span style={{ fontSize: "10px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.06em", color: STATUS_COLOR[status], background: `${STATUS_COLOR[status]}18`, padding: "3px 10px", borderRadius: "999px" }}>
+              <span style={{ fontSize: "11px", fontWeight: "700", color: STATUS_COLOR[status], background: `${STATUS_COLOR[status]}18`, padding: "3px 10px", borderRadius: "999px" }}>
                 {STATUS_LABEL[status]}
               </span>
               {tipoContratoInfo(property?.tipoContrato) && (
                 <span
                   title={tipoContratoInfo(property.tipoContrato).descricao}
-                  style={{ fontSize: "10px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.05em", color: tipoContratoInfo(property.tipoContrato).cor, background: `${tipoContratoInfo(property.tipoContrato).cor}1f`, border: `1px solid ${tipoContratoInfo(property.tipoContrato).cor}59`, padding: "3px 10px", borderRadius: "999px" }}
+                  style={{ fontSize: "11px", fontWeight: "700", color: tipoContratoInfo(property.tipoContrato).cor, background: `${tipoContratoInfo(property.tipoContrato).cor}1f`, border: `1px solid ${tipoContratoInfo(property.tipoContrato).cor}59`, padding: "3px 10px", borderRadius: "999px" }}
                 >
                   {tipoContratoInfo(property.tipoContrato).label}
                 </span>
               )}
               {property?.finalidade && (
-                <span style={{ fontSize: "10px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--accent)", background: "color-mix(in srgb, var(--accent) 15%, transparent)", padding: "3px 10px", borderRadius: "999px" }}>
+                <span style={{ fontSize: "11px", fontWeight: "600", color: "var(--accent)", background: "color-mix(in srgb, var(--accent) 15%, transparent)", padding: "3px 10px", borderRadius: "999px" }}>
                   {FINALIDADE_LABEL[property.finalidade]}
                 </span>
               )}
               {property?.andamento && (
-                <span style={{ fontSize: "10px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--text-muted)", background: "var(--sup-07, rgba(255,255,255,0.07))", padding: "3px 10px", borderRadius: "999px" }}>
+                <span style={{ fontSize: "11px", fontWeight: "600", color: "var(--text-muted)", background: "var(--sup-07, rgba(255,255,255,0.07))", padding: "3px 10px", borderRadius: "999px" }}>
                   {ANDAMENTO_LABEL[property.andamento]}
                 </span>
               )}
               {property?.aceitaPermuta && (
-                <span style={{ fontSize: "10px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--accent)", background: "color-mix(in srgb, var(--accent) 12%, transparent)", padding: "3px 10px", borderRadius: "999px" }}>
+                <span style={{ fontSize: "11px", fontWeight: "600", color: "var(--accent)", background: "color-mix(in srgb, var(--accent) 12%, transparent)", padding: "3px 10px", borderRadius: "999px" }}>
                   Aceita permuta
                 </span>
               )}
@@ -454,7 +454,7 @@ export function PropertyInsightsPage({ session }) {
       {/* ── Filtro de período ──────────────────────────────────────────────── */}
       <div style={{ background: "var(--sup-02, rgba(255,255,255,0.015))", border: "1px solid var(--linha-04, rgba(255,255,255,0.04))", borderRadius: "14px", padding: "16px 20px" }}>
         <form onSubmit={(e) => { e.preventDefault(); loadAll(dateFrom, dateTo); }} style={{ display: "flex", gap: "12px", alignItems: "flex-end", flexWrap: "wrap" }}>
-          <span style={{ fontSize: "12px", fontWeight: "600", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em", alignSelf: "center", marginRight: "4px" }}>
+          <span style={{ fontSize: "12px", fontWeight: "600", color: "var(--text-muted)", alignSelf: "center", marginRight: "4px" }}>
             Período
           </span>
           <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>

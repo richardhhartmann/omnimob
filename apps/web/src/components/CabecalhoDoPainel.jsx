@@ -60,7 +60,7 @@ export function CabecalhoDoPainel({ Icone = null }) {
      pode sobrescrever — mesma regra do título. Serve para as telas de detalhe,
      que não têm item próprio no menu: `/flow/negocios/<id>` acende "Todos os
      Negócios", e o ícone dele é melhor que nenhum, mas a tela sabe mais. */
-  const IconeDaTela = daTela?.icone ?? Icone;
+  const IconeDaTela = daTela?.icone ?? Icone ?? ultimo?.Icone;
 
   return (
     <header className="ds-topo">

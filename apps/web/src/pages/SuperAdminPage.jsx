@@ -723,14 +723,14 @@ export function SuperAdminPage({ session, onLogout }) {
          se este aviso não aparecer, ninguém descobre até a fatura. */
       const s = r?.stripe;
       if (s?.falhas?.length) {
-        alert(
+        setError(
           `Tenant excluído, mas ${s.falhas.length} assinatura(s) no Stripe NÃO foram canceladas:\n` +
           `${s.falhas.map((f) => `· ${f.id || "?"}: ${f.motivo}`).join("\n")}\n\n` +
           `Cancele à mão no painel do Stripe (slug "${r.slug}").`,
         );
       }
     } catch (err) {
-      alert(err.message || "Erro ao excluir.");
+      setError(err.message || "Erro ao excluir.");
     }
   }
 

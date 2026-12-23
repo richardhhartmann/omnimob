@@ -7,6 +7,7 @@ import { ROTULO_DO_TIPO, printsDe, rotuloDaSemana } from "../../components/novid
 import { diaEmSaoPaulo, situacaoDa, tercaDaSemana } from "../../components/novidades/situacao";
 import { PERMISSOES, PERMISSOES_FLOW } from "../../utils/permissoesCargo";
 import { uploadToCloudinary } from "../../utils/uploadToCloudinary";
+import { useConfirm } from "../../components/ConfirmModal";
 
 /* ────────────────────────────────────────────────────────────────────────────
    NOVIDADES — a revisão antes de ir para os clientes. Porte da aba do VYA.
@@ -53,6 +54,7 @@ const proximoId = (c, prefixo) => {
 };
 
 export function AdminNovidadesPage({ podePublicar, tenantId = "" }) {
+  const { confirm, modal } = useConfirm();
   const [lista, setLista] = useState(null);
   const [erroLista, setErroLista] = useState("");
   const [escolhida, setEscolhida] = useState(null);
@@ -153,8 +155,8 @@ export function AdminNovidadesPage({ podePublicar, tenantId = "" }) {
   // ── Edição de um item, pelos controles abaixo do slide ──
   const noItem = (id, mudar) =>
     setRascunho((c) => ({ ...c, secoes: c.secoes.map((s) => ({ ...s, itens: s.itens.map((i) => (i.id === id ? mudar(i) : i)) })) }));
-  const removerItem = (id) => {
-    if (!window.confirm("Tirar esta novidade da apresentação?")) return;
+  const removerItem = async (id) => {
+    if (!(await confirm("Ela sai da apresentação desta semana.", "Tirar novidade"))) return;
     setRascunho((c) => ({ ...c, secoes: c.secoes.map((s) => ({ ...s, itens: s.itens.filter((i) => i.id !== id) })).filter((s) => s.itens.length) }));
   };
   const anexarPrint = async (item, arquivo) => {
@@ -238,6 +240,7 @@ export function AdminNovidadesPage({ podePublicar, tenantId = "" }) {
 
   return (
     <>
+      {modal}
       <Reveal className="sa-head">
         <Eyebrow>NOVIDADES</Eyebrow>
         <h1 className="dl-h2 sa-title">

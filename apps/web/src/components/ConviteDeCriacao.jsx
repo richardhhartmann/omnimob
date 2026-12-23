@@ -107,7 +107,7 @@ export function ConviteDeCriacao({
           {acaoLabel}
           {/* A tecla, quando há uma. Aqui ela ensina o atalho no momento em que
               a pessoa vai usar a ação pela primeira vez. */}
-          {tecla ? <kbd className="convite__tecla">{rotuloDaTecla(tecla)}</kbd> : null}
+          {tecla ? <kbd className="tecla-atalho tecla-atalho--no-botao">{rotuloDaTecla(tecla)}</kbd> : null}
         </button>
       ) : null}
     </div>
@@ -188,17 +188,13 @@ export const CONVITE_CSS = `
 .convite__botao {
   width: auto; margin-top: 26px; padding: 11px 20px; border-radius: 11px;
   display: inline-flex; align-items: center; gap: 8px;
-  font-size: 13.5px; font-weight: 600; cursor: pointer; border: 0;
-  background: var(--convite-cor); color: #fff;
-  box-shadow: 0 10px 26px -12px color-mix(in srgb, var(--convite-cor) 90%, transparent);
-  transition: transform 0.18s ease, filter 0.18s ease;
+  font-size: 13.5px; font-weight: 600; border: 0;
+  /* O acento do painel, como o "+ Novo" do topo, e nao a cor do desenho: branco
+     sobre o ciano dos Clientes dava 2,4:1. */
+  background: var(--accent); color: var(--accent-tinta, #fff);
+  transition: opacity 0.15s ease;
 }
-.convite__botao:hover { transform: translateY(-2px); filter: brightness(1.08); }
-.convite__tecla {
-  margin-left: 4px; padding: 1px 6px; border-radius: 5px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
-  background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.28);
-}
+.convite__botao:hover { opacity: 0.85; }
 
 /* Quem pediu menos movimento continua vendo o desenho inteiro — o que sai e a
    animacao, nao a informacao. */

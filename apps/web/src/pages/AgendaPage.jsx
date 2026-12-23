@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import { api } from "../api";
 import { podeExcluir } from "../session";
 import { BtnNovo } from "../components/ActionIcons";
@@ -9,7 +9,7 @@ import { Modal } from "../components/Modal.jsx";
 import { SelectCustom } from "../components/SelectCustom.jsx";
 import { chaveDoDia, diasDaVista, horaDe, intervalo, porDia, somarDias } from "../utils/agenda.js";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
-import { useFiltrosLembrados } from "../utils/filtrosLembrados.js";
+import { useChegada, useFiltrosLembrados } from "../utils/filtrosLembrados.js";
 
 /* A agenda da equipe: visita, reunião e vistoria. Cada um vê a sua; quem
    gerencia a equipe vê todas e escolhe de quem.
@@ -30,7 +30,6 @@ export function AgendaPage({ session }) {
   const slug = session?.tenant?.slug;
   const showToast = useOutletContext()?.showToast;
   const navigate = useNavigate();
-  const novoDaNavegacao = useLocation().state?.novo;
   const [filtros, mudarFiltros] = useFiltrosLembrados("agenda", session, { vista: "semana", usuarioId: "" });
   const [ref, setRef] = useState(() => new Date());
   const [dados, setDados] = useState(null);
@@ -50,11 +49,20 @@ export function AgendaPage({ session }) {
   }, [slug, de, ate, usuarioId, vez]);
 
   const novo = (dia = new Date(), extra = {}) => setEditando({ ...VAZIO, usuarioId: usuarioId || session?.usuario?.id || "", dia: chaveDoDia(dia), ...extra });
-  useEffect(() => {
-    if (!novoDaNavegacao) return;
-    novo(new Date(), novoDaNavegacao);
+  /* Quem chega com `state.novo` quer o formulário; com `?dia=&id=` (a busca do
+     painel), aquele compromisso aberto, no dia dele. */
+  const [pedido, setPedido] = useState(null);
+  useChegada((p, state) => {
+    const dia = new Date(`${p.get("dia")}T12:00:00`);
+    if (state?.novo) novo(new Date(), state.novo);
+    else if (!Number.isNaN(dia.getTime())) { setRef(dia); setPedido(p.get("id")); if (usuarioId) mudarFiltros({ usuarioId: "" }, false); }
+    else return;
     navigate("/agenda", { replace: true, state: null }); // F5 não reabre o formulário
-  }, [novoDaNavegacao]); // eslint-disable-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    const c = pedido && dados?.compromissos.find((x) => x.id === pedido);
+    if (c) { setPedido(null); abrir(c); }
+  }, [pedido, dados]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const abrir = (c) => {
     const [i, f] = [new Date(c.inicio), new Date(c.fim)];
@@ -71,12 +79,12 @@ export function AgendaPage({ session }) {
   return (
     <div className="casca-relatorio">
       {erro ? <div className="error" style={{ marginBottom: 16 }}>{erro}</div> : null}
-      <div className="glass-panel barra-gestao">
+      <div className="lst-barra">
         <button type="button" className="btn-secundario" onClick={() => andar(-1)} aria-label={vista === "semana" ? "Semana anterior" : "Mês anterior"}>‹</button>
         <button type="button" className="btn-secundario" onClick={() => setRef(new Date())}>Hoje</button>
         <button type="button" className="btn-secundario" onClick={() => andar(1)} aria-label={vista === "semana" ? "Próxima semana" : "Próximo mês"}>›</button>
         <strong aria-live="polite">{titulo}</strong>
-        <div className="acoes-relatorio">
+        <div className="lst-barra__fim" style={{ flexWrap: "wrap" }}>
           {equipe.length > 1 ? <SelectCustom size="sm" style={{ width: 190 }} value={usuarioId} options={[{ value: "", label: "Toda a equipe" }, ...equipe.map((u) => ({ value: u.id, label: u.nome }))]} onChange={(v) => mudarFiltros({ usuarioId: v })} ariaLabel="De quem" /> : null}
           <FilterTabs value={vista} onChange={(v) => mudarFiltros({ vista: v })} options={[{ key: "semana", label: "Semana" }, { key: "mes", label: "Mês" }]} />
           <BtnNovo label="Novo compromisso" onClick={() => novo()} />

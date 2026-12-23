@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { PaperPlaneRight, Sparkle } from "@phosphor-icons/react";
 import { api } from "../api";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
+import { useChegada } from "../utils/filtrosLembrados.js";
 
 /* Pergunta em português, resposta com os números da imobiliária. Quem decide o
    que dá para consultar é o servidor, pelos relatórios que o cargo abre. A
@@ -15,6 +17,7 @@ const SUGESTOES = [
 
 export function AssistenteDeDados({ session }) {
   useTituloDaTela({ titulo: "Pergunte aos seus dados", subtitulo: "Respostas com os números da sua imobiliária." });
+  const navigate = useNavigate();
   const [conversa, setConversa] = useState([]);
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
@@ -35,6 +38,13 @@ export function AssistenteDeDados({ session }) {
       setTexto(pergunta); // o que a pessoa escreveu não se perde
     } finally { setPensando(false); }
   }
+
+  // A pergunta escrita na busca do painel (Ctrl+K) já chega feita.
+  useChegada((_, state) => {
+    if (!state?.pergunta) return;
+    perguntar(state.pergunta);
+    navigate("/relatorios?ver=assistente", { replace: true, state: null }); // F5 não pergunta de novo
+  });
 
   return (
     <div className="glass-panel assistente">

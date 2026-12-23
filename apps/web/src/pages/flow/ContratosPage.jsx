@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import { ArrowsClockwise, FileText } from "@phosphor-icons/react";
+import { ArrowSquareOut, ArrowsClockwise } from "@phosphor-icons/react";
 import { api } from "../../api";
 import { PageHeader, EmptyState, Chip } from "../../components/adminUi";
+import { TabelaDaLista } from "../../components/Lista.jsx";
 import { STATUS_CONTRATO, dataCurta, desdeQuando } from "../../utils/flow";
 import { AvisoDePlanoFlow } from "../../components/flow/AvisoDePlanoFlow.jsx";
 
@@ -26,6 +27,8 @@ const FILTROS = [
   { key: "", rotulo: "Todos" },
 ];
 
+const situacao = (c) => STATUS_CONTRATO[c.status] || { rotulo: c.status, cor: "#64748b" };
+
 export function ContratosPage({ session }) {
   const tenantSlug = session?.tenant?.slug;
   const navigate = useNavigate();
@@ -35,7 +38,6 @@ export function ContratosPage({ session }) {
   const [configurado, setConfigurado] = useState(true);
   const [carregando, setCarregando] = useState(true);
   const [filtro, setFiltro] = useState("abertos");
-  const [sincronizando, setSincronizando] = useState(null);
 
   const carregar = useCallback(() => {
     if (!tenantSlug) return;
@@ -59,14 +61,13 @@ export function ContratosPage({ session }) {
   useEffect(() => { carregar(); }, [carregar]);
 
   async function sincronizar(c) {
-    setSincronizando(c.id);
     try {
       await api.sincronizarContrato(tenantSlug, c.id);
       showToast?.("Situação atualizada na fonte.");
       carregar();
     } catch (e) {
       showToast?.(e.message || "Não consegui falar com o provedor.", "error");
-    } finally { setSincronizando(null); }
+    }
   }
 
   return (
@@ -106,56 +107,30 @@ export function ContratosPage({ session }) {
           }
         />
       ) : (
-        <div className="glass-panel" style={{ overflow: "hidden" }}>
-          <table className="flow-tabela">
-            <thead>
-              <tr>
-                <th>Contrato</th><th>Negócio</th><th>Situação</th>
-                <th>Assinaturas</th><th>Enviado</th><th />
-              </tr>
-            </thead>
-            <tbody>
-              {contratos.map((c) => {
-                const s = STATUS_CONTRATO[c.status] || { rotulo: c.status, cor: "#64748b" };
-                const total = c.signatarios?.length || 0;
-                const feitas = (c.signatarios || []).filter((x) => x.status === "ASSINADO").length;
-                return (
-                  <tr key={c.id}>
-                    <td onClick={() => navigate(`/flow/negocios/${c.negocioId}`)} style={{ cursor: "pointer" }}>
-                      <strong><FileText size={13} style={{ marginRight: 5 }} />{c.titulo}</strong>
-                      {c.ultimoErro ? <span className="flow-tabela__sub is-erro">{c.ultimoErro}</span> : null}
-                    </td>
-                    <td onClick={() => navigate(`/flow/negocios/${c.negocioId}`)} style={{ cursor: "pointer" }}>
-                      #{c.negocio?.codigo}
-                      <span className="flow-tabela__sub">{c.negocio?.property?.title || c.negocio?.titulo}</span>
-                    </td>
-                    <td><Chip color={s.cor}>{s.rotulo}</Chip></td>
-                    <td>{total ? `${feitas} de ${total}` : "—"}</td>
-                    <td>
-                      {c.enviadoEm ? dataCurta(c.enviadoEm) : "—"}
-                      {c.enviadoEm && c.status !== "ASSINADO"
-                        ? <span className="flow-tabela__sub">{desdeQuando(c.enviadoEm)}</span>
-                        : null}
-                    </td>
-                    <td>
-                      {c.documentoExterno ? (
-                        <button
-                          type="button"
-                          className="flow-btn-fantasma"
-                          disabled={sincronizando === c.id}
-                          onClick={() => sincronizar(c)}
-                          title="Perguntar ao provedor como está agora"
-                        >
-                          <ArrowsClockwise size={13} />
-                        </button>
-                      ) : null}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <TabelaDaLista
+          colunas={[
+            { key: "titulo", titulo: "Contrato", valor: (c) => c.titulo, celula: (c) => <span><strong>{c.titulo}</strong>{c.ultimoErro ? <small className="lst-alerta">{c.ultimoErro}</small> : null}</span> },
+            { key: "negocio", titulo: "Negócio", valor: (c) => c.negocio?.codigo, celula: (c) => <span>#{c.negocio?.codigo}<small>{c.negocio?.property?.title || c.negocio?.titulo}</small></span> },
+            { key: "status", titulo: "Situação", valor: (c) => situacao(c).rotulo, celula: (c) => <Chip color={situacao(c).cor}>{situacao(c).rotulo}</Chip> },
+            { key: "assinaturas", titulo: "Assinaturas", celula: (c) => {
+              const quem = c.signatarios || [];
+              return quem.length ? `${quem.filter((x) => x.status === "ASSINADO").length} de ${quem.length}` : "—";
+            } },
+            { key: "enviado", titulo: "Enviado", valor: (c) => (c.enviadoEm ? new Date(c.enviadoEm).getTime() : null), celula: (c) => (
+              c.enviadoEm ? <span>{dataCurta(c.enviadoEm)}{c.status !== "ASSINADO" ? <small>{desdeQuando(c.enviadoEm)}</small> : null}</span> : "—"
+            ) },
+          ]}
+          linhas={contratos}
+          nomeDaLinha={(c) => c.titulo}
+          aoAbrir={(c) => navigate(`/flow/negocios/${c.negocioId}`)}
+          acoes={(c) => [
+            { key: "abrir", rotulo: "Abrir negócio", Icone: ArrowSquareOut, aoClicar: () => navigate(`/flow/negocios/${c.negocioId}`) },
+            c.documentoExterno ? { key: "situacao", rotulo: "Atualizar situação", detalhe: "Pergunta ao provedor como está agora", Icone: ArrowsClockwise, aoClicar: () => sincronizar(c) } : null,
+          ]}
+          porPagina={50}
+          nome={["contrato", "contratos"]}
+          volta={filtro}
+        />
       )}
     </div>
   );

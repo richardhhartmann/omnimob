@@ -64,7 +64,7 @@ export function StatCard({ label, value, accent = "var(--accent)", icon }) {
 
 export function StatGrid({ children }) {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "14px", marginBottom: "20px" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "14px", marginBottom: "20px" }}>
       {children}
     </div>
   );
@@ -115,7 +115,7 @@ export function StatusPill({ active }) {
     <span style={{
       fontSize: "11px", fontWeight: "600", padding: "3px 10px", borderRadius: "20px",
       background: active ? "rgba(16,185,129,0.15)" : "var(--sup-06, rgba(255,255,255,0.06))",
-      color: active ? "#10b981" : "var(--text-muted)",
+      color: active ? "color-mix(in srgb, #10b981 65%, var(--text-main))" : "var(--text-muted)",
     }}>
       {active ? "Ativo" : "Inativo"}
     </span>
@@ -213,7 +213,7 @@ export function EmptyState({ mensagem, acaoLabel, onAcao, desenho, desenhoAlt = 
 export function Chip({ color = "#94a3b8", href, children, title }) {
   const style = {
     display: "inline-flex", alignItems: "center", gap: "6px",
-    fontSize: "12px", fontWeight: "500", color,
+    fontSize: "12px", fontWeight: "500", color: `color-mix(in srgb, ${color} 52%, var(--text-main, currentColor))`,
     background: `color-mix(in srgb, ${color} 10%, transparent)`, border: `1px solid color-mix(in srgb, ${color} 20%, transparent)`,
     padding: "3px 10px", borderRadius: "999px", textDecoration: "none",
     maxWidth: "240px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",

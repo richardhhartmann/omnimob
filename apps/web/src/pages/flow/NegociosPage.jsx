@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useBotaoDeNovo } from "../../utils/registroDeNovo";
-import { TeclaDeAtalho } from "../../components/ContextoDeAtalhos.jsx";
 import { useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
-import { Plus, WarningCircle, Handshake } from "@phosphor-icons/react";
+import { ArrowSquareOut, WarningCircle, Handshake } from "@phosphor-icons/react";
 import { api } from "../../api";
 import { PageHeader, SearchInput, FilterTabs, EmptyState, Chip } from "../../components/adminUi";
+import { BtnNovo } from "../../components/ActionIcons";
 import { ConviteDeCriacao } from "../../components/ConviteDeCriacao";
+import { TabelaDaLista } from "../../components/Lista.jsx";
 import { ESTAGIOS_FLOW, ESTAGIO_PERDIDO, estagioInfo, reais, desdeQuando, canalRotulo } from "../../utils/flow";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -21,10 +21,10 @@ import { ESTAGIOS_FLOW, ESTAGIO_PERDIDO, estagioInfo, reais, desdeQuando, canalR
    compartilhar esse link com o colega.
    ──────────────────────────────────────────────────────────────────────────── */
 
+const ultimoContato = (n) => n.ultimoContatoEm || n.createdAt;
+const ordemDoEstagio = (chave) => [...ESTAGIOS_FLOW, ESTAGIO_PERDIDO].findIndex((e) => e.key === chave);
+
 export function NegociosPage({ session }) {
-  /* O "N" desta tela clica ESTE botao — as telas do Flow nao usam o `BtnNovo`,
-     que e quem registra o atalho no resto do painel. Ver `useBotaoDeNovo`. */
-  const novoRef = useBotaoDeNovo();
   const tenantSlug = session?.tenant?.slug;
   const navigate = useNavigate();
   const showToast = useOutletContext()?.showToast;
@@ -88,16 +88,6 @@ export function NegociosPage({ session }) {
             ? "Sem nenhum registro de contato nos últimos dias. Um deles ainda pode ser salvo com uma ligação."
             : "A carteira inteira, com busca e filtro. Para trabalhar por etapa, use o funil."
         }
-        /* Com a carteira vazia o botão sai: o convite logo abaixo já traz o
-           dele, e dois "Novo negócio" na mesma tela é ruído. */
-        action={
-          semNenhum ? null : (
-            <button type="button" ref={novoRef} className="btn-primary" onClick={() => navigate("/flow/negocios/novo")}>
-              <Plus size={15} weight="bold" style={{ marginRight: 6 }} /> Novo negócio
-              <TeclaDeAtalho acao="global.novo" className="tecla-atalho--no-botao" />
-            </button>
-          )
-        }
       />
 
       {semNenhum ? (
@@ -114,8 +104,8 @@ export function NegociosPage({ session }) {
       ) : (
       <>
 
-      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16, alignItems: "center" }}>
-        <SearchInput value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar…" />
+      <div className="lst-barra">
+        <SearchInput value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por código, título, cliente ou imóvel…" />
         <FilterTabs value={escopo} onChange={(v) => trocarParam("responsavel", v)}
           options={[{ key: "", label: "Da casa" }, { key: "meus", label: "Meus" }]} />
         <button
@@ -125,6 +115,7 @@ export function NegociosPage({ session }) {
         >
           <WarningCircle size={13} weight="fill" /> Só os parados
         </button>
+        <div className="lst-barra__fim"><BtnNovo onClick={() => navigate("/flow/negocios/novo")} label="Novo negócio" /></div>
       </div>
 
       <div className="flow-filtro-estagios">
@@ -149,45 +140,27 @@ export function NegociosPage({ session }) {
           mensagem="Nenhum negócio bate com este recorte."
         />
       ) : (
-        <div className="glass-panel" style={{ overflow: "hidden" }}>
-          <table className="flow-tabela">
-            <thead>
-              <tr>
-                <th>Negócio</th>
-                <th>Etapa</th>
-                <th>Imóvel</th>
-                <th>Valor</th>
-                <th>Responsável</th>
-                <th>Último contato</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visiveis.map((n) => {
-                const info = estagioInfo(n.estagio);
-                const dias = Math.floor((Date.now() - new Date(n.ultimoContatoEm || n.createdAt).getTime()) / 86400000);
-                return (
-                  <tr key={n.id} onClick={() => navigate(`/flow/negocios/${n.id}`)}>
-                    <td>
-                      <strong>#{n.codigo}</strong>
-                      <span className="flow-tabela__sub">{n.titulo}</span>
-                    </td>
-                    <td><Chip color={info.cor}>{info.rotulo}</Chip></td>
-                    <td>
-                      {n.property?.title || <span className="flow-tabela__vazio">—</span>}
-                      {n.property?.city ? <span className="flow-tabela__sub">{n.property.city}</span> : null}
-                    </td>
-                    <td>{reais(n.valorFechado ?? n.valorProposta)}</td>
-                    <td>{n.responsavel?.nome || <span className="flow-tabela__vazio">sem dono</span>}</td>
-                    <td className={dias >= 5 && !["GANHO", "PERDIDO"].includes(n.estagio) ? "is-alerta" : ""}>
-                      {desdeQuando(n.ultimoContatoEm || n.createdAt)}
-                      <span className="flow-tabela__sub">{canalRotulo(n.canal)}</span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <TabelaDaLista
+          colunas={[
+            { key: "negocio", titulo: "Negócio", valor: (n) => n.codigo, celula: (n) => <span><strong>#{n.codigo}</strong><small>{n.titulo}</small></span> },
+            { key: "etapa", titulo: "Etapa", valor: (n) => ordemDoEstagio(n.estagio), celula: (n) => <Chip color={estagioInfo(n.estagio).cor}>{estagioInfo(n.estagio).rotulo}</Chip> },
+            { key: "imovel", titulo: "Imóvel", valor: (n) => n.property?.title, celula: (n) => <span>{n.property?.title || "—"}{n.property?.city ? <small>{n.property.city}</small> : null}</span> },
+            { key: "valor", titulo: "Valor", n: true, valor: (n) => Number(n.valorFechado ?? n.valorProposta) || null, celula: (n) => reais(n.valorFechado ?? n.valorProposta) },
+            { key: "responsavel", titulo: "Responsável", valor: (n) => n.responsavel?.nome, celula: (n) => n.responsavel?.nome || "sem dono" },
+            { key: "contato", titulo: "Último contato", valor: (n) => new Date(ultimoContato(n)).getTime(), celula: (n) => {
+              const dias = Math.floor((Date.now() - new Date(ultimoContato(n)).getTime()) / 86400000);
+              const parado = dias >= 5 && !["GANHO", "PERDIDO"].includes(n.estagio);
+              return <span className={parado ? "lst-alerta" : undefined}>{desdeQuando(ultimoContato(n))}<small>{canalRotulo(n.canal)}</small></span>;
+            } },
+          ]}
+          linhas={visiveis}
+          nomeDaLinha={(n) => `#${n.codigo}`}
+          aoAbrir={(n) => navigate(`/flow/negocios/${n.id}`)}
+          acoes={(n) => [{ key: "abrir", rotulo: "Abrir negócio", Icone: ArrowSquareOut, aoClicar: () => navigate(`/flow/negocios/${n.id}`) }]}
+          porPagina={50}
+          nome={["negócio", "negócios"]}
+          volta={`${busca}|${params}`}
+        />
       )}
       </>
       )}

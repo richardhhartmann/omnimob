@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { gruposDoModulo } from "../src/components/navegacaoDoPainel.jsx";
-import { destinosDe } from "../src/components/BuscaDeAtalhos.jsx";
+import { acoesDaBusca, agrupar, destinosDe, filtrar, pareceUmaPergunta, telasDaBusca } from "../src/utils/busca.js";
 import { HUB, FLOW } from "../src/utils/modulos.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -143,4 +143,39 @@ test("todo destino leva a algum lugar", () => {
       );
     }
   }
+});
+
+/* ── A tela de busca: telas dos dois módulos, ações, ordem e pergunta ─────── */
+
+const DO_HUB = [{ label: "Geral", itens: [
+  { key: "clientes", label: "Clientes", onClick() {} },
+  { key: "config", label: "Configurações", onClick() {}, subitens: [{ key: "config-cobranca", label: "Cobrança e pagamentos", onClick() {} }] },
+] }];
+const DO_FLOW = [{ nome: "Omniflow", grupos: [{ label: "Negócios", itens: [
+  { key: "flow-negocios", label: "Negócios", onClick() {} },
+  { key: "config", label: "Configurações", onClick() {} },
+] }] }];
+
+test("a busca alcança os dois módulos sem repetir a tela que mora nos dois", () => {
+  const telas = telasDaBusca(DO_HUB, DO_FLOW);
+  assert.deepEqual(telas.map((t) => t.chave), ["clientes", "config", "config-cobranca", "flow-negocios"]);
+  assert.equal(telas.at(-1).descricao, "Omniflow · Negócios");
+});
+
+test("a ação só existe para quem tem a tela dela", () => {
+  assert.deepEqual(acoesDaBusca(telasDaBusca(DO_HUB)).map((a) => a.titulo), ["Novo cliente"]);
+  assert.deepEqual(acoesDaBusca(telasDaBusca(DO_HUB, DO_FLOW)).map((a) => a.titulo), ["Novo cliente", "Novo negócio"]);
+});
+
+test("filtrar: sem acento, palavras em qualquer ordem, o nome antes do lugar", () => {
+  const telas = telasDaBusca(DO_HUB, DO_FLOW);
+  assert.deepEqual(filtrar(telas, "pagam cobr").map((t) => t.chave), ["config-cobranca"]);
+  assert.deepEqual(filtrar(telas, "configuracoes").map((t) => t.chave), ["config", "config-cobranca"]);
+  assert.deepEqual(filtrar(telas, "  "), []);
+  assert.deepEqual(agrupar([{ tipo: "acoes" }, { tipo: "clientes" }, { tipo: "telas" }]).map((g) => g.id), ["telas", "clientes", "acoes"]);
+});
+
+test("pergunta vai para a IA primeiro; busca não", () => {
+  for (const t of ["quantos leads chegaram", "Quem vendeu mais?", "por que perdemos leads"]) assert.ok(pareceUmaPergunta(t), t);
+  for (const t of ["casa no centro com piscina", "quantica", "maria"]) assert.ok(!pareceUmaPergunta(t), t);
 });

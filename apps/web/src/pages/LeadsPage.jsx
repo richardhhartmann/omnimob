@@ -13,7 +13,7 @@ import { gravarNoTenant, CHAVES } from "../utils/chaveDoTenant";
 import { CascaDeRelatorio } from "../components/CascaDeRelatorio.jsx";
 import { Paginacao } from "../components/Paginacao.jsx";
 import { useValorAtrasado } from "../utils/useValorAtrasado.js";
-import { useFiltrosLembrados } from "../utils/filtrosLembrados.js";
+import { useChegada, useFiltrosLembrados } from "../utils/filtrosLembrados.js";
 
 function formatDate(iso) {
   if (!iso) return "-";
@@ -76,7 +76,7 @@ export function LeadsPage({ session }) {
      `?parados=1`. Quem clica quer a lista já filtrada. */
   const [parametros, setParametros] = useSearchParams();
   /* Sem nada na URL, a tela abre como a pessoa deixou. */
-  const veioFiltrado = ["estagio", "responsavel", "parados"].some((k) => parametros.get(k));
+  const veioFiltrado = ["estagio", "responsavel", "parados", "busca"].some((k) => parametros.get(k));
   const [lembrados, lembrar] = useFiltrosLembrados("leads", session, { estagio: "", responsavel: "", contato: "all", ordem: "recent" });
   const iniciais = veioFiltrado ? { ...lembrados, estagio: parametros.get("estagio") || "", responsavel: parametros.get("responsavel") || "" } : lembrados;
   const [estagioFiltro, setEstagioFiltro] = useState(iniciais.estagio);
@@ -118,6 +118,15 @@ export function LeadsPage({ session }) {
   const [contactFilter, setContactFilter] = useState(iniciais.contato); // all | whatsapp | email
   const [sortOrder, setSortOrder] = useState(iniciais.ordem); // recent | old
   const [page, setPage] = useState(1);
+
+  /* A busca do painel chega com `?busca=`: os outros filtros saem, senão um
+     deles esconderia o lead que a pessoa acabou de escolher. */
+  useChegada((p) => {
+    if (!p.get("busca")) return;
+    setSearch(p.get("busca"));
+    setEstagioFiltro(p.get("estagio") || ""); setResponsavelFiltro(p.get("responsavel") || ""); setParadosFiltro(p.get("parados") === "1");
+    setPropertyFilter(""); setContactFilter("all");
+  });
 
   /* A última consulta feita: a resposta de uma busca velha não pode chegar
      depois e vencer a nova. */
@@ -166,7 +175,7 @@ export function LeadsPage({ session }) {
   useEffect(() => {
     if (chaveAnterior.current !== chaveDosFiltros) {
       chaveAnterior.current = chaveDosFiltros;
-      lembrar({ estagio: estagioFiltro, responsavel: responsavelFiltro, contato: contactFilter, ordem: sortOrder });
+      lembrar({ estagio: estagioFiltro, responsavel: responsavelFiltro, contato: contactFilter, ordem: sortOrder }, !parametros.get("busca"));
       if (page !== 1) { setPage(1); return; }
     }
     loadLeads();
@@ -180,6 +189,7 @@ export function LeadsPage({ session }) {
        página de Relatórios qual relatório está aberto. */
     const p = new URLSearchParams(parametros);
     if (proximo) p.set("parados", "1"); else p.delete("parados");
+    p.delete("busca"); // o texto já está no campo, e a pessoa pode tê-lo mudado
     setParametros(p, { replace: true });
   }
 
@@ -339,7 +349,7 @@ export function LeadsPage({ session }) {
           <IconRelogio /> Parados{stats.parados > 0 ? ` (${stats.parados})` : ""}
         </button>
         {/* Filtro de contato */}
-        <div style={{ display: "flex", background: "rgba(0,0,0,0.2)", borderRadius: "10px", padding: "3px", border: "1px solid var(--linha-08, rgba(255,255,255,0.08))" }}>
+        <div style={{ display: "flex", background: "var(--codigo-fundo, rgba(0,0,0,0.2))", borderRadius: "10px", padding: "3px", border: "1px solid var(--linha-08, rgba(255,255,255,0.08))" }}>
           {[
             { key: "all", label: "Todos" },
             { key: "whatsapp", label: "WhatsApp" },
@@ -410,7 +420,7 @@ export function LeadsPage({ session }) {
                     <span style={{ fontSize: "15px", fontWeight: "600" }}>
                       {lead.name || <span style={{ color: "var(--text-muted)", fontWeight: "400" }}>Sem nome</span>}
                     </span>
-                    <span style={{ fontSize: "10px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--accent)", background: "color-mix(in srgb, var(--accent) 15%, transparent)", padding: "2px 8px", borderRadius: "999px" }}>
+                    <span style={{ fontSize: "11px", fontWeight: "700", color: "var(--accent)", background: "color-mix(in srgb, var(--accent) 15%, transparent)", padding: "2px 8px", borderRadius: "999px" }}>
                       {lead.source === "showcase" ? "Vitrine" : lead.source === "visita" ? "Pedido de visita" : (lead.source || "Lead")}
                     </span>
                     <span style={{ fontSize: "12px", color: "var(--text-muted)" }} title={formatDate(lead.createdAt)}>
@@ -421,7 +431,7 @@ export function LeadsPage({ session }) {
                         se vale parar neste — e ela precisa ser lida de relance. */}
                     <span
                       style={{
-                        fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em",
+                        fontSize: "11px", fontWeight: 700,
                         padding: "2px 8px", borderRadius: "999px",
                         color: corDoEstagio(lead.estagio),
                         background: `${corDoEstagio(lead.estagio)}1f`,
@@ -442,7 +452,7 @@ export function LeadsPage({ session }) {
                         title={`Nenhum registro desde ${formatDate(lead.ultimoToqueEm)}`}
                         style={{
                           display: "inline-flex", alignItems: "center", gap: "5px",
-                          fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em",
+                          fontSize: "11px", fontWeight: 700,
                           padding: "2px 8px", borderRadius: "999px",
                           color: "#fca5a5", background: "rgba(248,113,113,0.16)", border: "1px solid rgba(248,113,113,0.45)",
                         }}
@@ -537,7 +547,7 @@ export function LeadsPage({ session }) {
       )}
 
 
-      {!loading ? <Paginacao pagina={page} porPagina={PAGE_SIZE} total={data.total} aoMudar={setPage} nome="leads" /> : null}
+      {!loading ? <Paginacao pagina={page} porPagina={PAGE_SIZE} total={data.total} aoMudar={setPage} nome={["lead", "leads"]} /> : null}
     </CascaDeRelatorio>
   );
 }
@@ -596,7 +606,7 @@ function AnaliseIA({ lead, analise, carregando, erro, onAnalisar, onCopiar, copi
     <div style={{ marginTop: "12px", padding: "12px 14px", borderRadius: "10px", background: "rgba(212,175,55,0.05)", border: "1px solid rgba(212,175,55,0.20)", display: "grid", gap: "10px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: "9px", flexWrap: "wrap" }}>
         <span style={{ fontSize: "9px", fontWeight: 700, letterSpacing: "0.12em", color: "#e8cf7a" }}>ANÁLISE DA IA</span>
-        <span style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: t.cor, background: t.fundo, padding: "2px 9px", borderRadius: "999px" }}>
+        <span style={{ fontSize: "11px", fontWeight: 700, color: t.cor, background: t.fundo, padding: "2px 9px", borderRadius: "999px" }}>
           {t.rotulo}
         </span>
         {/* O porquê fica ao lado do rótulo, e não escondido: "quente" sem
@@ -617,7 +627,7 @@ function AnaliseIA({ lead, analise, carregando, erro, onAnalisar, onCopiar, copi
             {copiado ? "Copiado" : "Copiar"}
           </button>
         </div>
-        <p style={{ margin: 0, fontSize: "13px", lineHeight: 1.6, whiteSpace: "pre-wrap", background: "rgba(0,0,0,0.22)", padding: "10px 12px", borderRadius: "8px" }}>
+        <p style={{ margin: 0, fontSize: "13px", lineHeight: 1.6, whiteSpace: "pre-wrap", background: "var(--codigo-fundo, rgba(0,0,0,0.22))", padding: "10px 12px", borderRadius: "8px" }}>
           {analise.resposta}
         </p>
       </div>

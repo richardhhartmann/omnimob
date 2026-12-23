@@ -89,7 +89,7 @@ export function NaoEncontradaPage() {
   gap: 10px;
   margin-top: 30px;
 }
-.pp-404__saida {
+.dl-root .pp-404__saida {
   display: inline-flex;
   align-items: center;
   padding: 10px 18px;
@@ -99,13 +99,13 @@ export function NaoEncontradaPage() {
   color: var(--default);
   transition: border-color 0.2s ease, color 0.2s ease;
 }
-.pp-404__saida:hover { border-color: var(--accent-soft); color: var(--strong); }
-.pp-404__saida--forte {
+.dl-root .pp-404__saida:hover { border-color: var(--accent-soft); color: var(--strong); }
+.dl-root .pp-404__saida--forte {
   background: var(--strong);
   border-color: var(--strong);
   color: var(--bg);
 }
-.pp-404__saida--forte:hover { color: var(--bg); opacity: 0.88; }
+.dl-root .pp-404__saida--forte:hover { color: var(--bg); opacity: 0.88; }
       `}</style>
     </PaginaPublica>
   );

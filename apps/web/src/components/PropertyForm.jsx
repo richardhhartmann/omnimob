@@ -291,10 +291,9 @@ function StepIndicator({ current, onStepClick, lockedSteps = [], steps = STEPS }
                   fontSize: "12px", fontWeight: "700", flexShrink: 0, transition: "all 0.3s ease",
                   background: locked ? "var(--passo-travado-fundo, rgba(255,255,255,0.03))" : done ? "var(--accent)" : active ? "color-mix(in srgb, var(--accent) 20%, transparent)" : "var(--passo-fundo, rgba(255,255,255,0.06))",
                   border: locked ? "2px dashed var(--passo-borda, rgba(255,255,255,0.12))" : done ? "2px solid var(--accent)" : active ? "2px solid color-mix(in srgb, var(--accent) 80%, transparent)" : "2px solid var(--passo-borda, rgba(255,255,255,0.12))",
-                  color: locked ? "var(--passo-travado-cor, rgba(255,255,255,0.2))" : done ? "var(--accent-tinta)" : active ? "color-mix(in srgb, var(--accent) 100%, transparent)" : "var(--text-muted)",
+                  color: locked ? "var(--text-muted)" : done ? "var(--accent-tinta)" : active ? "color-mix(in srgb, var(--accent) 100%, transparent)" : "var(--text-muted)",
                   boxShadow: active ? "0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent)" : "none",
                   cursor: locked ? "not-allowed" : clickable ? "pointer" : "default",
-                  opacity: locked ? 0.5 : 1,
                 }}
               >
                 {done ? <IconCheck /> : i + 1}
@@ -303,10 +302,9 @@ function StepIndicator({ current, onStepClick, lockedSteps = [], steps = STEPS }
                 onClick={() => clickable && onStepClick(i)}
                 style={{
                   fontSize: "11px", fontWeight: active ? "600" : "400",
-                  color: locked ? "var(--passo-travado-cor, rgba(255,255,255,0.2))" : active ? "var(--text)" : "var(--text-muted)",
+                  color: locked ? "var(--text-muted)" : active ? "var(--text)" : "var(--text-muted)",
                   whiteSpace: "nowrap", transition: "all 0.3s",
                   cursor: locked ? "not-allowed" : clickable ? "pointer" : "default",
-                  opacity: locked ? 0.5 : 1,
                 }}
               >
                 {step.label}
@@ -344,7 +342,7 @@ function AtributosSection({ atributos, selecionados, onChange, disabled }) {
       <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
         {Object.entries(grupos).map(([grupo, itens]) => (
           <div key={grupo}>
-            <span style={{ display: "block", fontSize: "11px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.06em", opacity: 0.45, marginBottom: "8px" }}>
+            <span style={{ display: "block", fontSize: "12.5px", fontWeight: "600", color: "var(--text-muted)", marginBottom: "8px" }}>
               {grupo}
             </span>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: "8px" }}>
@@ -405,10 +403,10 @@ function PropertyPreviewCard({ form, previewItems, cardRef }) {
   return (
     <div style={{ position: "sticky", top: "80px" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
-        <span style={{ fontSize: "11px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--text-muted)" }}>
+        <span style={{ fontSize: "11px", fontWeight: "700", color: "var(--text-muted)" }}>
           Pré-visualização
         </span>
-        <span style={{ fontSize: "10px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.05em", color: statusColor, background: `${statusColor}20`, padding: "2px 8px", borderRadius: "999px" }}>
+        <span style={{ fontSize: "11px", fontWeight: "700", color: statusColor, background: `${statusColor}20`, padding: "2px 8px", borderRadius: "999px" }}>
           {statusLabel}
         </span>
       </div>
@@ -448,12 +446,12 @@ function PropertyPreviewCard({ form, previewItems, cardRef }) {
           )}
 
           {form.andamento && (
-            <span style={{ position: "absolute", top: "10px", left: "10px", fontSize: "10px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.05em", color: "#fff", background: "rgba(0,0,0,0.55)", backdropFilter: "blur(4px)", padding: "3px 8px", borderRadius: "999px" }}>
+            <span style={{ position: "absolute", top: "10px", left: "10px", fontSize: "11px", fontWeight: "700", color: "#fff", background: "rgba(0,0,0,0.55)", backdropFilter: "blur(4px)", padding: "3px 8px", borderRadius: "999px" }}>
               {{ PRONTO_PARA_MORAR: "Pronto para morar", EM_CONSTRUCAO: "Em construção" }[form.andamento]}
             </span>
           )}
           {contratoPreview && (
-            <span style={{ position: "absolute", top: "10px", right: "10px", fontSize: "10px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.05em", color: "#fff", background: contratoPreview.cor, backdropFilter: "blur(4px)", padding: "3px 8px", borderRadius: "999px" }}>
+            <span style={{ position: "absolute", top: "10px", right: "10px", fontSize: "11px", fontWeight: "700", color: "#fff", background: contratoPreview.cor, backdropFilter: "blur(4px)", padding: "3px 8px", borderRadius: "999px" }}>
               {contratoPreview.label}
             </span>
           )}
@@ -515,7 +513,7 @@ function PropertyPreviewCard({ form, previewItems, cardRef }) {
           )}
 
           <div style={{ marginTop: "4px", paddingTop: "12px", borderTop: "1px solid var(--previa-risco, var(--linha-06, rgba(255,255,255,0.06)))" }}>
-            <span style={{ fontSize: "10px", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Valor</span>
+            <span style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: "600" }}>Valor</span>
             <p style={{ fontSize: "22px", fontWeight: "700", color: hasPrice ? "var(--previa-forte, #fff)" : "var(--previa-apagado, rgba(255,255,255,0.15))", margin: "2px 0 0 0", letterSpacing: "-0.5px" }}>
               {hasPrice ? `R$ ${price.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}` : "R$ —"}
             </p>
@@ -532,7 +530,7 @@ function PropertyPreviewCard({ form, previewItems, cardRef }) {
 function Field({ label, children, hint, required, error, tourId }) {
   return (
     <div data-tour={tourId} style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-      <label style={{ fontSize: "12px", fontWeight: "600", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+      <label style={{ fontSize: "12px", fontWeight: "600", color: "var(--text-muted)" }}>
         {label}
         {required && <span style={{ color: "#ef4444", marginLeft: "4px" }} title="Campo obrigatório">*</span>}
       </label>
@@ -549,7 +547,7 @@ function SugestaoCard({ rotulo, texto, onAplicar }) {
   return (
     <div style={{ border: "1px solid var(--linha-10, rgba(255,255,255,0.1))", borderRadius: "12px", background: "var(--sup-03, rgba(255,255,255,0.03))", padding: "14px 16px" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", marginBottom: "8px" }}>
-        <span style={{ fontSize: "11px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-muted)" }}>
+        <span style={{ fontSize: "11px", fontWeight: "700", color: "var(--text-muted)" }}>
           {rotulo}
         </span>
         <button
@@ -2840,7 +2838,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
               {isEditing && existingImages.length > 0 && images.length > 0 && (
                 <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                   <div style={{ flex: 1, height: "1px", background: "var(--sup-07, rgba(255,255,255,0.07))" }} />
-                  <span style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.06em", flexShrink: 0 }}>
+                  <span style={{ fontSize: "11px", color: "var(--text-muted)", fontWeight: "600", flexShrink: 0 }}>
                     Adicionar novas fotos
                   </span>
                   <div style={{ flex: 1, height: "1px", background: "var(--sup-07, rgba(255,255,255,0.07))" }} />
@@ -2960,7 +2958,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
                   >
                     Continuar sem IA
                   </button>
-                  <span style={{ fontSize: "11px", color: "var(--text-muted)", opacity: 0.75, textAlign: "center" }}>
+                  <span style={{ fontSize: "11px", color: "var(--text-muted)", textAlign: "center" }}>
                     Preencha os campos manualmente. A ferramenta de IA continua disponível em cada campo.
                   </span>
                 </div>
@@ -3650,7 +3648,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
 
               {publications.length > 0 && (
                 <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                  <span style={{ fontSize: "12px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--text-muted)" }}>
+                  <span style={{ fontSize: "12px", fontWeight: 700, color: "var(--text-muted)" }}>
                     Publicações ativas ({publications.length})
                   </span>
                   <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>

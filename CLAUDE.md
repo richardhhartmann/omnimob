@@ -231,6 +231,11 @@ omnimob/
   (`gerenciarFinanceiro`): parcelas (o centavo que sobra vai na primeira), baixa,
   excluir só esta ou "esta e as próximas", e `GET /fluxo` (mês a mês). É
   controle: nada ali paga nem cobra ninguém
+- `GET /api/busca?q=` — **a busca do painel** (Ctrl + K): imóveis,
+  clientes, leads, negócios, contratos, compromissos, contas, usuários, cargos e
+  chamados numa consulta só (até 20 de cada), sempre com o `tenantId` da sessão e
+  só o que o cargo e o módulo abrem (`services/busca.js`; compromisso e chamado
+  são os da própria pessoa)
 - `/api/agenda/*` — **a agenda da equipe**: visitas, reuniões e vistorias por
   semana ou mês, com aviso de choque de horário (409, e a pessoa pode "marcar
   assim mesmo"). Cada um vê os seus; `verPainelGestor` vê e marca para todos. O
@@ -316,6 +321,7 @@ de função pura os pegaria. Cada arquivo cria imobiliárias descartáveis com s
 | `test/editorVitrine.test.js` | o rascunho não aparece no ar antes do "Publicar"; publicar não apaga o que outra tela gravou no `showcaseConfig`; duas abas: a versão velha recebe 409 e não apaga a outra; chave fora da lista (`puck`, `widgets`, `plano`) é recusada; teto de versões; B não abre a versão de A pelo id real |
 | `test/barraLateral.test.js` | as seções da barra lateral: a de A não mexe na de B; lixo é recusado sem apagar a que estava; apagar a última seção volta a nulo ("nunca personalizou") |
 | `test/listas.test.js` | as listas que vinham cortadas: a busca e os filtros rodam no servidor e alcançam a página seguinte; o total é o da lista filtrada; A não conta os da B |
+| `test/busca.test.js` | a busca do painel: nada da outra imobiliária; o corretor só acha o que o cargo abre; o texto digitado não vira SQL nem curinga; sem o Omniflow, negócio e contrato não aparecem |
 | `test/relatorios.test.js` | a exportação respeita filtro, permissão do cargo e `exportarDados`; a agenda de envio não manda duas vezes; meta por corretor |
 | `test/gestao.test.js` | financeiro e agenda: parcelas que somam o total, baixa, choque de horário, cliente e imóvel de outra imobiliária recusados, cada corretor nos seus compromissos |
 | `test/acessoPorCargo.test.js` | horário e IP do cargo valem em TODA requisição e nunca barram o Administrador; `excluirRegistros` cobrado na rota; sessão que cai por inatividade |
@@ -775,7 +781,9 @@ esbuild que já vem dentro do Vite, então nenhuma dependência nova entrou.
 | `test/naHora.test.js` | a lista que muda no clique: a recusa do servidor desfaz só aquela mudança |
 | `test/barraInferior.test.js` | as quatro telas da barra do celular: só as que o cargo alcança |
 | `test/avisoNoNavegador.test.js` | o `sw.js`: aviso sem dado de cliente, e o clique não tira ninguém de uma tela com trabalho |
-| `test/agenda.test.js` | as contas de semana e mês no fuso de Brasília |
+| `test/agenda.test.js` | as contas de semana e mês no fuso de Brasília, e o prazo da inatividade |
+| `test/buscaDeAtalhos.test.jsx` | as telas e ações da busca: só as do cargo e do módulo, sem acento e em qualquer ordem |
+| `test/listasDoPainel.test.js` | as letras do menu "⋮" (E edita e D exclui em toda tela) e a ordem das colunas |
 | `test/exportar.test.js` | o Excel e o PDF gerados no navegador |
 | `test/relatosDaParede.test.js` | a parede "Por que Omnimob": reais primeiro, exemplos completando as 24 vagas, o exemplo desligado devolvendo a vaga — a mesma função na landing e na aba do super-admin |
 
@@ -1242,6 +1250,26 @@ fim do `styles.css`): toda tabela do painel e do super-admin entra sozinha. Um f
 só, do balão ou da tabela, ancorado no item sob o ponteiro (âncora CSS, sem JavaScript). Menu
 novo entra nas listas daquele bloco e declara o próprio `--realce`; navegador sem
 âncora fica com o `:hover` comum.
+
+**A busca é uma tela** (`components/BuscaDoPainel.jsx`, regra em
+`utils/busca.js`): o "Buscar" da faixa e o Ctrl + K abrem a mesma, que junta
+telas, ações, recentes e os registros do servidor. Escolher um registro leva à
+tela dele já filtrada (`useChegada`, em `utils/filtrosLembrados.js`).
+
+**Toda lista de cadastro usa as mesmas peças.** Uma barra só (`.lst-barra`: busca
+e filtros à esquerda, exportar e "Novo" em `.lst-barra__fim`), a `TabelaDaLista`
+(`components/Lista.jsx`: cabeçalho que ordena, clique na linha abre, vira cartão
+no celular) e a `Paginacao` (`nome={["conta", "contas"]}`). As ações da linha
+moram no "⋮" (`MenuDeCanto naLinha`), que também abre com o botão direito; as
+letras vêm de `utils/teclasDoMenu.js`. Lista paginada no SERVIDOR não passa
+`valor` nem `porPagina`: ordenaria só a página. O nome da tela já está na faixa —
+não repita em `<h2>`; tela sem título próprio usa `useTituloDaTela`.
+
+**Confirmar é com `useConfirm`** (`components/ConfirmModal.jsx`), nunca
+`window.confirm` ou `alert`. O `Modal` prende o Tab, devolve o foco a quem o abriu
+e, com um sobre o outro, o Esc fecha só o de cima. **Rótulo em letra normal**, sem
+caixa alta espaçada. No último minuto antes de a sessão cair por inatividade, o
+`AvisoDeInatividade` pergunta.
 
 **O erro vira chamado.** O aviso de erro do painel traz "Abrir chamado", com a
 mensagem, a tela e a hora já escritas (`abrirChamadoDoErro` no contexto do
