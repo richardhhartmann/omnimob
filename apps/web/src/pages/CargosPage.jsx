@@ -6,7 +6,7 @@ import { BtnNovo } from "../components/ActionIcons";
 import { TabelaDaLista } from "../components/Lista.jsx";
 import { podeExcluir } from "../session";
 import { Avatar, EmptyState, SearchInput, StatCard, StatGrid } from "../components/adminUi";
-import { SkeletonStats, SkeletonListRows } from "../components/Skeleton";
+import { SkeletonFormulario, SkeletonStats, SkeletonListRows } from "../components/Skeleton";
 import { useConfirm } from "../components/ConfirmModal";
 import { ModalCiencia } from "../components/ModalCiencia";
 import {
@@ -82,6 +82,9 @@ export function CargosPage({ session, onSessionUpdate }) {
   const criando = useLocation().pathname.endsWith("/novo");
   const view = criando || cargoId ? "form" : "list";
   const [editando, setEditando] = useState(null);
+  /* O endereço diz que é edição antes de os dados chegarem (link, F5, busca do
+     painel). Até lá a tela mostra o esqueleto, nunca o formulário vazio. */
+  const abrindo = Boolean(cargoId) && !mesmoId(editando?.id, cargoId);
   const [form, setForm] = useState(cargoVazio());
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
@@ -131,16 +134,16 @@ export function CargosPage({ session, onSessionUpdate }) {
      Permissões" com um cadastro aberto, e a página compensava com uma segunda
      trilha logo abaixo. */
   useTituloDaTela({
-    titulo: view === "form" ? (editando ? "Editar Cargo" : "Novo Cargo") : "Cargos e Permissões",
+    titulo: view === "form" ? (criando ? "Novo Cargo" : "Editar Cargo") : "Cargos e Permissões",
     subtitulo: view === "form"
-      ? (editando?.descricao || "Defina o que este cargo alcança.")
+      ? (criando ? "Defina o que este cargo alcança." : abrindo ? "Carregando…" : editando.descricao)
       : "O que cada cargo alcança dentro do painel.",
     trilha: view === "form" ? [
       ...degrausAte("/cargos", navigate),
       {
         chave: "form",
-        rotulo: editando ? "Editar Cargo" : "Novo Cargo",
-        Icone: editando ? PencilSimple : PlusCircle,
+        rotulo: criando ? "Novo Cargo" : "Editar Cargo",
+        Icone: criando ? PlusCircle : PencilSimple,
         aoIr: () => {},
       },
     ] : undefined,
@@ -204,7 +207,7 @@ export function CargosPage({ session, onSessionUpdate }) {
       setError("");
       return;
     }
-    if (!cargoId) { preenchidoPara.current = null; return; }
+    if (!cargoId) { preenchidoPara.current = null; setEditando(null); return; }
     if (preenchidoPara.current === cargoId) return;
 
     const achado = cargos.find((c) => mesmoId(c.id, cargoId));
@@ -336,6 +339,8 @@ export function CargosPage({ session, onSessionUpdate }) {
   /* Esc pede a saída, e quem decide é o `sair`: com permissão mexida e não
      salva, ele pergunta antes de descartar. */
   useSaidaDaTela(() => sair(), view === "form");
+
+  if (abrindo) return <SkeletonFormulario />;
 
   if (view === "form") {
     const ehProprioCargoDoUsuario = editando?.id === session?.usuario?.cargo?.id;
