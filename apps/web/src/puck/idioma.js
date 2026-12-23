@@ -91,7 +91,7 @@ export const DICIONARIO_PT = {
 
   "viewport-zoom-in": "Aproximar",
   "viewport-zoom-out": "Afastar",
-  "viewport-zoom-auto": "{zoom}% (automático)",
+  "viewport-zoom-auto": "{zoom}% (auto)",
   "viewport-toggle-menu": "Mostrar ou esconder os tamanhos de tela",
   "viewport-switch": "Ver em {label}",
   "viewport-switch-default": "Trocar o tamanho da tela",
