@@ -778,6 +778,8 @@ esbuild que já vem dentro do Vite, então nenhuma dependência nova entrou.
 | `test/dadosEstruturados.test.js` | o JSON-LD: endereço oculto não vaza, número ausente não vira zero, e o anúncio só vira `Product` com preço E foto (sem os dois, o Rich Results Test acusa erro) |
 | `test/autosave.test.js` | a trava do autosave do editor (`puck/autosave.js`): abrir sem mexer não grava (a normalização do Puck dispara `onChange` sozinha); uma gravação de cada vez; a falha volta a ser pendente; `agora()` espera tudo antes de publicar |
 | `test/barraLateral.test.js` | a barra personalizada: a seção mostra só o escolhido com o pai em volta; chave que o cargo não alcança não reabre nada; criar, renomear, mover e apagar seções |
+| `test/mira.test.js` | onde a peça cai: acima, abaixo ou ao lado, e a vaga aberta pela prévia sem mudar a decisão |
+| `test/chaveDaTela.test.js` | a lista e o cadastro da mesma tela dividem a chave: abrir um registro não recria a página |
 | `test/naHora.test.js` | a lista que muda no clique: a recusa do servidor desfaz só aquela mudança |
 | `test/barraInferior.test.js` | as quatro telas da barra do celular: só as que o cargo alcança |
 | `test/avisoNoNavegador.test.js` | o `sw.js`: aviso sem dado de cliente, e o clique não tira ninguém de uma tela com trabalho |
@@ -1084,7 +1086,15 @@ evento e adia a seleção — era o `stopPropagation` ali que deixava "+ Etapa",
 
 **Prévia de reordenar:** além das colunas, `previaDeSecao.empilhar` abre a
 vaga acima/abaixo do alvo (margem animada, `--abre`) e põe a cópia da
-arrastada nela. Quem grava a ordem continua sendo o Puck.
+arrastada nela. Onde ela cai é decidido por `puck/mira.js`, a MESMA conta no
+arrasto e no clique, feita sobre as caixas medidas antes de a prévia abrir. Peça
+que já existe: quem grava a ordem é o Puck. Peça da gaveta: ao soltar, a ponte a
+leva para onde a prévia mostrou (`moverPara`), porque a conta do Puck é outra.
+
+**A peça da gaveta aparece montada na prévia** (`puck/ensaioDaPeca.jsx`): o
+mesmo `render` e os mesmos `defaultProps` do Puck, desenhados escondidos dentro
+da folha e copiados para a vaga. Nada entra no documento, então o autosave e o
+desfazer não enxergam. A peça que nasce vazia (Destaques) mostra só o nome.
 
 **Estrutura: juntar e "fim da página"** (`puck/ArrastoNaEstrutura.jsx`): a
 linha arrastada sobre o MEIO de outra linha acende o alvo com um selo
@@ -1264,6 +1274,12 @@ moram no "⋮" (`MenuDeCanto naLinha`), que também abre com o botão direito; a
 letras vêm de `utils/teclasDoMenu.js`. Lista paginada no SERVIDOR não passa
 `valor` nem `porPagina`: ordenaria só a página. O nome da tela já está na faixa —
 não repita em `<h2>`; tela sem título próprio usa `useTituloDaTela`.
+
+**O cadastro nunca abre vazio ao editar.** O `AdminLayout` recria a tela a cada
+endereço; quando a lista e o cadastro são a MESMA página, isso jogava fora o
+formulário já preenchido e mostrava "Novo" até o servidor responder. Essas telas
+entram em `utils/chaveDaTela.js`; e aberta direto pelo endereço (F5), a página
+mostra `SkeletonFormulario` até o registro chegar.
 
 **Confirmar é com `useConfirm`** (`components/ConfirmModal.jsx`), nunca
 `window.confirm` ou `alert`. O `Modal` prende o Tab, devolve o foco a quem o abriu

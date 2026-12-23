@@ -12,6 +12,7 @@ import { ComunicadoAvulso } from "./ComunicadoAvulso";
 import { PedidoDeEmail } from "./PedidoDeEmail";
 import { baseDaVitrine } from "../utils/enderecoVitrine";
 import { planoInfo } from "../utils/planos";
+import { chaveDaTela } from "../utils/chaveDaTela.js";
 import { relatoriosVisiveis, PARAMETRO_DE } from "../utils/relatorios";
 import { gruposDoModulo } from "./navegacaoDoPainel.jsx";
 import { PersonalizarBarra } from "./PersonalizarBarra.jsx";
@@ -1776,7 +1777,7 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
         >
           {/* A trilha não abre mais o conteúdo: subiu para a `.ds-topbar`,
               ao lado do wordmark. Ver `TrilhaDaFaixa`. */}
-          <div key={location.pathname} style={{ animation: "chicEntrance 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards" }}>
+          <div key={chaveDaTela(location.pathname)} style={{ animation: "chicEntrance 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards" }}>
             {/* O provedor envolve só o CONTEÚDO, e não a barra: os selos de
                 tecla vivem nos botões das telas, e a barra tem os próprios
                 rótulos. Envolver tudo obrigaria a barra a re-renderizar a cada

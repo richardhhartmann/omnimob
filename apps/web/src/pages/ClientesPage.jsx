@@ -7,7 +7,7 @@ import { BtnNovo } from "../components/ActionIcons";
 import { useConfirm } from "../components/ConfirmModal";
 import { AcoesDoRelatorio } from "../components/AcoesDoRelatorio.jsx";
 import { Avatar, Chip, EmptyState, FilterTabs, SearchInput, StatCard, StatGrid, StatusPill } from "../components/adminUi";
-import { SkeletonStats, SkeletonListRows } from "../components/Skeleton";
+import { SkeletonFormulario, SkeletonStats, SkeletonListRows } from "../components/Skeleton";
 import { formatCep, formatCpf, formatPhone, formatRg, onlyDigits } from "../utils/masks";
 import { ConviteDeCriacao } from "../components/ConviteDeCriacao.jsx";
 import { UserCirclePlus, PlusCircle, PencilSimple, CalendarPlus, CheckCircle, Prohibit, Trash } from "@phosphor-icons/react";
@@ -69,6 +69,9 @@ export function ClientesPage({ session }) {
   const criando = useLocation().pathname.endsWith("/novo");
   const view = criando || clienteId ? "form" : "list";
   const [editando, setEditando] = useState(null);
+  /* O endereço diz que é edição antes de os dados chegarem (link, F5, busca do
+     painel). Até lá a tela mostra o esqueleto, nunca o formulário vazio. */
+  const abrindo = Boolean(clienteId) && !mesmoId(editando?.id, clienteId);
   /* Um cliente por vez com os perfis abertos. Vários abertos ao mesmo tempo
      transformariam a lista numa parede de formulários — e a pergunta "o que
      este cliente procura" é sempre sobre UM cliente. */
@@ -122,6 +125,7 @@ export function ClientesPage({ session }) {
      clicou em nada — F5 ou link colado. */
   function preencherCom(c) {
     setEditando(c);
+    lastCepRef.current = "";
     setForm({
       nome: c.nome || "", cpf: formatCpf(c.cpf || ""), rg: formatRg(c.rg || ""),
       nascimento: c.nascimento ? c.nascimento.slice(0, 10) : "",
@@ -161,10 +165,11 @@ export function ClientesPage({ session }) {
       preenchidoPara.current = "novo";
       setEditando(null);
       setForm(FORM_EMPTY);
+      lastCepRef.current = "";
       setError("");
       return;
     }
-    if (!clienteId) { preenchidoPara.current = null; return; }
+    if (!clienteId) { preenchidoPara.current = null; setEditando(null); return; }
     if (preenchidoPara.current === clienteId) return;
 
     const daLista = clientes.find((c) => mesmoId(c.id, clienteId));
@@ -313,16 +318,16 @@ export function ClientesPage({ session }) {
      id dinâmico, e o rótulo do último degrau depende de estar criando ou
      editando. Ver `useTituloDaTela`. */
   useTituloDaTela({
-    titulo: view === "form" ? (editando ? "Editar Cliente" : "Novo Cliente") : "Clientes",
+    titulo: view === "form" ? (criando ? "Novo Cliente" : "Editar Cliente") : "Clientes",
     subtitulo: view === "form"
-      ? (editando?.nome || "Preencha os dados do novo cliente.")
+      ? (criando ? "Preencha os dados do novo cliente." : abrindo ? "Carregando…" : editando.nome)
       : "Sua base de clientes e contatos.",
     trilha: view === "form" ? [
       ...degrausAte("/clientes", navigate),
       {
         chave: "form",
-        rotulo: editando ? "Editar Cliente" : "Novo Cliente",
-        Icone: editando ? PencilSimple : PlusCircle,
+        rotulo: criando ? "Novo Cliente" : "Editar Cliente",
+        Icone: criando ? PlusCircle : PencilSimple,
         aoIr: () => {},
       },
     ] : undefined,
@@ -334,6 +339,8 @@ export function ClientesPage({ session }) {
      ele quase sempre está), então sem isto a tecla não responderia justamente
      onde mais se espera que responda. Ver `useSaidaDaTela`. */
   useSaidaDaTela(() => navigate("/clientes"), view === "form");
+
+  if (abrindo) return <SkeletonFormulario />;
 
   if (view === "form") {
     return (

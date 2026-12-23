@@ -13848,7 +13848,7 @@ html[data-tema-painel="claro"] .puck-conflito strong { color: #450a0a; }
               top 0.16s ease, left 0.16s ease, width 0.16s ease;
 }
 .puck-clone.is-posto {
-  opacity: 0.62;
+  opacity: 1;
   transform: none;
 }
 /* O conteudo copiado nao pode reagir a nada: ele e retrato, nao peca. */
@@ -13856,14 +13856,10 @@ html[data-tema-painel="claro"] .puck-conflito strong { color: #450a0a; }
   pointer-events: none;
   width: 100%;
 }
-/* O cabecalho copiado fica DENTRO da copia. A copia mora no body do quadro,
-   fora de .vitrine-puck, e ali vale a regra base do cabecalho: position fixed
-   no topo e largura da janela. Enquanto a copia entrava (com transform, que
-   prende os filhos fixed nela) ele aparecia ao lado do alvo; ao pousar o
-   transform sai, e o cabecalho escapava para o topo da prancheta — parecia
-   que a previa tinha voltado para o lugar de origem. Era so com o cabecalho
-   porque ele e a unica peca com position fixed/sticky e sangria de 100vw. */
-.puck-clone .luxury-header-wrapper {
+/* O cabecalho copiado fica DENTRO da copia: ele e a unica peca com posicao
+   propria e sangria de 100vw, e sem isto escapava dela — aparecia ao lado do
+   alvo e, ao pousar, ia para o topo da prancheta. */
+:is(.puck-clone, .puck-ensaio) .luxury-header-wrapper {
   position: relative !important;
   top: auto !important;
   left: auto !important;
@@ -13871,9 +13867,22 @@ html[data-tema-painel="claro"] .puck-conflito strong { color: #450a0a; }
   margin-left: 0 !important;
   z-index: auto !important;
 }
-/* Vinda da gaveta nao ha o que copiar — o nome dela e o que se sabe dizer. */
+/* A peca da gaveta montada fora da vista, de onde a copia sai. Ver
+   `ensaioDaPeca`. Sem display none: a altura dela precisa ser medida. */
+.puck-ensaio {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+/* A peca que nasce vazia (Destaques) nao tem o que mostrar: vai o nome dela. */
 .puck-clone__nome {
   position: absolute;
+  width: auto;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);

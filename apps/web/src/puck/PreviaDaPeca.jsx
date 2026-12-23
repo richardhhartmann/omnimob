@@ -2,6 +2,7 @@ import { useRef, useSyncExternalStore } from "react";
 import { useGetPuck } from "@puckeditor/core";
 import { WIDGET_LIBRARY } from "../components/builder/data/biblioteca.jsx";
 import { alternarPecaArmada, assinarPecaArmada, pecaArmada } from "./pecaArmada.js";
+import { ensaiarPeca } from "./ensaioDaPeca.jsx";
 
 /* ────────────────────────────────────────────────────────────────────────────
    OS CARTÕES DA GAVETA MOSTRAM A PEÇA, E NÃO SÓ O NOME DELA.
@@ -141,7 +142,7 @@ export function CartaoDaGaveta({ children, name }) {
      arma quando NÃO houve arrasto: o ponteiro ficou parado entre apertar e
      soltar, e o dnd-kit não marcou o clique como consumido (ele faz isso ao
      fim de um arrasto). */
-  const aoApertar = (e) => { apertou.current = { x: e.clientX, y: e.clientY }; };
+  const aoApertar = (e) => { apertou.current = { x: e.clientX, y: e.clientY }; ensaiarPeca(name); };
   const aoClicar = (e) => {
     const inicio = apertou.current;
     apertou.current = null;

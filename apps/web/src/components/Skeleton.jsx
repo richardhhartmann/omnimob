@@ -42,6 +42,21 @@ export function SkeletonListRows({ count = 5 }) {
   );
 }
 
+// Cadastro aberto para EDITAR enquanto os dados não chegam. No lugar do
+// formulário vazio, que se confunde com o de criar.
+export function SkeletonFormulario({ campos = 5 }) {
+  return (
+    <section className="glass-panel" role="status" aria-label="Carregando o cadastro" style={{ display: "grid", gap: "20px" }}>
+      {Array.from({ length: campos }).map((_, i) => (
+        <div key={i} style={{ display: "grid", gap: "9px" }}>
+          <Skeleton width={90 + (i % 3) * 30} height={11} />
+          <Skeleton height={42} radius={10} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
 // Grade de cards (Portfólio de imóveis).
 export function SkeletonCards({ count = 6, minWidth = 320 }) {
   return (

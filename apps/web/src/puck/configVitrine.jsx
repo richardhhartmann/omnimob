@@ -13,6 +13,7 @@ import { classeDeAparencia, estiloDoTema } from "../components/showcase/tema.js"
 import { classesDaZebra } from "../utils/showcaseConfig.js";
 import { ProvedorDaPagina, usarPagina } from "./contextoDaPagina.jsx";
 import { PonteDeEdicao } from "./PonteDeEdicao.jsx";
+import { EnsaioDaPeca } from "./ensaioDaPeca.jsx";
 import { campoDeCor } from "./CampoDeCor.jsx";
 import { campoCabecalhoFixo, campoEstiloDaZebra, campoFonteDoConteudo, campoLarguraDaPagina, campoLarguraDaPeca, campoOculto, campoTema, campoTravado, campoZebrado } from "./CampoDeAlternar.jsx";
 import { campoArredondamento, campoArredondamentoDaSecao, campoBrilho, campoEscurecer, campoEspacoExterno, campoEspacoInterno, campoLargura, campoLarguraGlobal } from "./CampoDeslizante.jsx";
@@ -648,7 +649,10 @@ export const configVitrine = {
             ...(Number(espacoExterno) > 0 ? { "--peca-externo": `${Number(espacoExterno)}px` } : {}),
           }}
         >
-          <ProvedorDaPagina valor={paginaViva}>{children}</ProvedorDaPagina>
+          <ProvedorDaPagina valor={paginaViva}>
+            {children}
+            {puck?.isEditing ? <EnsaioDaPeca componentes={configVitrine.components} tenantSlug={meta.tenantSlug} dados={meta.dadosDaVitrine || null} /> : null}
+          </ProvedorDaPagina>
         </div>
       );
 

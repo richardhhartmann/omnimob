@@ -11,6 +11,7 @@ import { useConfirm } from "../components/ConfirmModal";
 import { TIPOS_CONTRATO, TIPOS_CONTRATO_KEYS } from "../utils/tiposContrato.js";
 import { IconeEstrela } from "../components/Icones.jsx";
 import { ConviteDeCriacao } from "../components/ConviteDeCriacao.jsx";
+import { SkeletonFormulario } from "../components/Skeleton";
 import { Tag, PlusCircle, PencilSimple, Trash, ListChecks } from "@phosphor-icons/react";
 import { degrausAte } from "../utils/trilhaDoPainel";
 import { useSaidaDaTela } from "../components/useSaidaDaTela";
@@ -186,6 +187,7 @@ export function TiposImovelPage({ session }) {
   const showToast = useOutletContext()?.showToast;
   const tenantSlug = session?.tenant?.slug;
   const [tipos, setTipos] = useState([]);
+  const [carregandoTipos, setCarregandoTipos] = useState(true);
   /* ── A VISTA SAI DA ROTA ─────────────────────────────────────────────────
      Eram quatro estados num `useState`, e esta tela tinha o pior caso do
      painel: dois níveis de aninhamento (um atributo mora DENTRO de um tipo)
@@ -205,6 +207,11 @@ export function TiposImovelPage({ session }) {
   const [editandoTipo, setEditandoTipo] = useState(null);
   const [tipoAtivo, setTipoAtivo] = useState(null);
   const [editandoAtributo, setEditandoAtributo] = useState(null);
+  /* O endereço diz que é edição antes de os dados chegarem (link, F5). Até lá a
+     tela mostra o esqueleto, nunca o formulário vazio. */
+  const abrindo = view === "tipoForm" ? !criandoTipo && !mesmoId(editandoTipo?.id, tipoId)
+    : view === "atributoForm" && !criandoAtributo ? !mesmoId(editandoAtributo?.id, atributoId)
+    : view !== "list" && !mesmoId(tipoAtivo?.id, tipoId);
   const [tipoForm, setTipoForm] = useState(emptyTipoForm());
   const [atributoForm, setAtributoForm] = useState(emptyAtributoForm());
   /* ── ATRIBUTOS ANTES DE O TIPO EXISTIR ───────────────────────────────────
@@ -226,7 +233,8 @@ export function TiposImovelPage({ session }) {
     if (!tenantSlug) return;
     api.getTiposImovel(tenantSlug)
       .then(setTipos)
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setCarregandoTipos(false));
   }, [tenantSlug]);
 
   // ─── Tipo CRUD ────────────────────────────────────────────────────────────
@@ -386,8 +394,12 @@ export function TiposImovelPage({ session }) {
       setEditandoAtributo(null); setAtributoForm(emptyAtributoForm()); setError("");
       return;
     }
-    if (view === "list") { preenchidoPara.current = null; return; }
-    if (!tipos.length) return;   // a lista ainda não chegou
+    if (view === "list" || view === "atributos") {
+      preenchidoPara.current = null;
+      setEditandoTipo(null); setEditandoAtributo(null);
+      if (view === "list") return;
+    }
+    if (carregandoTipos) return;   // a lista ainda não chegou
 
     if (!tipo) {
       showToast?.("Não encontrei este tipo de imóvel.", "error");
@@ -412,7 +424,7 @@ export function TiposImovelPage({ session }) {
       preencherAtributo(a);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tipoId, atributoId, criandoTipo, criandoAtributo, view, tipos]);
+  }, [tipoId, atributoId, criandoTipo, criandoAtributo, view, tipos, carregandoTipos]);
 
   async function handleAtributoSubmit(e) {
     e.preventDefault();
@@ -478,27 +490,27 @@ export function TiposImovelPage({ session }) {
   } : null;
 
   useTituloDaTela({
-    titulo: view === "tipoForm" ? (editandoTipo ? "Editar Tipo de Imóvel" : "Novo Tipo de Imóvel")
-      : view === "atributoForm" ? (editandoAtributo ? "Editar Atributo" : "Novo Atributo")
+    titulo: view === "tipoForm" ? (criandoTipo ? "Novo Tipo de Imóvel" : "Editar Tipo de Imóvel")
+      : view === "atributoForm" ? (criandoAtributo ? "Novo Atributo" : "Editar Atributo")
       : view === "atributos" ? (tipoAtivo?.descricao || "Atributos")
       : "Categoria de Imóvel",
     subtitulo: view === "atributos" ? "Os atributos que este tipo de imóvel aceita."
       : view === "atributoForm" ? (tipoAtivo?.descricao || null)
-      : view === "tipoForm" ? (editandoTipo?.descricao || "Um novo tipo de imóvel para o acervo.")
+      : view === "tipoForm" ? (criandoTipo ? "Um novo tipo de imóvel para o acervo." : abrindo ? "Carregando…" : editandoTipo.descricao)
       : "Os tipos de imóvel do acervo e os atributos de cada um.",
     trilha: view === "list" ? undefined : [
       ...degrausAte("/tipos-imovel", navigate),
       ...(view === "tipoForm" ? [{
         chave: "tipoForm",
-        rotulo: editandoTipo ? "Editar Tipo de Imóvel" : "Novo Tipo de Imóvel",
-        Icone: editandoTipo ? PencilSimple : PlusCircle,
+        rotulo: criandoTipo ? "Novo Tipo de Imóvel" : "Editar Tipo de Imóvel",
+        Icone: criandoTipo ? PlusCircle : PencilSimple,
         aoIr: () => {},
       }] : []),
       ...(view !== "tipoForm" && degrauDoTipo ? [degrauDoTipo] : []),
       ...(view === "atributoForm" ? [{
         chave: "atributoForm",
-        rotulo: editandoAtributo ? "Editar Atributo" : "Novo Atributo",
-        Icone: editandoAtributo ? PencilSimple : PlusCircle,
+        rotulo: criandoAtributo ? "Novo Atributo" : "Editar Atributo",
+        Icone: criandoAtributo ? PlusCircle : PencilSimple,
         aoIr: () => {},
       }] : []),
     ],
@@ -510,6 +522,8 @@ export function TiposImovelPage({ session }) {
     () => navigate(view === "atributoForm" ? `/tipos-imovel/${tipoId}/atributos` : "/tipos-imovel"),
     view !== "list",
   );
+
+  if (abrindo) return <SkeletonFormulario campos={2} />;
 
   if (view === "tipoForm") {
     return (

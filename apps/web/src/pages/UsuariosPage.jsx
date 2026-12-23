@@ -10,7 +10,7 @@ import { useConfirm } from "../components/ConfirmModal";
 import { SelectCustom } from "../components/SelectCustom";
 import { CargoEmLinha } from "../components/CargoEmLinha.jsx";
 import { FLOW, modulosDoTenant } from "../utils/modulos";
-import { SkeletonStats, SkeletonListRows } from "../components/Skeleton";
+import { SkeletonFormulario, SkeletonStats, SkeletonListRows } from "../components/Skeleton";
 import { uploadToCloudinary } from "../utils/uploadToCloudinary";
 import { ConviteDeCriacao } from "../components/ConviteDeCriacao.jsx";
 import { UserPlus, PlusCircle, PencilSimple, CheckCircle, PaperPlaneTilt, Prohibit, Trash } from "@phosphor-icons/react";
@@ -136,6 +136,9 @@ export function UsuariosPage({ session }) {
   const criando = useLocation().pathname.endsWith("/novo");
   const view = criando || usuarioId ? "form" : "list";
   const [editando, setEditando] = useState(null);
+  /* O endereço diz que é edição antes de os dados chegarem (link, F5, busca do
+     painel). Até lá a tela mostra o esqueleto, nunca o formulário vazio. */
+  const abrindo = Boolean(usuarioId) && !mesmoId(editando?.id, usuarioId);
   const [form, setForm] = useState(FORM_EMPTY);
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
@@ -215,16 +218,16 @@ export function UsuariosPage({ session }) {
   /* O título e a trilha acompanham a sub-tela — antes a faixa dizia "Usuários"
      com um cadastro aberto, e a página compensava com uma segunda trilha. */
   useTituloDaTela({
-    titulo: view === "form" ? (editando ? "Editar Usuário" : "Novo Usuário") : "Usuários",
+    titulo: view === "form" ? (criando ? "Novo Usuário" : "Editar Usuário") : "Usuários",
     subtitulo: view === "form"
-      ? (editando?.nome || "Preencha os dados do novo usuário.")
+      ? (criando ? "Preencha os dados do novo usuário." : abrindo ? "Carregando…" : editando.nome)
       : "Quem tem acesso ao painel e com qual cargo.",
     trilha: view === "form" ? [
       ...degrausAte("/usuarios", navigate),
       {
         chave: "form",
-        rotulo: editando ? "Editar Usuário" : "Novo Usuário",
-        Icone: editando ? PencilSimple : PlusCircle,
+        rotulo: criando ? "Novo Usuário" : "Editar Usuário",
+        Icone: criando ? PlusCircle : PencilSimple,
         aoIr: () => {},
       },
     ] : undefined,
@@ -287,7 +290,7 @@ export function UsuariosPage({ session }) {
       setError("");
       return;
     }
-    if (!usuarioId) { preenchidoPara.current = null; return; }
+    if (!usuarioId) { preenchidoPara.current = null; setEditando(null); return; }
     if (preenchidoPara.current === usuarioId) return;
 
     const achado = usuarios.find((u) => mesmoId(u.id, usuarioId));
@@ -404,6 +407,8 @@ export function UsuariosPage({ session }) {
      própria: o Esc global recusa agir com o foco num campo de texto, e num
      formulário ele quase sempre está. Ver `useSaidaDaTela`. */
   useSaidaDaTela(() => navigate("/usuarios"), view === "form");
+
+  if (abrindo) return <SkeletonFormulario />;
 
   if (view === "form") {
     return (
