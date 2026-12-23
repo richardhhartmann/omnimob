@@ -1389,6 +1389,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
   const auto360Ref = useRef(new Set()); // ids de fotos já avaliadas para auto-marcar 360°
   const descricaoRef = useRef(null); // textarea de descrição — auto-expande com o conteúdo
   const [tipos, setTipos] = useState([]);
+  const [avisoDosTipos, setAvisoDosTipos] = useState("Carregando as categorias…");
   const isEditing = Boolean(initialData?.id);
 
   const [existingImages, setExistingImages] = useState([]);
@@ -1463,7 +1464,12 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
 
   useEffect(() => {
     if (!tenantSlug) return;
-    api.getTiposImovel(tenantSlug).then(setTipos).catch(() => {});
+    api.getTiposImovel(tenantSlug)
+      .then((lista) => {
+        setTipos(lista);
+        setAvisoDosTipos(lista.length ? "" : "Você ainda não tem nenhuma categoria. Crie a primeira em Categoria de Imóvel.");
+      })
+      .catch(() => setAvisoDosTipos("Não consegui carregar as categorias. Recarregue a página."));
   }, [tenantSlug]);
 
   // Tipos de contrato liberados pela imobiliária. Vem do perfil do tenant (e
@@ -3109,7 +3115,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
                 label="Tipo de imóvel"
                 required
                 error={fieldErrors.tipoImovelId}
-                hint={tipos.length === 0 ? "Você ainda não tem nenhuma categoria. Crie a primeira em Categoria de Imóvel." : undefined}
+                hint={avisoDosTipos || undefined}
               >
                 <AiFlare active={aiFields.tipoImovelId}>
                   <SelectCustom

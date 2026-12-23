@@ -84,7 +84,7 @@ export function LeadsPage({ session }) {
   /* "Só os parados" também vai ao servidor — é ele quem sabe contar horas
      (`leadsParados.js`). */
   const [paradosFiltro, setParadosFiltro] = useState(parametros.get("parados") === "1");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(tenantSlug));
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(null);
 

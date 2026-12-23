@@ -11,7 +11,7 @@ import { useConfirm } from "../components/ConfirmModal";
 import { TIPOS_CONTRATO, TIPOS_CONTRATO_KEYS } from "../utils/tiposContrato.js";
 import { IconeEstrela } from "../components/Icones.jsx";
 import { ConviteDeCriacao } from "../components/ConviteDeCriacao.jsx";
-import { SkeletonFormulario } from "../components/Skeleton";
+import { SkeletonFormulario, SkeletonListRows } from "../components/Skeleton";
 import { Tag, PlusCircle, PencilSimple, Trash, ListChecks } from "@phosphor-icons/react";
 import { degrausAte } from "../utils/trilhaDoPainel";
 import { useSaidaDaTela } from "../components/useSaidaDaTela";
@@ -233,7 +233,7 @@ export function TiposImovelPage({ session }) {
     if (!tenantSlug) return;
     api.getTiposImovel(tenantSlug)
       .then(setTipos)
-      .catch(() => {})
+      .catch((e) => setError(e.message || "Não consegui carregar os tipos de imóvel."))
       .finally(() => setCarregandoTipos(false));
   }, [tenantSlug]);
 
@@ -523,7 +523,7 @@ export function TiposImovelPage({ session }) {
     view !== "list",
   );
 
-  if (abrindo) return <SkeletonFormulario campos={2} />;
+  if (abrindo) return view === "atributos" ? <SkeletonListRows count={4} /> : <SkeletonFormulario campos={2} />;
 
   if (view === "tipoForm") {
     return (
@@ -755,10 +755,15 @@ export function TiposImovelPage({ session }) {
           imóvel: sem categoria não se cadastra imóvel nenhum, e decidir se
           "Aluguel" está ativo antes disso é uma pergunta sem consequência. Ela
           volta assim que existir o primeiro tipo, e o convite fica com a área
-          inteira em vez de espremido embaixo de um painel de ajuste. */}
-      {tipos.length > 0 ? <TiposContratoCard tenantSlug={tenantSlug} /> : null}
+          inteira em vez de espremido embaixo de um painel de ajuste. Enquanto a
+          lista não chega ela já aparece, para as duas buscas correrem juntas. */}
+      {carregandoTipos || tipos.length > 0 ? <TiposContratoCard tenantSlug={tenantSlug} /> : null}
 
-      {tipos.length === 0 ? (
+      {carregandoTipos ? (
+        <SkeletonListRows count={4} />
+      ) : tipos.length === 0 && error ? (
+        <div className="error">{error}</div>
+      ) : tipos.length === 0 ? (
         <ConviteDeCriacao
           plena
           accent="#8b5cf6"

@@ -30,7 +30,7 @@ import { useConfirm } from "../ConfirmModal";
 
 export function PainelDeContrato({ session, negocio, aoMudar, showToast }) {
   const tenantSlug = session?.tenant?.slug;
-  const [modelos, setModelos] = useState([]);
+  const [modelos, setModelos] = useState(null); // null = ainda carregando
   const [modeloId, setModeloId] = useState("");
   const [previa, setPrevia] = useState(null);
   const [ocupado, setOcupado] = useState(false);
@@ -43,7 +43,7 @@ export function PainelDeContrato({ session, negocio, aoMudar, showToast }) {
         setModelos(ativos);
         if (ativos.length) setModeloId(ativos[0].id);
       })
-      .catch(() => {});
+      .catch(() => setModelos([]));
   }, [tenantSlug]);
 
   const contratos = negocio.contratos || [];
@@ -86,7 +86,9 @@ export function PainelDeContrato({ session, negocio, aoMudar, showToast }) {
 
       {/* ── Nenhum contrato ainda ─────────────────────────────────────────── */}
       {!vivo ? (
-        modelos.length === 0 ? (
+        modelos === null ? (
+          <div className="skeleton-block" style={{ height: 40, borderRadius: 10 }} />
+        ) : modelos.length === 0 ? (
           <p className="flow-vazio">
             Nenhuma minuta cadastrada ainda. Crie uma em <strong>Modelos de Minuta</strong> — há um
             modelo de compra e venda pronto para começar.
