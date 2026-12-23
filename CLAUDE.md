@@ -1240,7 +1240,10 @@ variável, e foi por isso que `StatCard`, `Chip` e `CartaoDeMenu` passaram a
 type="color">`, Stripe, canvas), a cor da IMOBILIÁRIA (`primaryColor`, que pinta
 o selo e o avatar) e as cores de categoria (estágio, plano, status). A fonte do
 painel é a **Schibsted Grotesk** (`--fonte-painel`); landing, login e vitrine
-seguem na Plus Jakarta, e o super-admin ainda não mudou.
+seguem na Plus Jakarta, e o super-admin ainda não mudou. O editor de vitrine
+tem a própria família de tokens (`--ed-accent`, `--ed-accent-tinta`…, em
+`.puck-caixa`), também no latão; o que ele desenha DENTRO da prancheta segue
+com as cores da imobiliária.
 
 **O hover dos menus e das linhas de tabela DESLIZA** ("O REALCE QUE DESLIZA",
 fim do `styles.css`): toda tabela do painel e do super-admin entra sozinha. Um fundo

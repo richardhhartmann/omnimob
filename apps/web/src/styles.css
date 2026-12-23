@@ -852,7 +852,7 @@ button:disabled {
   color: #e6e8ee; font-family: inherit; font-size: 12px;
   box-shadow: none;
 }
-:is(.editor-shell, .puck-ponte) .social-editor input:focus { outline: none; border-color: #818cf8; background: rgba(255,255,255,0.09); }
+:is(.editor-shell, .puck-ponte) .social-editor input:focus { outline: none; border-color: var(--ed-accent, #d4af37); background: rgba(255,255,255,0.09); }
 :is(.editor-shell, .puck-ponte) .social-editor input::placeholder { color: rgba(230,232,238,0.38); }
 :is(.editor-shell, .puck-ponte) .social-editor__linha > button {
   width: 22px; height: 22px; padding: 0; border-radius: 999px;
@@ -867,7 +867,7 @@ button:disabled {
   color: rgba(230,232,238,0.6); font-size: 11.5px; font-weight: 600;
   cursor: pointer; box-shadow: none; transform: none;
 }
-:is(.editor-shell, .puck-ponte) button.social-editor__mais:hover { color: #e6e8ee; border-color: #818cf8; background: transparent; }
+:is(.editor-shell, .puck-ponte) button.social-editor__mais:hover { color: #e6e8ee; border-color: var(--ed-accent, #d4af37); background: transparent; }
 
 /* Folha clara: a mesma dupla invertida. */
 .showcase-theme-light .social-editor { border-top-color: rgba(15,23,42,0.18); }
@@ -1276,9 +1276,9 @@ button:disabled {
   --ed-fill-forte: rgba(255,255,255,0.1);
   --ed-text: #e6e8ee;
   --ed-muted: #8b94a8;
-  --ed-accent: #818cf8;
-  --ed-accent-tinta: #0b0b12;
-  --ed-accent-hover: #9aa2fa;
+  --ed-accent: #d4af37;
+  --ed-accent-tinta: #1a1405;
+  --ed-accent-hover: #e3c463;
 }
 html[data-tema-painel="claro"] .seq-caixa {
   border-color: rgba(15,23,42,0.12);
@@ -1287,13 +1287,13 @@ html[data-tema-painel="claro"] .seq-caixa {
   --ed-fill-forte: rgba(15,23,42,0.1);
   --ed-text: #0f172a;
   --ed-muted: #64748b;
-  --ed-accent: #4f46e5;
+  --ed-accent: #856518;
   --ed-accent-tinta: #ffffff;
-  --ed-accent-hover: #4338ca;
+  --ed-accent-hover: #6f5413;
 }
 html[data-tema-painel="claro"] .seq-item { background: rgba(15,23,42,0.035); }
 html[data-tema-painel="claro"] .seq-item:hover { background: rgba(15,23,42,0.07); }
-html[data-tema-painel="claro"] .seq-avatar { background: rgba(79,70,229,0.12); color: #4338ca; }
+html[data-tema-painel="claro"] .seq-avatar { background: color-mix(in srgb, var(--ed-accent, #d4af37) 12%, transparent); color: var(--ed-accent-hover, #e3c463); }
 html[data-tema-painel="claro"] .seq-marca { background: rgba(15,23,42,0.08); }
 .seq-topo h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
 .seq-topo p { margin: 5px 0 0; font-size: 12.5px; line-height: 1.6; opacity: 0.72; }
@@ -1308,11 +1308,11 @@ html[data-tema-painel="claro"] .seq-marca { background: rgba(15,23,42,0.08); }
   text-align: left; color: inherit;
 }
 .seq-item:hover { background: rgba(255,255,255,0.06); }
-.seq-item.is-marcado { border-color: var(--ed-accent, #818cf8); background: rgba(129,140,248,0.1); }
+.seq-item.is-marcado { border-color: var(--ed-accent, var(--ed-accent, #d4af37)); background: color-mix(in srgb, var(--ed-accent, #d4af37) 10%, transparent); }
 .seq-avatar {
   width: 34px; height: 34px; border-radius: 10px; overflow: hidden;
   display: grid; place-items: center; flex: none;
-  background: rgba(129,140,248,0.16); color: #c7ccff; font-size: 12px; font-weight: 800;
+  background: color-mix(in srgb, var(--ed-accent, #d4af37) 16%, transparent); color: #c7ccff; font-size: 12px; font-weight: 800;
 }
 .seq-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .seq-texto { min-width: 0; display: grid; gap: 1px; }
@@ -1324,7 +1324,7 @@ html[data-tema-painel="claro"] .seq-marca { background: rgba(15,23,42,0.08); }
   font-size: 11px; font-weight: 800;
   background: rgba(255,255,255,0.07); color: inherit;
 }
-.seq-item.is-marcado .seq-marca { background: var(--ed-accent, #818cf8); color: var(--ed-accent-tinta, #0b0b12); }
+.seq-item.is-marcado .seq-marca { background: var(--ed-accent, var(--ed-accent, #d4af37)); color: var(--ed-accent-tinta, #0b0b12); }
 .seq-acoes { display: flex; align-items: center; gap: 8px; }
 .seq-conta { margin-right: auto; font-size: 12px; opacity: 0.6; }
 
@@ -1401,7 +1401,7 @@ html[data-tema-painel="claro"] .seq-marca { background: rgba(15,23,42,0.08); }
   background: transparent; color: rgba(230,232,238,0.6);
   font-size: 13px; line-height: 1; cursor: pointer; box-shadow: none; transform: none;
 }
-:is(.editor-shell, .puck-ponte) .lista-editavel button.lista-editavel__mais:hover { color: #e6e8ee; border-color: #818cf8; background: transparent; }
+:is(.editor-shell, .puck-ponte) .lista-editavel button.lista-editavel__mais:hover { color: #e6e8ee; border-color: var(--ed-accent, #d4af37); background: transparent; }
 
 /* A folha clara inverte a dupla, como o resto do aparato sobre a folha. */
 .showcase-theme-light .lista-editavel__ficha { border-color: rgba(15,23,42,0.18); background: rgba(15,23,42,0.04); }
@@ -3206,7 +3206,7 @@ html[data-tema-painel="claro"] {
    daí.
 
    As cores da imobiliária (--accent) ficam DENTRO da prancheta. O chrome usa
-   --ed-accent, que é sempre o roxo da Omnimob: uma imobiliária de tema laranja
+   --ed-accent, que é sempre o latão da Omnimob: uma imobiliária de tema laranja
    não deve pintar a barra de ferramentas de laranja — a ferramenta é nossa, a
    página é dela.
    ════════════════════════════════════════════════════════════════════════════ */
@@ -3223,15 +3223,15 @@ html[data-tema-painel="claro"] {
   --ed-line-strong: rgba(255, 255, 255, 0.13);
   --ed-text: #e6e8ee;
   --ed-muted: #7e879a;
-  --ed-accent: #818cf8;
-  --ed-accent-soft: rgba(129, 140, 248, 0.14);
+  --ed-accent: #d4af37;
+  --ed-accent-soft: rgba(212, 175, 55, 0.14);
   /* A tinta que vai SOBRE o acento, e o acento do hover. Eram literais dentro
      da regra do botão primário — e literais escolhidos para o tema escuro, onde
-     o acento é um índigo CLARO e pede tinta escura. No claro o acento inverte
-     (índigo escuro), e a mesma tinta escura virava texto quase invisível sobre
+     o acento é um dourado CLARO e pede tinta escura. No claro o acento inverte
+     (latão escuro), e a mesma tinta escura virava texto quase invisível sobre
      ele. Como token, cada tema responde por si. */
-  --ed-accent-tinta: #0b0b12;
-  --ed-accent-hover: #9aa2fa;
+  --ed-accent-tinta: #1a1405;
+  --ed-accent-hover: #e3c463;
   --ed-danger: #f87171;
 
   /* ── OS QUATRO DEGRAUS DE SUPERFÍCIE ────────────────────────────────
@@ -3259,9 +3259,9 @@ html[data-tema-painel="claro"] {
   --ed-fill-forte: rgba(255, 255, 255, 0.09);
   /* A tinta sobre `--ed-fill-forte` (controle selecionado) e sobre
      `--ed-accent-soft` (aba e chip ativos). Duas por serem fundos diferentes:
-     o primeiro é neutro, o segundo já tem o roxo do acento. */
+     o primeiro é neutro, o segundo já tem o latão do acento. */
   --ed-sel-ink: #ffffff;
-  --ed-accent-ink: #c3c8fc;
+  --ed-accent-ink: #e3c463;
   /* Os pontos da prancheta e o polegar das barras de rolagem. */
   --ed-grade: rgba(255, 255, 255, 0.05);
   --ed-scroll: rgba(255, 255, 255, 0.12);
@@ -3759,11 +3759,11 @@ main[data-tema="claro"] .editor-alerta {
    Vale nos dois lugares — na prancheta e na Estrutura. O `outline` não ocupa
    espaço no layout, então a peça não se mexe ao ser escolhida. */
 [data-puck-component].puck-multi {
-  outline: 2px dashed var(--ed-accent, #818cf8);
+  outline: 2px dashed var(--ed-accent, var(--ed-accent, #d4af37));
   outline-offset: -2px;
 }
 [data-puck-layer-tree-id].puck-multi > * {
-  background: rgba(129, 140, 248, 0.14);
+  background: color-mix(in srgb, var(--ed-accent, #d4af37) 14%, transparent);
   border-radius: 6px;
 }
 
@@ -3780,8 +3780,8 @@ main[data-tema="claro"] .editor-alerta {
    ele existe para fazer. O fio a esquerda e o que o torna achavel de relance
    numa lista de vinte linhas iguais. */
 [data-puck-layer-tree-id].puck-estrutura-aceso > * {
-  background: rgba(129, 140, 248, 0.22);
-  box-shadow: inset 3px 0 0 var(--ed-accent, #818cf8);
+  background: color-mix(in srgb, var(--ed-accent, #d4af37) 22%, transparent);
+  box-shadow: inset 3px 0 0 var(--ed-accent, var(--ed-accent, #d4af37));
   border-radius: 6px;
 }
 
@@ -3840,8 +3840,8 @@ main[data-tema="claro"] .editor-alerta {
   cursor: pointer;
 }
 .puck-selecao button:hover {
-  background: rgba(129, 140, 248, 0.16);
-  border-color: rgba(129, 140, 248, 0.45);
+  background: color-mix(in srgb, var(--ed-accent, #d4af37) 16%, transparent);
+  border-color: color-mix(in srgb, var(--ed-accent, #d4af37) 45%, transparent);
   box-shadow: none;
   transform: none;
 }
@@ -3908,8 +3908,8 @@ html[data-tema-painel="claro"] .puck-selecao button {
    duas gavetas oferecem as mesmas peças e não deviam parecer produtos
    diferentes. */
 .puck-cartao:hover {
-  background: rgba(129, 140, 248, 0.07);
-  border-color: rgba(129, 140, 248, 0.45);
+  background: color-mix(in srgb, var(--ed-accent, #d4af37) 7%, transparent);
+  border-color: color-mix(in srgb, var(--ed-accent, #d4af37) 45%, transparent);
   color: var(--ed-text);
 }
 .puck-cartao [class*="DrawerItem"] {
@@ -7313,12 +7313,12 @@ main[data-tema="claro"] .puck-caixa {
   --ed-line-strong: rgba(15, 23, 42, 0.18);
   --ed-text: #0f172a;
   --ed-muted: #64748b;
-  --ed-accent: #4f46e5;
-  --ed-accent-soft: rgba(79, 70, 229, 0.12);
-  /* Invertidos em relação ao escuro: aqui o acento é um índigo forte, então a
+  --ed-accent: #856518;
+  --ed-accent-soft: rgba(133, 101, 24, 0.12);
+  /* Invertidos em relação ao escuro: aqui o acento é um latão fundo, então a
      tinta é branca e o hover ESCURECE em vez de clarear. */
   --ed-accent-tinta: #ffffff;
-  --ed-accent-hover: #4338ca;
+  --ed-accent-hover: #6f5413;
   --ed-danger: #dc2626;
   --ed-shimmer: rgba(15, 23, 42, 0.07);
   --ed-shimmer-brilho: rgba(15, 23, 42, 0.05);
@@ -7335,7 +7335,7 @@ main[data-tema="claro"] .puck-caixa {
   --ed-fill-hover: rgba(15, 23, 42, 0.07);
   --ed-fill-forte: rgba(15, 23, 42, 0.10);
   --ed-sel-ink: #0f172a;
-  --ed-accent-ink: #4338ca;
+  --ed-accent-ink: #6f5413;
   --ed-grade: rgba(15, 23, 42, 0.07);
   --ed-scroll: rgba(15, 23, 42, 0.18);
   --ed-preview-bg: rgba(15, 23, 42, 0.06);
@@ -13068,10 +13068,10 @@ button.mpx-acao-texto:focus-visible {
   flex-direction: column;
   gap: 4px;
   padding: 22px 24px;
-  border: 1px dashed rgba(99, 102, 241, 0.55);
+  border: 1px dashed color-mix(in srgb, var(--ed-accent, #d4af37) 55%, transparent);
   border-radius: 12px;
-  background: rgba(99, 102, 241, 0.06);
-  color: #4338ca;
+  background: color-mix(in srgb, var(--ed-accent, #d4af37) 6%, transparent);
+  color: var(--ed-accent-hover, #e3c463);
   font-size: 13px;
 }
 
@@ -13217,11 +13217,11 @@ button.mpx-acao-texto:focus-visible {
 .puck-publicar {
   display: inline-flex; align-items: center; justify-content: center;
   width: auto; height: 32px; padding: 0 16px; border-radius: 8px; border: 0;
-  background: #6366f1; color: #fff; cursor: pointer;
+  background: var(--ed-accent, #d4af37); color: #fff; cursor: pointer;
   font-family: inherit; font-size: 13px; font-weight: 600; white-space: nowrap;
   transform: none; box-shadow: none;
 }
-.puck-publicar:hover:not(:disabled) { background: #4f46e5; }
+.puck-publicar:hover:not(:disabled) { background: var(--ed-accent-hover, #e3c463); }
 .puck-publicar:disabled { opacity: 0.45; cursor: default; }
 
 /* Outra aba ou pessoa gravou por cima: a tela para e oferece recarregar. */
@@ -13842,7 +13842,7 @@ html[data-tema-painel="claro"] .puck-conflito strong { color: #450a0a; }
   border-radius: 12px;
   opacity: 0;
   transform: translateY(6px);
-  outline: 2px dashed var(--ed-accent, #818cf8);
+  outline: 2px dashed var(--ed-accent, var(--ed-accent, #d4af37));
   outline-offset: -2px;
   transition: opacity 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
               top 0.16s ease, left 0.16s ease, width 0.16s ease;
@@ -13880,7 +13880,7 @@ html[data-tema-painel="claro"] .puck-conflito strong { color: #450a0a; }
   max-width: 90%;
   padding: 5px 12px;
   border-radius: 999px;
-  background: var(--ed-accent, #818cf8);
+  background: var(--ed-accent, var(--ed-accent, #d4af37));
   color: var(--ed-accent-tinta, #0b0b12);
   font-size: 12px;
   font-weight: 600;
@@ -13936,21 +13936,21 @@ html[data-tema-painel="claro"] .puck-conflito strong { color: #450a0a; }
 
 /* ── Vai virar duas colunas ─────────────────────────────────────────────── */
 .puck-previa[data-modo="colunas"] {
-  background: color-mix(in srgb, var(--ed-accent, #818cf8) 10%, transparent);
-  outline: 2px solid var(--ed-accent, #818cf8);
+  background: color-mix(in srgb, var(--ed-accent, var(--ed-accent, #d4af37)) 10%, transparent);
+  outline: 2px solid var(--ed-accent, var(--ed-accent, #d4af37));
 }
 
 .puck-previa[data-modo="colunas"] .puck-previa__col--alvo {
-  background: color-mix(in srgb, var(--ed-accent, #818cf8) 8%, transparent);
+  background: color-mix(in srgb, var(--ed-accent, var(--ed-accent, #d4af37)) 8%, transparent);
 }
 
 .puck-previa[data-modo="colunas"] .puck-previa__col--nova {
-  border: 2px dashed var(--ed-accent, #818cf8);
-  background: color-mix(in srgb, var(--ed-accent, #818cf8) 16%, transparent);
+  border: 2px dashed var(--ed-accent, var(--ed-accent, #d4af37));
+  background: color-mix(in srgb, var(--ed-accent, var(--ed-accent, #d4af37)) 16%, transparent);
 }
 
 .puck-previa[data-modo="colunas"] .puck-previa__col--nova span {
-  background: var(--ed-accent, #818cf8);
+  background: var(--ed-accent, var(--ed-accent, #d4af37));
   color: var(--ed-accent-tinta, #0b0b12);
 }
 
@@ -14360,8 +14360,8 @@ html[data-tema-painel="claro"] .puck-menu__lista {
 
 .puck-gaveta-aceso {
   border-radius: 10px;
-  background: var(--ed-accent-soft, rgba(129, 140, 248, 0.14));
-  box-shadow: inset 0 0 0 1px var(--ed-accent, #818cf8);
+  background: var(--ed-accent-soft, color-mix(in srgb, var(--ed-accent, #d4af37) 14%, transparent));
+  box-shadow: inset 0 0 0 1px var(--ed-accent, var(--ed-accent, #d4af37));
   transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 /* === APONTAR NA PÁGINA ACENDE A PEÇA NA GAVETA :: FIM === */
@@ -14602,7 +14602,10 @@ html[data-tema-painel="claro"] .puck-menu__lista {
 .vitrine-puck.is-larga { max-width: none; }
 
 /* O nome de cada alternador do inspetor (tema, zebra, largura…). */
-.puck-alternador__rotulo { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted, #94a3b8); margin-bottom: 6px; }
+.puck-alternador__rotulo { display: block; font-size: 12.5px; font-weight: 500; color: var(--text-muted, #94a3b8); margin-bottom: 6px; }
+/* O título dos grupos da gaveta ("Blocos da página", "Peças") vem do Puck em
+   caixa alta espaçada; aqui ele segue o rótulo do inspetor, logo acima. */
+.puck-caixa [class*="_ComponentList-title"] { text-transform: none; letter-spacing: normal; font-size: 12.5px; font-weight: 500; }
 
 /* Os modelos na gaveta do editor: a prévia em cima, nome e descrição embaixo. */
 .puck-gaveta__item--modelo { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
@@ -14635,14 +14638,14 @@ html[data-tema-painel="claro"] .puck-menu__lista {
   box-sizing: border-box;
   margin: 0;
   padding: 2px 6px;
-  border: 1px solid var(--ed-accent, #6366f1);
+  border: 1px solid var(--ed-accent, var(--ed-accent, #d4af37));
   border-radius: 6px;
   background: var(--ed-panel, #0e0e14);
   color: var(--ed-text, #e6e8ee);
   font: inherit;
   font-size: 13px;
   outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ed-accent, #6366f1) 25%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ed-accent, var(--ed-accent, #d4af37)) 25%, transparent);
 }
 html[data-tema-painel="claro"] .puck-renomear {
   background: #ffffff;
@@ -14669,8 +14672,8 @@ ul:has(> [data-puck-layer-tree-id]):not([data-puck-layer-tree-id] ul) {
 .puck-estrutura__alvo {
   position: relative;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--_puck-outline-color-drop-indicator, #818cf8) 16%, transparent);
-  box-shadow: inset 0 0 0 1.5px var(--_puck-outline-color-drop-indicator, #818cf8);
+  background: color-mix(in srgb, var(--_puck-outline-color-drop-indicator, var(--ed-accent, #d4af37)) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--_puck-outline-color-drop-indicator, var(--ed-accent, #d4af37));
   animation: puck-estrutura-pulso 1.1s ease-in-out infinite;
 }
 .puck-estrutura__alvo::after {
@@ -14681,7 +14684,7 @@ ul:has(> [data-puck-layer-tree-id]):not([data-puck-layer-tree-id] ul) {
   transform: translateY(-50%);
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--_puck-outline-color-drop-indicator, #818cf8);
+  background: var(--_puck-outline-color-drop-indicator, var(--ed-accent, #d4af37));
   color: #0b0b12;
   font-size: 10.5px;
   font-weight: 700;
@@ -14716,7 +14719,7 @@ ul:has(> [data-puck-layer-tree-id]):not([data-puck-layer-tree-id] ul) {
      parecer o mesmo tipo de coisa, só em profundidades diferentes. */
   height: var(--_puck-outline-drop-indicator-size, 2px);
   border-radius: 2px;
-  background: var(--_puck-outline-color-drop-indicator, var(--ed-accent, #6366f1));
+  background: var(--_puck-outline-color-drop-indicator, var(--ed-accent, var(--ed-accent, #d4af37)));
   pointer-events: none;
 }
 
@@ -14751,17 +14754,17 @@ ul:has(> [data-puck-layer-tree-id]):not([data-puck-layer-tree-id] ul) {
    enquanto há peça na mão. A prévia de onde ela entra é a mesma do arrasto
    (`.puck-previa`, `.puck-clone`). */
 .puck-cartao.is-armada {
-  background: rgba(129, 140, 248, 0.14);
-  border-color: var(--ed-accent, #818cf8);
+  background: color-mix(in srgb, var(--ed-accent, #d4af37) 14%, transparent);
+  border-color: var(--ed-accent, var(--ed-accent, #d4af37));
   color: var(--ed-text);
-  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.22);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ed-accent, #d4af37) 22%, transparent);
   animation: puck-cartao-armado 1.2s ease-in-out infinite;
 }
 .puck-cartao__dica {
   font-style: normal;
   font-size: 11px;
   font-weight: 600;
-  color: var(--ed-accent, #818cf8);
+  color: var(--ed-accent, var(--ed-accent, #d4af37));
 }
 @keyframes puck-cartao-armado {
   0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
