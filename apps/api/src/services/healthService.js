@@ -67,9 +67,18 @@ export async function checkDatabase() {
  *            praticamente o RTT da rede, sem nada do Postgres por cima)
  *   query  — `SELECT 1` repetido, já com a conexão de pé
  *
- * Se `tcp` for alto, é distância. Se `tcp` for baixo e `query` alto, o custo
- * está no protocolo/pooler e trocar de região não resolveria nada.
+ * Uma consulta deve custar uma ida ao banco, ou seja, quase o mesmo que o `tcp`.
+ * Se custa várias, é o pooler em modo transação (o Prisma abre transação e
+ * refaz o preparo a cada consulta), e isso se soma à distância.
  */
+export function lerDiagnostico(tcpMs, consultaMs) {
+  const idas = Math.round(consultaMs / Math.max(tcpMs, 1));
+  const partes = [];
+  if (consultaMs > 150 && idas >= 3) partes.push(`cada consulta custa ${idas} idas ao banco: use o pooler em modo sessão (porta 5432, sem pgbouncer=true, com connection_limit)`);
+  if (tcpMs > 80) partes.push("a API está longe do banco: pôr os dois na mesma região resolve");
+  return `TCP ${tcpMs}ms, consulta ${consultaMs}ms: ${partes.join("; ") || "dentro do esperado"}.`;
+}
+
 export async function diagnosticarBanco({ amostras = 5 } = {}) {
   const dns = await import("node:dns/promises");
   const net = await import("node:net");
@@ -127,11 +136,7 @@ export async function diagnosticarBanco({ amostras = 5 } = {}) {
       : null,
     leitura:
       typeof tcpMs === "number" && typeof ordenado[0] === "number"
-        ? tcpMs > 80
-          ? `TCP de ${tcpMs}ms indica DISTÂNCIA entre a API e o banco — trocar de região resolve.`
-          : ordenado[0] > 150
-            ? `TCP baixo (${tcpMs}ms) mas consulta lenta (${ordenado[0]}ms): o custo está no protocolo/pooler, não na distância.`
-            : `Tudo dentro do esperado (tcp ${tcpMs}ms, consulta ${ordenado[0]}ms).`
+        ? lerDiagnostico(tcpMs, ordenado[0])
         : null,
   };
 }

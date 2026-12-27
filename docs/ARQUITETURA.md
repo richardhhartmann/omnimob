@@ -254,7 +254,26 @@ concluído" enquanto o código seguia velho.
 
 O diagnóstico do banco separa **distância** de **overhead do pooler** — dois
 diagnósticos opostos que produzem o mesmo sintoma (consulta lenta) e pedem
-soluções opostas (mudar de região × mudar a conexão).
+soluções diferentes (mudar de região × mudar a conexão). Os dois podem estar
+presentes ao mesmo tempo, e estavam.
+
+### A conexão com o banco em produção
+
+A API é um processo só e fica de pé, então usa o pooler em **modo sessão**:
+
+```
+DATABASE_URL=postgresql://…@<host-do-pooler>:5432/postgres?connection_limit=6
+```
+
+Com `:6543?pgbouncer=true` (modo transação) o Prisma faz cerca de cinco idas ao
+banco por consulta. Medido no banco de dev: 1.035 ms contra 217 ms, na mesma
+distância.
+
+O `connection_limit` é obrigatório. O modo sessão aceita tantas conexões quanto o
+*pool size* do projeto (15 no plano menor), e durante um deploy há duas instâncias
+de pé: 2 × 6 + 1 da migration = 13. Sem o limite, o Prisma calcula pelo número de
+núcleos da máquina e pode passar do teto (`MaxClientsInSessionMode`). Com mais de
+uma instância, divida.
 
 ---
 
