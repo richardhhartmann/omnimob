@@ -1400,7 +1400,9 @@ Compartilham o que importa (paleta, tipografia, logotipo) via `styles/omnimobKit
   dos clientes, que é exatamente o que o cabeçalho do `pontewhatsapp.js` diz ter
   evitado de propósito
 - Envio automático de mensagem por WhatsApp (a publicação em Facebook/Instagram **já é real** — ver `socialRoutes.js`, que chama a Graph API; falta só o app Meta sair do modo de desenvolvimento)
-- Backup Service (o backup hoje é o do Supabase)
+- **O backup diário ligado**: `scripts/backup/` copia, cifra e restaura (testado no
+  CI), mas quem roda todo dia é um repositório PRIVADO ainda a criar — este é
+  público. Ver [`docs/BACKUP.md`](docs/BACKUP.md)
 - Isolamento por schema/banco-por-tenant (seam pronto em `tenantRegistry.js`)
 - **Lembrete da agenda** por e-mail ou aviso, e o pedido de visita da vitrine
   virando compromisso sozinho (hoje alguém clica em "Agendar")
