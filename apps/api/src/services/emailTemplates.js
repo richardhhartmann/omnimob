@@ -947,6 +947,52 @@ export function emailVencimentoProximo({ imobiliaria, dias, vence, plano, renova
   return { subject, body, html };
 }
 
+/* ── Lead novo ────────────────────────────────────────────────────────────────
+   Sai na hora em que o contato chega (`avisoDeLeadPorEmail.js`). O texto vem de
+   um visitante: o layout escapa, e o assunto perde as quebras de linha. */
+export function emailLeadNovo({ imobiliaria, nome, telefone, email, mensagem, imovel, responsavel, base = "" }) {
+  const raiz = String(base || "").replace(/\/+$/, "");
+  const link = raiz ? `${raiz}/relatorios?ver=leads` : "";
+  const quem = String(nome || "").replace(/\s+/g, " ").trim().slice(0, 80) || "Alguém";
+  const subject = `Lead novo: ${quem}${imovel ? ` — ${imovel.replace(/\s+/g, " ").slice(0, 80)}` : ""}`;
+
+  // DDD + número, com ou sem o 55 na frente; outro formato fica sem o botão.
+  const digitos = String(telefone || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+  const whatsapp = /^\d{10,11}$/.test(digitos) ? `https://wa.me/55${digitos}` : "";
+
+  const linhas = [
+    { rotulo: "Nome", valor: nome },
+    { rotulo: "Telefone", valor: telefone, mono: true },
+    { rotulo: "E-mail", valor: email, mono: true },
+    { rotulo: "Imóvel", valor: imovel },
+    { rotulo: "Mensagem", valor: mensagem },
+    { rotulo: "Responsável", valor: responsavel || "Ninguém ainda" },
+  ].filter((l) => l.valor);
+
+  const body = [
+    `Chegou um lead novo na ${imobiliaria}.`,
+    "",
+    ...linhas.map((l) => `${l.rotulo}: ${l.valor}`),
+    "",
+    whatsapp ? `Chamar no WhatsApp: ${whatsapp}` : "",
+    link ? `Ver os leads: ${link}` : "",
+  ].join("\n").trim();
+
+  const html = layoutEmail({
+    preheader: `${quem} quer falar com a ${imobiliaria}.`,
+    conteudo: [
+      eyebrow("● LEAD NOVO"),
+      titulo("Tem alguém esperando o seu contato"),
+      paragrafo(`Chegou um lead novo na ${forte(imobiliaria)}.`),
+      dados(linhas),
+      whatsapp ? botao("Chamar no WhatsApp", whatsapp) : "",
+      link ? botao("Ver os leads", link) : "",
+    ].join(""),
+  });
+
+  return { subject, body, html };
+}
+
 /* ── Leads parados ────────────────────────────────────────────────────────────
    Um e-mail por imobiliária, com a lista de quem está esquecido. Vai para o
    e-mail da casa e para os corretores responsáveis — ver `leadsParados.js`.

@@ -41,7 +41,8 @@ export function autorizacao(endpoint, agora = Date.now()) {
 /** Avisa quem vai atender: o responsável, ou toda a equipe que vê leads quando
  *  ele caiu na caixa comum. Nunca lança. */
 export async function avisarLeadNovo(tenantId, leadId) {
-  if (!chavePublica()) return;
+  // Sem id, o Prisma ignoraria o filtro e acharia um lead qualquer da imobiliária.
+  if (!chavePublica() || !leadId) return;
   try {
     const lead = await prisma.propertyLead.findFirst({ where: { id: leadId, tenantId }, select: { responsavelId: true } });
     if (!lead) return;

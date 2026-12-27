@@ -303,6 +303,7 @@ de função pura os pegaria. Cada arquivo cria imobiliárias descartáveis com s
 | `test/documentacaoApi.test.js` | a especificação descreve a API que existe — rota nova sem documentação, ou documentação apontando para rota morta, falha aqui |
 | `test/enderecoPublico.test.js` | o endereço oculto some do PAYLOAD, não só da tela. Verifica o texto cru da resposta, o CEP junto, e o feed seguindo a mesma marcação |
 | `test/pagamentos.test.js` | o histórico de A não aparece para B, e o mesmo pagamento chegando três vezes é UMA linha. Os dois defeitos são silenciosos: um vaza, o outro faz o cliente achar que foi cobrado três vezes |
+| `test/avisoDeLead.test.js` | o e-mail de lead novo: vai para a imobiliária e para o responsável, nunca para os da B; o lead de portal sem imóvel também avisa; o texto do visitante sai escapado |
 | `test/leadsParados.test.js` | a régua de "lead parado" — recém-chegado não é parado, ganho nunca é, e o evento usado para medir não vaza na resposta. **Não toca no banco** |
 | `test/funilLeads.test.js` | lead parado, motivo de perda e funil de atendimento na junção rota + query: A não conta os esquecidos da B; perder sem motivo é 400; a ordem da vitrine (destaque → posição → mais novo) |
 | `test/avisoVencimento.test.js` | quem recebe aviso de vencimento e quando — os dois lados do silêncio: avisar de menos deixa a conta cair calada, avisar demais parece defeito de cobrança. **Não toca no banco** |
@@ -434,6 +435,9 @@ invisíveis porque com um cliente só o sintoma não aparece.
   cliente sai UMA vez por resposta do suporte (para quem abriu, senão para o
   e-mail da imobiliária), nunca por anotação de sistema; disparado e
   esquecido, com link para `/suporte/:numero`
+- `avisoDeLeadPorEmail.js` — **o e-mail de lead novo**, na hora, para a imobiliária e para
+  o responsável. Sai de `emitir("lead.criado")`, por onde passa todo lead (vitrine,
+  portal e API); o lead de portal sem imóvel reconhecido também avisa
 - `leadsParados.js` — **lead aberto em que ninguém encosta há X horas**
   (`Tenant.leadParadoHoras`, padrão 48). "Encostar" é EVENTO no histórico —
   nota, estágio, responsável —, e não `updatedAt`: o próprio aviso grava no
