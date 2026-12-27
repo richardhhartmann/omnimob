@@ -28,7 +28,7 @@ Este documento cruza a **visão de arquitetura** (o alvo de longo prazo) com o
 | Cobrança / assinaturas | **Stripe** (mensal e anual) + **Pix via Mercado Pago**, com histórico unificado em `pagamentos.js` | 🟢 Implementado |
 | Ciclo de vida do teste | `trialService` + `avisoVencimento` (D-7/D-1) + faxina + pesquisa de pulso | 🟢 Implementado |
 | Scheduler | Quatro laços por `setInterval`, cada um atrás da própria variável | 🟡 Simples; sem fila nem cron distribuído |
-| Backup | Não existe | ❌ Roadmap |
+| Backup | Cópia diária cifrada fora do Supabase, com prova de restauração — [`BACKUP.md`](BACKUP.md) | 🟡 Scripts testados no CI; falta ligar o repositório privado |
 | Publicação automatizada | Graph API real (Facebook + Instagram) + reconciliação + publicação automática | 🟡 Real, mas o app Meta segue em Development — ver "Meta" |
 | Portais imobiliários | **Feed VRSync** (ZAP/VivaReal/OLX vêm buscar) + **Mercado Livre** por API | 🟡 O ML foi escrito contra a documentação, sem conta real |
 | Inteligência Artificial | `aiService` (Gemini 2.5 Flash) + **assistente do editor de vitrine** (`vitrineIA`) | 🟢 Implementado |
@@ -323,8 +323,8 @@ Em ordem de quem está bloqueando quem.
 
 ### Bloqueia operação
 
-5. **Backup Service** (retenção, restauração). Não existe. É o único item da
-   visão original que segue em zero.
+5. **Ligar o backup diário.** Os scripts existem e são testados no CI; falta criar
+   o repositório privado e os dois segredos ([`BACKUP.md`](BACKUP.md)).
 6. **Fila e cron distribuído.** Hoje são quatro `setInterval`, cada um exigindo
    instância única. Duas instâncias no Render duplicam faxina, avisos,
    relatórios e sincronização.

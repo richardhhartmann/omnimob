@@ -78,3 +78,11 @@ jobs:
         run: npm run prisma:migrate:deploy -w apps/api
       - name: Testes de integração
         run: npm test -w apps/api
+      - name: Backup (copiar, cifrar e restaurar, ida e volta)
+        run: |
+          npm run prisma:seed:dev -w apps/api
+          psql "$DATABASE_URL" -c "create database omnimob_restaurado"
+          scripts/backup/testar.sh
+        env:
+          BACKUP_ORIGEM_URL: postgresql://omnimob:omnimob@localhost:5432/omnimob_ci
+          BACKUP_DESTINO_URL: postgresql://omnimob:omnimob@localhost:5432/omnimob_restaurado

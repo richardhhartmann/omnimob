@@ -1,0 +1,72 @@
+# A cópia diária do banco de produção.
+#
+# NÃO roda neste repositório: ele é público, e o GitHub deixa qualquer pessoa
+# logada baixar os artefatos de um repositório público. Vai em
+# .github/workflows/backup.yml do repositório PRIVADO `omnimob-backups`, que só
+# tem este arquivo e os dois segredos. Passo a passo em docs/BACKUP.md.
+name: Backup do banco
+
+on:
+  schedule:
+    - cron: "17 6 * * *" # 3h17 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: backup
+
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: descartavel
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      BACKUP_SENHA: ${{ secrets.BACKUP_SENHA }}
+      DESCARTAVEL: postgresql://postgres:descartavel@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: richardhhartmann/omnimob
+      # O pg_dump não pode ser mais velho que o servidor que ele copia.
+      - name: Ferramentas do Postgres 17
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Copiar e cifrar
+        id: copia
+        env:
+          BACKUP_ORIGEM_URL: ${{ secrets.BACKUP_ORIGEM_URL }}
+          PGSSLMODE: require
+        run: |
+          arquivo="$(scripts/backup/copiar.sh "$RUNNER_TEMP")"
+          echo "arquivo=$arquivo" >> "$GITHUB_OUTPUT"
+          du -h "$arquivo"
+      # Guarda ANTES de conferir: se a prova falhar, o arquivo ainda existe.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omnimob-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.copia.outputs.arquivo }}
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+      # Cópia que ninguém abriu não é backup. Falhou aqui, o GitHub avisa por e-mail.
+      - name: Provar que restaura
+        run: |
+          BACKUP_DESTINO_URL="$DESCARTAVEL" scripts/backup/restaurar.sh "${{ steps.copia.outputs.arquivo }}"
+          imobiliarias="$(psql "$DESCARTAVEL" -XAtc 'select count(*) from tb_tenants')"
+          echo "Imobiliárias na cópia: $imobiliarias"
+          [ "$imobiliarias" -gt 0 ]
