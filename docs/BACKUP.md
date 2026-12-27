@@ -45,7 +45,8 @@ Sempre num banco novo, nunca por cima do que está no ar. Precisa de `psql`,
 
 1. Baixar a cópia: `gh run download <id> --repo richardhhartmann/omnimob-backups`
    (`gh run list` mostra os ids).
-2. Criar um projeto vazio no Supabase e pegar a URL da porta 5432.
+2. Criar um projeto vazio no Supabase, com Postgres 17 ou mais novo, e pegar a URL
+   da porta 5432. Num servidor mais velho a restauração é recusada.
 3. Restaurar:
 
    ```

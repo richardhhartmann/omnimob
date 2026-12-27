@@ -56,6 +56,18 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      # Destino do teste de backup. 17 porque o pg_restore do runner não restaura
+      # em servidor mais velho que ele (`transaction_timeout`).
+      restaurado:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: descartavel
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       DATABASE_URL: postgresql://omnimob:omnimob@localhost:5432/omnimob_ci
       DIRECT_URL: postgresql://omnimob:omnimob@localhost:5432/omnimob_ci
@@ -81,8 +93,7 @@ jobs:
       - name: Backup (copiar, cifrar e restaurar, ida e volta)
         run: |
           npm run prisma:seed:dev -w apps/api
-          psql "$DATABASE_URL" -c "create database omnimob_restaurado"
           scripts/backup/testar.sh
         env:
           BACKUP_ORIGEM_URL: postgresql://omnimob:omnimob@localhost:5432/omnimob_ci
-          BACKUP_DESTINO_URL: postgresql://omnimob:omnimob@localhost:5432/omnimob_restaurado
+          BACKUP_DESTINO_URL: postgresql://postgres:descartavel@localhost:5433/postgres

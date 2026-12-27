@@ -7,8 +7,8 @@ aqui="$(dirname "$0")"
 pasta="$(mktemp -d)"
 trap 'rm -rf "$pasta"' EXIT
 falhou() { echo "FALHOU: $1" >&2; exit 1; }
-# As linhas \restrict trazem um código sorteado a cada pg_dump.
-retrato() { pg_dump "${1%%\?*}" --schema=public --no-owner --no-privileges | grep -vE '^\\(un)?restrict ' | sort; }
+# Fora da comparação: o código sorteado do \restrict e a versão do servidor.
+retrato() { pg_dump "${1%%\?*}" --schema=public --no-owner --no-privileges | grep -vE '^(\\(un)?restrict |-- Dumped )' | sort; }
 
 copia="$("$aqui/copiar.sh" "$pasta")"
 grep -aq "tb_tenants" "$copia" && falhou "a cópia saiu legível, sem cifra"
