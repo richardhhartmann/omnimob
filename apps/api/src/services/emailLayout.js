@@ -30,7 +30,7 @@ const COR = {
   menta: "#14b8a6",
 };
 
-const LOCKUP = "https://res.cloudinary.com/dpwuxmbli/image/upload/f_auto,q_auto,w_420/domus/marca/lockup-email.png";
+const LOCKUP = "https://omnimob.app/tipo_header_alt.png";
 
 const FONTE =
   "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
