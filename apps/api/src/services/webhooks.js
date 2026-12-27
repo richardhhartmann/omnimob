@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { prisma } from "../db.js";
 import { avisarLeadNovo } from "./avisoNoNavegador.js";
+import { avisarLeadPorEmail } from "./avisoDeLeadPorEmail.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Webhooks de saída.
@@ -120,8 +121,11 @@ async function entregar(webhook, evento, dados) {
  */
 export function emitir(tenantId, evento, dados) {
   if (!tenantId || !EVENTOS_VALIDOS.has(evento)) return;
-  // Todo lead novo, venha de onde vier, passa por aqui: é também o aviso no navegador.
-  if (evento === "lead.criado") avisarLeadNovo(tenantId, dados?.id);
+  // Todo lead novo, venha de onde vier, passa por aqui: é também o aviso no navegador e o e-mail.
+  if (evento === "lead.criado") {
+    avisarLeadNovo(tenantId, dados?.id || dados?.leadId); // a captação manda `leadId`
+    avisarLeadPorEmail(tenantId, dados);
+  }
 
   /* O `void` é literal: quem chama segue em frente na mesma linha. Um `await`
      aqui faria o formulário da vitrine esperar o CRM do cliente responder. */
