@@ -18,7 +18,8 @@ import {
   InstagramLogo,
 } from "@phosphor-icons/react";
 import { api } from "../api";
-import { RELATOS_DEMO, montarParede } from "../utils/relatosDaParede";
+import { MINIMO_DA_PAREDE } from "../utils/relatosDaParede";
+import { WHATSAPP_DA_OMNIMOB } from "../utils/whatsappDaOmnimob";
 import { OmnimobSplash } from "../components/OmnimobSplash";
 import DriftWall from "../components/DriftWall";
 import LineSidebar from "../components/LineSidebar";
@@ -153,11 +154,12 @@ const HERO_DEMO = [
   "Nada para preencher, nenhum cadastro",
 ];
 
-// Números de vitrine. Os três primeiros são os mesmos que já estavam na página;
-// o último sai de planos.js.
+/* Só número que o PRODUTO garante. Quantidade de clientes, de imóveis ou nota de
+   satisfação entra aqui no dia em que sair do banco: número inventado numa página
+   que vende é publicidade enganosa (CDC, art. 37). */
 const STATS = [
-  { n: "+1.200", label: "Imóveis publicados" },
-  { n: "98%", label: "Satisfação dos clientes" },
+  { n: "14", label: "Dias de teste, sem cartão" },
+  { n: "7", label: "Etapas no funil do Omniflow" },
   { n: "24/7", label: "Vitrine sempre no ar" },
   { n: String(PLANOS.length), label: "Planos, do autônomo ao alto padrão" },
 ];
@@ -557,12 +559,10 @@ const PAGINAS_DA_OMNIMOB = [
   { para: "/contato", label: "Falar com a gente" },
 ];
 
-/* Avatar de iniciais, no lugar da foto que não existe (ver o cabeçalho de
-   RELATOS, em `utils/relatosDaParede.js`). Uma cor por pessoa, tirada do nome, para dois cartões vizinhos não
-   saírem iguais. Com `foto` preenchida, a imagem entra no lugar. */
+/* Avatar de iniciais: a avaliação não traz foto. Uma cor por pessoa, tirada do
+   nome, para dois cartões vizinhos não saírem iguais. */
 const CORES_DO_AVATAR = ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6", "#14b8a6", "#f97316"];
-function AvatarDoRelato({ nome, foto }) {
-  if (foto) return <img className="dl-relato__foto" src={foto} alt="" width={44} height={44} loading="lazy" />;
+function AvatarDoRelato({ nome }) {
   const partes = nome.replace(/^Dra?\.\s*/, "").split(/\s+/);
   const iniciais = (partes[0][0] + (partes[partes.length - 1][0] || "")).toUpperCase();
   let h = 0;
@@ -960,7 +960,7 @@ function CabecalhoDaLanding() {
       sociais={[
         ...PAGINAS_DA_OMNIMOB.map((pg) => ({ rotulo: pg.label, destino: pg.para })),
         { rotulo: "Entrar", destino: "/login" },
-        { rotulo: "WhatsApp", destino: "https://wa.me/" },
+        { rotulo: "WhatsApp", destino: WHATSAPP_DA_OMNIMOB },
       ]}
       cores={["#6366f1", "#d4af37"]}
       corDeDestaque="#d4af37"
@@ -2412,9 +2412,9 @@ const juntar = (...partes) => partes.filter(Boolean).join(" · ");
 
 function cartaoDaFaixa(r) {
   return (
-    <div className={`dl-fcard dl-fcard--parede dl-relato${r.tom ? ` dl-fcard--${r.tom}` : ""}`}>
+    <div className="dl-fcard dl-fcard--parede dl-relato">
       <div className="dl-relato__quem">
-        <AvatarDoRelato nome={r.nome} foto={r.foto} />
+        <AvatarDoRelato nome={r.nome} />
         <div className="dl-relato__nome">
           <strong>{r.nome}</strong>
           <span>{juntar(r.cargo, r.imobiliaria)}</span>
@@ -2439,7 +2439,7 @@ function cartaoDaFaixa(r) {
 
    No celular a parede encolhe em vez de sumir: menos colunas, peças menores e
    menos inclinação — a mesma cena, num palco estreito. */
-function ParedeDeDestaques() {
+function ParedeDeDestaques({ relatos }) {
   // Congela a deriva quando a máquina não sustenta o laço por quadro.
   const { podeQuadroAQuadro } = useEfeitos();
   const emMobile = useMedia(CARROSSEL);
@@ -2460,18 +2460,6 @@ function ParedeDeDestaques() {
     const io = new IntersectionObserver(([e]) => setNaVista(e.isIntersecting), { threshold: 0.35 });
     io.observe(el);
     return () => io.disconnect();
-  }, []);
-
-  /* Começa com os exemplos, que já vêm no pacote, e troca pela parede do
-     servidor (avaliações reais publicadas + exemplos ainda no ar) quando ela
-     chega. Se a busca falhar, a seção segue com os exemplos — nunca vazia. */
-  const [relatos, setRelatos] = useState(RELATOS_DEMO);
-  useEffect(() => {
-    let vivo = true;
-    api.relatosDaParede()
-      .then((r) => { if (vivo) setRelatos(montarParede(r).relatos); })
-      .catch(() => {});
-    return () => { vivo = false; };
   }, []);
 
   const pecas = useMemo(
@@ -2545,14 +2533,13 @@ function ParedeDeDestaques() {
           <Reveal className="dl-porque__caixa">
             <span className="dl-porque__tag">RELATO</span>
             <div className="dl-relato__quem dl-relato__quem--painel">
-              <AvatarDoRelato nome={aberto.nome} foto={aberto.foto} />
+              <AvatarDoRelato nome={aberto.nome} />
               <div className="dl-relato__nome">
                 <h3>{aberto.nome}</h3>
                 <span>{juntar(aberto.cargo, aberto.imobiliaria, [aberto.cidade, aberto.uf].filter(Boolean).join(", "))}</span>
               </div>
             </div>
-            {/* O exemplo mostra a frase; a avaliação real, o texto inteiro que a pessoa escreveu. */}
-            <p>“{aberto.demo ? aberto.frase : aberto.relato}”</p>
+            <p>“{aberto.relato}”</p>
             <Button
               as="button"
               type="button"
@@ -2703,6 +2690,15 @@ function ConteudoDaLanding() {
      dava destaque indevido à primeira pergunta; agora a resposta tem coluna
      própria, e -1 deixaria metade da seção em branco. */
   const [faqAberto, setFaqAberto] = useState(0);
+
+  // As avaliações reais publicadas. Sem elas (ou sem servidor) a parede não aparece.
+  const [relatos, setRelatos] = useState([]);
+  useEffect(() => {
+    let vivo = true;
+    api.relatosDaParede().then((r) => { if (vivo) setRelatos(r.reais || []); }).catch(() => {});
+    return () => { vivo = false; };
+  }, []);
+  const temParede = relatos.length >= MINIMO_DA_PAREDE;
   const ano = new Date().getFullYear();
 
   /* Uma porta só para a página inteira: o teste. `planoDesejado` guarda com
@@ -2953,8 +2949,6 @@ ${GV4_CSS}`} />
           </SectionHead>
 
           <StatsGrid />
-
-          <p className="dl-mono dl-note">// números da plataforma, atualizados periodicamente</p>
         </div>
       </section>
 
@@ -3086,23 +3080,28 @@ ${GV4_CSS}`} />
       {/* ── Destaques: parede à deriva no fundo da seção inteira ──
           O conteúdo fica por cima da parede, não ao lado dela — por isso a
           seção é o palco (`position: relative`) e a parede é uma camada
-          absoluta atrás. */}
-      <section className="dl-section dl-section--tight dl-porque" id="porque">
-        <DivisorDeOndas tom="claro" />
+          absoluta atrás. Sem avaliações reais publicadas, não existe. */}
+      {temParede ? (
+        <section className="dl-section dl-section--tight dl-porque" id="porque">
+          <DivisorDeOndas tom="claro" />
 
-        <ParedeDeDestaques />
+          <ParedeDeDestaques relatos={relatos} />
 
-        <div className="dl-wrap dl-porque__frente">
-          <SectionHead eyebrow="POR QUE OMNIMOB" strong="O que muda no dia a dia" soft="de quem usa.">
-            Detalhes que economizam tempo toda semana na rotina da imobiliária.
-          </SectionHead>
-        </div>
-      </section>
+          <div className="dl-wrap dl-porque__frente">
+            <SectionHead eyebrow="POR QUE OMNIMOB" strong="O que muda no dia a dia" soft="de quem usa.">
+              Detalhes que economizam tempo toda semana na rotina da imobiliária.
+            </SectionHead>
+          </div>
+        </section>
+      ) : null}
 
       {/* OMNIMOB_LANDING_GROWTH_V4_TRUST_START */}
       {/* Vazada, e não pintada: a seção de cima é a parede em movimento, e a
-          onda deixa a parede escorrer para dentro da faixa. */}
-      <TrustStrip className="dl-ondas-vazadas" />
+          onda deixa a parede escorrer para dentro da faixa. Sem a parede, a de
+          cima é a seção clara, e a onda volta a ser a pintada. */}
+      {temParede
+        ? <TrustStrip className="dl-ondas-vazadas" />
+        : <TrustStrip divisor={<DivisorDeOndas tom="claro" />} />}
       {/* OMNIMOB_LANDING_GROWTH_V4_TRUST_END */}
       {/* ── Planos ── */}
       <section id="planos" className="dl-section">
@@ -4713,24 +4712,11 @@ ${editorCSS()}
   margin-top: auto; font-family: var(--mono, ui-monospace, monospace);
   font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--placeholder);
 }
-/* Nos cartoes de tom o texto e escuro (ou branco, no accent) — herda. */
-.dl-fcard--mint .dl-relato__nome strong, .dl-fcard--gold .dl-relato__nome strong, .dl-fcard--accent .dl-relato__nome strong, .dl-fcard--rose .dl-relato__nome strong,
-.dl-fcard--mint .dl-relato__frase, .dl-fcard--gold .dl-relato__frase, .dl-fcard--accent .dl-relato__frase, .dl-fcard--rose .dl-relato__frase { color: inherit; }
-.dl-fcard--mint .dl-relato__nome span, .dl-fcard--gold .dl-relato__nome span, .dl-fcard--accent .dl-relato__nome span, .dl-fcard--rose .dl-relato__nome span,
-.dl-fcard--mint .dl-relato__onde, .dl-fcard--gold .dl-relato__onde, .dl-fcard--accent .dl-relato__onde, .dl-fcard--rose .dl-relato__onde { color: inherit; opacity: 0.72; }
 /* No painel o mesmo bloco de "quem", maior. */
 .dl-relato__quem--painel { margin: 6px 0 4px; }
 .dl-relato__quem--painel .dl-relato__foto { width: 52px; height: 52px; font-size: 16px; }
 .dl-relato__quem--painel h3 { margin: 0; }
 .dl-relato__quem--painel span { font-size: 12.5px; }
-.dl-fcard--mint { background: #a7f3d0; border-color: #a7f3d0; color: #052e21; }
-.dl-fcard--gold { background: #fde68a; border-color: #fde68a; color: #3b2f05; }
-.dl-fcard--accent { background: var(--accent); border-color: var(--accent); color: #fff; }
-/* O tom do Omnimob Flow. Pastel como o mint e o gold, e nao o rosa cheio da
-   marca: os cartoes de estatistica da parede sao superficie com texto escuro em
-   cima, e o acento #ec0b5b nessa funcao vira um bloco vibrante que rouba a
-   leitura do titulo da secao — que e o unico texto que a parede tem atras. */
-.dl-fcard--rose { background: #fbcfe8; border-color: #fbcfe8; color: #500724; }
 
 /* ── Planos ── */
 /* ── PLANOS ──────────────────────────────────────────────────────────────────

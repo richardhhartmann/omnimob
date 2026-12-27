@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { adminApi } from "../../api";
 import { Alert, Button, Eyebrow, Reveal } from "../../styles/omnimobKit";
-import { montarParede } from "../../utils/relatosDaParede";
+import { MINIMO_DA_PAREDE } from "../../utils/relatosDaParede";
 
 /* ────────────────────────────────────────────────────────────────────────────
    AVALIAÇÕES — o que os usuários das imobiliárias acham do painel.
@@ -14,9 +14,8 @@ import { montarParede } from "../../utils/relatosDaParede";
    `tenantId` filtra um cliente (o cliente em foco do painel).
 
    E a PAREDE "Por que Omnimob" da landing: quem autorizou a publicação ganha
-   o botão de pôr no ar (travado se a IA achou o texto incoerente com a nota),
-   e os depoimentos de exemplo ligam e desligam aqui. A parede é montada pela
-   mesma `montarParede` da landing, então "sem vaga" aqui é sem vaga lá.
+   o botão de pôr no ar (travado se a IA achou o texto incoerente com a nota).
+   Só avaliação real aparece lá, a partir de MINIMO_DA_PAREDE.
    ──────────────────────────────────────────────────────────────────────────── */
 
 const estrelas = (n) => "★".repeat(n) + "☆".repeat(5 - n);
@@ -69,7 +68,6 @@ export function AdminAvaliacoesPage({ aoContar, tenantId = "" }) {
     }
   }
 
-  const montada = parede ? montarParede(parede) : null;
   const reaisNoAr = parede?.reais.length || 0;
 
   const mudar = (campo, valor) => {
@@ -177,29 +175,13 @@ export function AdminAvaliacoesPage({ aoContar, tenantId = "" }) {
         ))}
       </div>
 
-      {montada ? (
+      {parede ? (
         <section className="av-demos">
           <h2 className="av-demos__titulo">Parede da landing</h2>
           <p className="av-demos__desc">
-            {reaisNoAr} de {parede.limite} vagas com avaliações reais. Os exemplos completam o resto, na ordem abaixo;
-            cada real que entra tira do ar o último exemplo ligado.
+            {reaisNoAr} de {parede.limite} vagas ocupadas. Só entram avaliações reais, e a seção aparece na landing a
+            partir de {MINIMO_DA_PAREDE}.
           </p>
-          <div className="sa-list">
-            {montada.estadoDosExemplos.map((d) => (
-              <div key={d.chave} className="av-item av-item--demo">
-                <div className="av-item__topo">
-                  <span className="av-selo">demo</span>
-                  <strong className="av-item__quem">{d.nome}</strong>
-                  <span className="dl-mono av-item__onde">{d.imobiliaria}</span>
-                  <span className={`av-selo av-selo--${d.noAr ? "bom" : "neutro"}`}>{d.noAr ? "no ar" : d.ligado ? "sem vaga" : "desligado"}</span>
-                  <button type="button" className="av-lida" onClick={() => naParede(() => adminApi.relatoDemoNoAr(d.chave, !d.ligado))}>
-                    {d.ligado ? "Desligar" : "Ligar"}
-                  </button>
-                </div>
-                <p className="av-item__texto">“{d.frase}”</p>
-              </div>
-            ))}
-          </div>
         </section>
       ) : null}
 
@@ -245,7 +227,6 @@ export const AVALIACOES_CSS = `
 .av-demos { margin-top: 32px; }
 .av-demos__titulo { margin: 0 0 4px; font-size: 18px; color: var(--strong); }
 .av-demos__desc { margin: 0 0 14px; font-size: 13px; color: var(--subtle); }
-.av-item--demo .av-item__texto { color: var(--subtle); }
 .av-item__texto { margin: 10px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--default); white-space: pre-wrap; }
 .dl-root .av-lida {
   width: auto; font-family: inherit; font-size: 11.5px; color: var(--accent-soft); background: none; border: none; padding: 0; cursor: pointer; box-shadow: none; transform: none;

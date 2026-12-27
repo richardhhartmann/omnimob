@@ -13,10 +13,9 @@ import { coerenciaDaAvaliacao } from "./aiService.js";
      2. a IA não marcou o texto como incoerente com a nota;
      3. alguém da Omnimob PUBLICOU.
 
-   A parede tem LIMITE_DA_PAREDE cartões. Os depoimentos de exemplo completam
-   as vagas que as reais não ocupam, e quem monta isso é a tela
-   (`web/src/data/relatosDemo.js`): aqui só se garante que as reais sozinhas
-   não passem do limite.
+   A parede tem no máximo LIMITE_DA_PAREDE cartões, todos de avaliações reais.
+   Os depoimentos de exemplo saíram da landing; `ocultos` e a tabela
+   `RelatoDemoOculto` ficaram sem leitor.
    ──────────────────────────────────────────────────────────────────────────── */
 
 export const LIMITE_DA_PAREDE = 24;
