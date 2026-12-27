@@ -24,21 +24,13 @@ import { EditorDeAtalhos } from "../components/EditorDeAtalhos.jsx";
 import { apenasMudancas } from "../utils/atalhos";
 import { Keyboard } from "@phosphor-icons/react";
 import { FLOW, modulosDoTenant } from "../utils/modulos";
+import { formatCpfCnpj } from "../utils/masks";
 import { SelectCustom } from "../components/SelectCustom.jsx";
 import { SecaoFlow } from "../components/flow/SecaoFlow.jsx";
 import { SecaoCobranca } from "../components/SecaoCobranca";
 import { ToggleDoFlow } from "../components/ToggleDoFlow.jsx";
 
 // ─── Formatadores ─────────────────────────────────────────────────────────────
-
-function formatCnpj(v) {
-  const d = v.replace(/\D/g, "").slice(0, 14);
-  if (d.length <= 2) return d;
-  if (d.length <= 5) return `${d.slice(0, 2)}.${d.slice(2)}`;
-  if (d.length <= 8) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5)}`;
-  if (d.length <= 12) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8)}`;
-  return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`;
-}
 
 function formatTelefone(v) {
   const d = v.replace(/\D/g, "").slice(0, 11);
@@ -1327,7 +1319,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
       .then((t) => {
         setForm({
           name: t.name || "",
-          cnpj: t.cnpj || "",
+          cnpj: formatCpfCnpj(t.cnpj),
           creci: t.creci || "",
           slogan: t.slogan || "",
           whatsapp: t.whatsapp || "",
@@ -1577,8 +1569,8 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
               <input style={inputStyle} value={form.slogan} onChange={(e) => set("slogan", e.target.value)} placeholder="Ex: Seu lar ideal com segurança e confiança." />
             </Campo>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-              <Campo label="CNPJ">
-                <input style={inputStyle} value={form.cnpj} onChange={(e) => set("cnpj", formatCnpj(e.target.value))} placeholder="00.000.000/0000-00" inputMode="numeric" />
+              <Campo label="CNPJ ou CPF">
+                <input style={inputStyle} value={form.cnpj} onChange={(e) => set("cnpj", formatCpfCnpj(e.target.value))} placeholder="CPF, se você é autônomo" inputMode="numeric" />
               </Campo>
               <Campo label="CRECI">
                 <input style={inputStyle} value={form.creci} onChange={(e) => set("creci", e.target.value)} placeholder="CRECI-SP 12345-F" />
