@@ -92,7 +92,8 @@ export const CAMPOS = [
 
   // ── Imobiliária ──
   { chave: "imobiliaria.nome", rotulo: "Nome da imobiliária", onde: "Configurações" },
-  { chave: "imobiliaria.cnpj", rotulo: "CNPJ da imobiliária", onde: "Configurações" },
+  { chave: "imobiliaria.documento", rotulo: "Inscrição no CNPJ ou no CPF (frase pronta)", onde: "Configurações" },
+  { chave: "imobiliaria.cnpj", rotulo: "CNPJ da imobiliária (autônomo: use imobiliaria.documento)", onde: "Configurações" },
   { chave: "imobiliaria.creci", rotulo: "CRECI da imobiliária", onde: "Configurações" },
   { chave: "imobiliaria.endereco", rotulo: "Endereço da imobiliária", onde: "Configurações" },
   { chave: "imobiliaria.telefone", rotulo: "Telefone da imobiliária", onde: "Configurações" },
@@ -217,6 +218,19 @@ function enderecoDe(c) {
   return texto([linha, resto].filter(Boolean).join(" - "));
 }
 
+const digitosDe = (v) => String(v || "").replace(/\D/g, "");
+/* O primeiro acesso grava só os dígitos; as Configurações, com pontuação. */
+const cnpjFormatado = (v) =>
+  texto(digitosDe(v).length === 14 ? digitosDe(v).replace(/^(\d{2})(\d{3})(\d{3})(\d{4})/, "$1.$2.$3/$4-") : v);
+
+/** "inscrita no CNPJ sob o nº …" ou "inscrito(a) no CPF sob o nº …". */
+function inscricaoDe(v) {
+  const d = digitosDe(v);
+  if (d.length === 14) return `inscrita no CNPJ sob o nº ${cnpjFormatado(d)}`;
+  if (d.length === 11) return `inscrito(a) no CPF sob o nº ${d.replace(/^(\d{3})(\d{3})(\d{3})/, "$1.$2.$3-")}`;
+  return null;
+}
+
 /**
  * @param {object} ctx
  * @param {object} ctx.negocio   com comprador, vendedor, property e responsavel incluídos
@@ -287,7 +301,11 @@ export function montarDicionario({ negocio, tenant, agora = new Date() }) {
     "negocio.creciCorretor": texto(corretor?.creci),
 
     "imobiliaria.nome": texto(tenant?.name),
-    "imobiliaria.cnpj": texto(tenant?.cnpj),
+    /* A coluna `cnpj` guarda CPF quando a pessoa é autônoma. O marcador `.cnpj`
+       vem depois da palavra "CNPJ" nos modelos já salvos, então com CPF ele é
+       pendência: contrato que chama CPF de CNPJ é pior que contrato parado. */
+    "imobiliaria.documento": inscricaoDe(tenant?.cnpj),
+    "imobiliaria.cnpj": digitosDe(tenant?.cnpj).length === 11 ? null : cnpjFormatado(tenant?.cnpj),
     "imobiliaria.creci": texto(tenant?.creci),
     "imobiliaria.endereco": texto(
       [tenant?.endereco, tenant?.cidade && tenant?.estado ? `${tenant.cidade}/${tenant.estado}` : tenant?.cidade, tenant?.cep]
@@ -382,7 +400,7 @@ VENDEDOR: {{vendedor.nome}}, {{vendedor.nacionalidade}}, {{vendedor.estadoCivil}
 
 COMPRADOR: {{comprador.nome}}, {{comprador.nacionalidade}}, {{comprador.estadoCivil}}, {{comprador.profissao}}, portador(a) do RG nº {{comprador.rg}} e inscrito(a) no CPF sob o nº {{comprador.cpf}}, residente e domiciliado(a) em {{comprador.endereco}}.
 
-INTERVENIENTE: {{imobiliaria.nome}}, inscrita no CNPJ sob o nº {{imobiliaria.cnpj}}, CRECI {{imobiliaria.creci}}, com sede em {{imobiliaria.endereco}}.
+INTERVENIENTE: {{imobiliaria.nome}}, {{imobiliaria.documento}}, CRECI {{imobiliaria.creci}}, com sede em {{imobiliaria.endereco}}.
 
 CLÁUSULA 1ª — DO OBJETO
 O VENDEDOR promete vender ao COMPRADOR o imóvel situado em {{imovel.endereco}}, bairro {{imovel.bairro}}, {{imovel.cidade}}/{{imovel.estado}}, CEP {{imovel.cep}}, com área de {{imovel.area}}, registrado sob a matrícula nº {{imovel.matricula}}.

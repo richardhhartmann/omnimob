@@ -49,6 +49,11 @@ export function formatCnpj(value) {
   return d;
 }
 
+// O documento de quem contrata: CPF até 11 dígitos (autônomo), CNPJ depois disso.
+export function formatCpfCnpj(value) {
+  return onlyDigits(value).length > 11 ? formatCnpj(value) : formatCpf(value);
+}
+
 /* CRECI: NÚMERO-CATEGORIA/UF — "12345-J/SP".
 
    A máscara é PROGRESSIVA e não impõe nada que a pessoa não tenha digitado:

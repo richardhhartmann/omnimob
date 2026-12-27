@@ -1,7 +1,7 @@
 import { HorarioAtendimento, HORARIO_ATENDIMENTO_CSS } from "./HorarioAtendimento.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
-import { formatCep, formatCnpj, formatCreci, formatPhone, onlyDigits } from "../utils/masks";
+import { formatCep, formatCpfCnpj, formatCreci, formatPhone, onlyDigits } from "../utils/masks";
 import { uploadLogoWithBackgroundRemoval } from "../utils/uploadToCloudinary";
 import { SelectCustom } from "./SelectCustom.jsx";
 
@@ -73,7 +73,7 @@ export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoPular }) {
         setForm({
           name: t.name || "",
           slogan: t.slogan || "",
-          cnpj: t.cnpj ? formatCnpj(t.cnpj) : "",
+          cnpj: formatCpfCnpj(t.cnpj),
           creci: t.creci || "",
           whatsapp: telefoneLocal(t.whatsapp),
           telefone: telefoneLocal(t.telefone),
@@ -214,13 +214,13 @@ export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoPular }) {
           <input className="pi-entrada" value={form.slogan} onChange={(e) => set("slogan", e.target.value)} placeholder="O seu próximo endereço começa aqui" maxLength={120} disabled={ocupado} />
         </Campo>
 
-        <Campo rotulo="CNPJ">
-          <input className="pi-entrada" value={form.cnpj} onChange={(e) => set("cnpj", formatCnpj(e.target.value))} placeholder="00.000.000/0000-00" inputMode="numeric" disabled={ocupado} />
+        <Campo rotulo="CNPJ ou CPF">
+          <input className="pi-entrada" value={form.cnpj} onChange={(e) => set("cnpj", formatCpfCnpj(e.target.value))} placeholder="CPF, se você é autônomo" inputMode="numeric" disabled={ocupado} />
         </Campo>
 
-        {/* O CRECI da PESSOA JURÍDICA. É ele que precisa constar dos anúncios
-            da imobiliária — ver a nota no rodapé deste passo. */}
-        <Campo rotulo="CRECI jurídico" dica="Da imobiliária, não do corretor.">
+        {/* Da PESSOA JURÍDICA quando há uma: é ele que precisa constar dos
+            anúncios da imobiliária — ver a nota no rodapé deste passo. */}
+        <Campo rotulo="CRECI" dica="Da imobiliária. Se você é autônomo, o seu.">
           <input className="pi-entrada" value={form.creci} onChange={(e) => set("creci", formatCreci(e.target.value))} placeholder="12345-J/SP" disabled={ocupado} />
         </Campo>
 
@@ -346,7 +346,7 @@ export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoPular }) {
       </div>
 
       <p className="pi-nota">
-        O <strong>CRECI jurídico</strong> passa a aparecer na sua vitrine e nos anúncios gerados
+        O <strong>CRECI</strong> passa a aparecer na sua vitrine e nos anúncios gerados
         aqui. A legislação brasileira exige que o número conste da publicidade imobiliária — sem
         ele, a página vai ao ar sem a identificação que a fiscalização procura.
       </p>

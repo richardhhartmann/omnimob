@@ -95,7 +95,7 @@ export function PrivacidadePage() {
       <Secao titulo="3. Dados que tratamos">
         <h3>De quem contrata</h3>
         <ul>
-          <li>Identificação da empresa: razão social ou nome, CNPJ e CRECI.</li>
+          <li>Identificação da empresa: razão social ou nome, CNPJ ou CPF e CRECI.</li>
           <li>Contato: e-mail, telefone, WhatsApp e endereço.</li>
           <li>Acesso: nome, login, e-mail e senha (guardada apenas como <em>hash</em> bcrypt — não temos como ler a sua senha).</li>
           <li>Cobrança: plano contratado, situação do pagamento e vencimento. Os dados do cartão ficam com o Stripe; eles não passam pelos nossos servidores.</li>
