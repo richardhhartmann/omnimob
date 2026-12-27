@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { PaginaPublica, Secao } from "../../components/PaginaPublica.jsx";
 import { Ilustracao } from "../../components/Ilustracao.jsx";
 import { api } from "../../api";
+import { WHATSAPP_DA_OMNIMOB } from "../../utils/whatsappDaOmnimob";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Contato.
@@ -28,7 +29,7 @@ const CANAIS = [
     titulo: "WhatsApp",
     texto: "O caminho mais rápido para dúvida comercial ou dificuldade no uso.",
     acao: "Abrir conversa",
-    href: "https://wa.me/",
+    href: WHATSAPP_DA_OMNIMOB,
     externo: true,
   },
   {

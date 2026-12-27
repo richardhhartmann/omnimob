@@ -787,7 +787,7 @@ esbuild que já vem dentro do Vite, então nenhuma dependência nova entrou.
 | `test/buscaDeAtalhos.test.jsx` | as telas e ações da busca: só as do cargo e do módulo, sem acento e em qualquer ordem |
 | `test/listasDoPainel.test.js` | as letras do menu "⋮" (E edita e D exclui em toda tela) e a ordem das colunas |
 | `test/exportar.test.js` | o Excel e o PDF gerados no navegador |
-| `test/relatosDaParede.test.js` | a parede "Por que Omnimob": reais primeiro, exemplos completando as 24 vagas, o exemplo desligado devolvendo a vaga — a mesma função na landing e na aba do super-admin |
+| `test/landingSemFiccao.test.js` | a landing não volta a ter depoimento de exemplo, número inventado nem link de WhatsApp sem número |
 
 ### Rotas principais (App.jsx)
 ```
