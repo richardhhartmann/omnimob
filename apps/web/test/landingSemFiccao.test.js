@@ -14,6 +14,18 @@ test("a landing não tem depoimento de exemplo nem número inventado", () => {
   assert.match(landing, /useState\(\[\]\);\s+useEffect\(\(\) => \{\s+let vivo = true;\s+api\.relatosDaParede/);
 });
 
+/* Cada nome abaixo sai daqui quando funcionar para QUALQUER imobiliária. */
+test("a página de vendas não promete o que ainda não funciona", () => {
+  const semComentario = (t) => t.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+  const falta = /Mercado Livre|DocuSign|parcelamento|layout independente|Publicação em Facebook|(publicação|divulgação)( automática)? (nas|em) redes|minuta[^"]*por IA/i;
+  for (const arquivo of [
+    "pages/OmnimobLandingPage.jsx", "utils/planos.js", "utils/esquemaDaOmnimob.js", "../index.html",
+    "components/BoasVindasModal.jsx", "components/TrialAviso.jsx", "pages/publicas/SobrePage.jsx", "pages/publicas/VitrinesPage.jsx",
+  ]) {
+    assert.doesNotMatch(semComentario(ler(arquivo)), falta, arquivo);
+  }
+});
+
 test("o WhatsApp comercial tem número, com o 55 na frente", () => {
   assert.match(WHATSAPP_DA_OMNIMOB, /^https:\/\/wa\.me\/55\d{11}$/);
   for (const texto of [landing, ler("pages/publicas/ContatoPage.jsx")]) {

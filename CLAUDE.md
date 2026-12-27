@@ -1413,6 +1413,11 @@ Compartilham o que importa (paleta, tipografia, logotipo) via `styles/omnimobKit
   `STRIPE_PRICE_{BASICO,PROFISSIONAL,PREMIUM}_FLOW[_ANUAL]`; enquanto elas não
   existirem no ambiente, o pacote Hub+Flow não é vendável e o alternador some da
   landing — sem erro nenhum, como o preço anual fez quando entrou
+- **O que a landing NÃO promete porque ainda não entrega**: publicar no Facebook
+  e no Instagram (falta o App Review da Meta), Mercado Livre (sem app
+  configurado), DocuSign (nunca verificada), minuta por IA (só a trava de plano
+  existe) e parcelamento do anual. Cada um volta à página quando funcionar para
+  qualquer imobiliária; `test/landingSemFiccao.test.js` cobra
 - **O assistente de IA da vitrine no Puck.** A tela saiu com o editor
   clássico; a API (`/api/ai/vitrine`) segue pronta para o porte
 - **"Recuperar senha" de super-admin** não existe — hoje é o convite (só para

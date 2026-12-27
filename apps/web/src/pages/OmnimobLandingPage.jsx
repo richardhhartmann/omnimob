@@ -14,8 +14,6 @@ import {
   Megaphone,
   UsersThree,
   ShieldCheck,
-  FacebookLogo,
-  InstagramLogo,
 } from "@phosphor-icons/react";
 import { api } from "../api";
 import { MINIMO_DA_PAREDE } from "../utils/relatosDaParede";
@@ -141,7 +139,7 @@ const HERO_BULLETS = [
   "Cadastro de imóveis com fotos, atributos e status",
   "Vitrine pública com editor visual de arrastar e soltar",
   "Captura de leads e métricas por imóvel em tempo real",
-  "Publicação em Facebook, Instagram e WhatsApp",
+  "Portais imobiliários e divulgação no WhatsApp",
 ];
 
 /* O bloco ao lado do mockup do hero é a porta da DEMONSTRAÇÃO: um clique
@@ -176,7 +174,7 @@ const JORNADA = [
   },
   {
     title: "Monte a vitrine do seu jeito",
-    desc: "Editor visual de arrastar e soltar, com layout independente para desktop e mobile.",
+    desc: "Editor visual de arrastar e soltar. A página se ajusta sozinha ao celular, e o que você vê é o que vai ao ar.",
     chips: ["EDITOR VISUAL"],
   },
   {
@@ -185,9 +183,9 @@ const JORNADA = [
     chips: ["IA · PREMIUM"],
   },
   {
-    title: "Divulgue nas redes",
-    desc: "Publique o imóvel no Facebook, Instagram e WhatsApp com legenda pronta, em poucos cliques.",
-    chips: ["REDES · PROFISSIONAL"],
+    title: "Divulgue sem retrabalho",
+    desc: "Os portais buscam o imóvel no seu acervo. No WhatsApp, ele sai com fotos, legenda e arte para o status já prontas.",
+    chips: ["DIVULGAÇÃO · PROFISSIONAL"],
   },
   {
     title: "Receba leads e acompanhe",
@@ -219,7 +217,7 @@ const RECURSOS = [
   { Icon: Buildings, title: "Gestão de imóveis", desc: "Cadastre imóveis com fotos, atributos, tipos e status. Tudo organizado e pronto para divulgar.", tela: "cadastro", url: "omnimob.app / imóveis / novo", legenda: "PAINEL WEB · NOVO IMÓVEL" },
   { Icon: PaintBrushBroad, title: "Vitrine personalizável", desc: "Um editor visual intuitivo de arrastar e soltar para montar a página pública da sua imobiliária, do seu jeito.", tela: "editor", url: "omnimob.app / vitrine / editar", legenda: "PAINEL WEB · EDITOR DE VITRINE" },
   { Icon: ChartLineUp, title: "Leads e métricas", desc: "Capture interessados pela vitrine e acompanhe visualizações, leads e vendas por imóvel.", tela: "lead", url: "omnimob.app / leads", legenda: "PAINEL WEB · LEADS" },
-  { Icon: Megaphone, title: "Publicação em redes", desc: "Divulgue imóveis no Facebook, Instagram e WhatsApp com legenda pronta em poucos cliques.", tela: "redes", url: "omnimob.app / publicações", legenda: "PAINEL WEB · PUBLICAÇÕES" },
+  { Icon: Megaphone, title: "Divulgação no WhatsApp", desc: "Compartilhe o imóvel com fotos, legenda pronta e arte para o status, em poucos toques.", tela: "redes", url: "omnimob.app / imóveis / divulgar", legenda: "PAINEL WEB · DIVULGAR" },
   { Icon: UsersThree, title: "Usuários e permissões", desc: "Crie cargos com permissões granulares para corretores, marketing, gerência e mais.", tela: "usuarios", url: "omnimob.app / usuários", legenda: "PAINEL WEB · EQUIPE" },
   { Icon: ShieldCheck, title: "Multi-tenant seguro", desc: "Cada imobiliária com seus próprios dados, usuários e vitrine — isolados e seguros.", tela: "tenants", url: "omnimob.app / admin", legenda: "SUPER-ADMIN · TENANTS" },
 ];
@@ -354,30 +352,27 @@ const TENANTS = [
 ];
 
 
-/* Os três previews da tela de publicações. Cores e degradês são os mesmos do
-   passo "Divulgar" do cadastro (PropertyForm), para a landing e o produto
-   falarem a mesma língua. `de` é de onde o card entra: os laterais vêm do
+/* Os três destinos do compartilhamento no WhatsApp. Facebook e Instagram voltam
+   para cá quando a Meta aprovar o app (docs/ARQUITETURA.md). Cores e degradê são
+   os mesmos do passo "Divulgar" do cadastro (PropertyForm). `de` é de onde o card entra: os laterais vêm do
    centro, simulando o card único que se divide em três. */
 const REDES = [
   {
-    nome: "FACEBOOK", Icon: FacebookLogo, raio: "8px", de: "62%",
-    cor: "#1877f2",
-    anel: "linear-gradient(115deg,#1877f2,#4293ff,#0a58ca,#3b82f6,#1877f2)",
-    brilho: "rgba(24,119,242,0.45)",
+    nome: "CONVERSA", de: "62%",
   },
   {
-    nome: "INSTAGRAM", Icon: InstagramLogo, raio: "8px", de: "0%",
-    cor: "linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)",
-    anel: "linear-gradient(115deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888,#f09433)",
-    brilho: "rgba(220,39,67,0.42)",
+    nome: "STATUS", de: "0%",
   },
   {
-    nome: "WHATSAPP", Icon: WhatsappMarca, raio: "50%", de: "-62%",
-    cor: "#25d366",
-    anel: "linear-gradient(115deg,#25d366,#128c7e,#34e07a,#25d366)",
-    brilho: "rgba(37,211,102,0.42)",
+    nome: "GRUPO", de: "-62%",
   },
-];
+].map((r) => ({
+  ...r,
+  Icon: WhatsappMarca, raio: "50%",
+  cor: "#25d366",
+  anel: "linear-gradient(115deg,#25d366,#128c7e,#34e07a,#25d366)",
+  brilho: "rgba(37,211,102,0.42)",
+}));
 
 /* ── Editor ao vivo ──────────────────────────────────────────────────────────
    O mock da seção do editor mostra um ponteiro rearranjando os blocos da
@@ -585,7 +580,7 @@ const FAQ = [
   },
   {
     q: "A vitrine funciona bem no celular?",
-    a: "Sim, e o layout mobile é independente do desktop. Você pode posicionar os blocos de um jeito no computador e de outro no celular — ou copiar o layout do desktop para o mobile e ajustar só o que precisar.",
+    a: "Sim. A página se ajusta sozinha ao tamanho da tela, e você confere como ela fica no celular antes de publicar. Se quiser, escolhe blocos que só aparecem no celular ou só no computador.",
   },
   {
     q: "Como os leads chegam até mim?",
@@ -596,8 +591,12 @@ const FAQ = [
     a: "Só quem você cadastrar. Existem os papéis de administrador, corretor e editor de vitrine, e você monta cargos com permissões granulares para cada time.",
   },
   {
-    q: "A publicação nas redes sociais está em qual plano?",
-    a: "A partir do plano Profissional. A geração de conteúdo por inteligência artificial é exclusiva do plano Premium. Todo o resto — imóveis, vitrine, leads, clientes, usuários e relatórios — já vem no Básico.",
+    q: "O que muda de um plano para o outro?",
+    a: "Imóveis, vitrine, leads, clientes, usuários e relatórios já vêm no Básico. O Profissional acrescenta o envio aos portais, a divulgação no WhatsApp, o tour 360° e o domínio próprio. A inteligência artificial é do Premium.",
+  },
+  {
+    q: "A Omnimob publica direto no Facebook e no Instagram?",
+    a: "Ainda não. Essa publicação depende de uma aprovação da Meta e só será anunciada aqui quando estiver liberada para todos. Hoje o imóvel vai para os portais e para o WhatsApp, e o link colado numa postagem mostra a foto e o preço.",
   },
   {
     q: "Os dados da minha imobiliária ficam separados dos das outras?",
@@ -645,7 +644,7 @@ const NOTA_DO_PERIODO = { mensal: "cobrado mensalmente" };
    sendo comprado ("plano Profissional com Flow anual") e diz o total. */
 function notaDoAnual(plano, total) {
   const descricao = plano.comFlow ? `${plano.name} com Omniflow` : plano.name;
-  return `Valor equivalente à média mensal do plano ${descricao} anual, totalizando ${formatarBRL(total)}, com facilidade de parcelamento em até 6x no cartão ou boleto.`;
+  return `Valor equivalente à média mensal do plano ${descricao} anual, totalizando ${formatarBRL(total)}, cobrado uma vez por ano.`;
 }
 
 // Linhas da tabela comparativa. As linhas "Tudo do Plano X" existem só para os
@@ -1427,12 +1426,12 @@ function Tela({ tipo }) {
           ))}
         </div>
         <div className="dl-browser__chips">
-          {["FACEBOOK", "INSTAGRAM", "WHATSAPP"].map((c) => (
+          {["FOTOS", "LEGENDA", "ARTE DO STATUS"].map((c) => (
             <span key={c} className="dl-mono dl-browser__chip">{c}</span>
           ))}
         </div>
         <div className="dl-browser__rows">
-          {["PUBLICADO", "PUBLICADO", "NA FILA"].map((estado, i) => (
+          {["PRONTO", "PRONTO", "GERANDO"].map((estado, i) => (
             <div key={i} className="dl-browser__linha">
               <span className="dl-browser__av" />
               <span className="dl-browser__lin">
@@ -2679,7 +2678,7 @@ function ConteudoDaLanding() {
   useSeo({
     titulo: "Omnimob — Sua imobiliária, em movimento.",
     descricao:
-      "Software para imobiliárias e corretores: cadastro de imóveis, vitrine digital personalizável, captação e gestão de leads e publicação nas redes sociais.",
+      "Software para imobiliárias e corretores: cadastro de imóveis, vitrine digital personalizável, captação e gestão de leads, e envio aos portais imobiliários.",
     caminho: "/",
   });
 
@@ -2893,7 +2892,7 @@ ${GV4_CSS}`} />
                 <p className="dl-mono dl-note">
                   // inclui · painel administrativo · vitrine pública · editor visual
                   <br />
-                  Divulgação em redes a partir do plano Profissional; recursos de IA no Premium.
+                  Portais e divulgação no WhatsApp a partir do plano Profissional; recursos de IA no Premium.
                 </p>
               </Reveal>
             </div>
@@ -2973,7 +2972,7 @@ ${GV4_CSS}`} />
           <Reveal className="dl-callout">
             <p>
               Com a Omnimob, cada imóvel entra uma vez e aparece em todo lugar — na vitrine da sua imobiliária,
-              no post pronto para as redes e no painel de quem precisa acompanhar.
+              no anúncio dos portais e no painel de quem precisa acompanhar.
             </p>
             <p style={{ color: ACCENT_SOFT }}>
               E com a IA, sua equipe para de travar na parte chata: descrição, título, hashtags e legenda saem
@@ -3021,7 +3020,8 @@ ${GV4_CSS}`} />
           A arte é UMA imagem, e as marcas de terceiros estão nela: os ícones
           próprios que a grade desenhava existiam para não usar logotipo alheio
           sem licença — regra que continua valendo para o que este código
-          desenha. A imagem é responsabilidade de quem a montou.
+          desenha. A imagem é responsabilidade de quem a montou. Só entra nela, e
+          no texto, o que qualquer imobiliária consegue usar HOJE.
 
           Arte à esquerda e texto à direita no desktop; empilhados, texto
           primeiro, no celular (o argumento antes da ilustração). */}
@@ -3035,13 +3035,13 @@ ${GV4_CSS}`} />
               <span className="dl-h2__soft">onde seu cliente já está.</span>
             </h2>
             <p className="dl-lead">
-              Do cadastro aos portais, redes e assinatura digital — sem espalhar a operação por
+              Do cadastro aos portais, ao WhatsApp e à assinatura digital — sem espalhar a operação por
               várias ferramentas.
             </p>
             <p className="dl-body">
-              ZAP, VivaReal, OLX e Mercado Livre recebem os imóveis direto do acervo; Facebook,
-              Instagram e WhatsApp, a publicação; o contrato sai assinado pela Clicksign ou DocuSign.
-              E há uma API própria, com webhooks, para o que a sua equipe já usa.
+              ZAP, VivaReal e OLX Imóveis buscam os anúncios direto no seu acervo, no plano que você
+              tem com eles; no WhatsApp, o imóvel sai com fotos, legenda e arte prontas; o contrato é
+              assinado pela Autentique ou pela Clicksign. E há uma API própria, com webhooks, para o que a sua equipe já usa.
             </p>
             <div className="dl-btn-row">
               <Button href="/contato" variant="ghost" arrow={false}>Falar sobre integrações</Button>
@@ -3051,7 +3051,7 @@ ${GV4_CSS}`} />
           <Reveal className="dl-canais__arte" delay={120}>
             <img
               src="/plataformas_omnimob.png"
-              alt="Marcas dos portais, redes sociais e serviços conectados à Omnimob"
+              alt="Marcas dos portais e serviços conectados à Omnimob"
               width={1280}
               height={720}
               loading="lazy"
@@ -3216,8 +3216,8 @@ ${GV4_CSS}`} />
               <span className="dl-h2__soft">também no seu bolso.</span>
             </h2>
             <p className="dl-lead">
-              Em breve, a experiência da Omnimob também estará disponível em aplicativo para celular,
-              com versões para Android e iOS.
+              O painel já funciona no celular: abra no navegador e adicione à tela inicial, como um
+              aplicativo. As versões para Google Play e App Store vêm depois.
             </p>
             <div className="dl-app-soon__stores" aria-label="Disponibilidade futura nas lojas de aplicativos">
               <span className="dl-app-soon__store">
@@ -3410,7 +3410,7 @@ ${GV4_CSS}`} />
             </Link>
             <p>
               Plataforma de gestão imobiliária com vitrine digital personalizável, captura de leads e
-              divulgação nas redes sociais.
+              envio aos portais imobiliários.
             </p>
           </div>
 

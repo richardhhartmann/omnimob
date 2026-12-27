@@ -67,8 +67,8 @@ export function SobrePage() {
         <p>
           A Omnimob nasceu no meio disso, com uma pergunta estreita: <strong>o que uma imobiliária
           precisa para vender um imóvel hoje?</strong> Um lugar para cadastrar o imóvel uma vez. Uma
-          página pública que ela mesma monta, sem chamar programador. Os anúncios saindo daí para as
-          redes sociais e para os portais. E os contatos que chegam caindo numa lista com dono e
+          página pública que ela mesma monta, sem chamar programador. Os anúncios saindo daí para os
+          portais e para o WhatsApp. E os contatos que chegam caindo numa lista com dono e
           histórico, em vez de morrerem numa caixa de entrada.
         </p>
         <p>
