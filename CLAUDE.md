@@ -536,6 +536,7 @@ invisíveis porque com um cliente só o sintoma não aparece.
 **Versionamento de banco:** migrado de `db push` → **Prisma Migrate**. Baseline em `prisma/migrations/0_init`. Ver [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) para o passo de baseline e o roadmap completo.
 
 **Middlewares:**
+- `leiturasDaSessao.js` — pessoa, cargo, sessão encerrada e imobiliária lidas JUNTAS, uma vez por requisição; os dois abaixo decidem em cima disso
 - `authMiddleware.js` — valida JWT, injeta `req.user`
 - `tenantMiddleware.js` — lê header `x-tenant-slug`, injeta `req.tenant`; toda query filtra por `tenantId`
 
@@ -560,7 +561,7 @@ invisíveis porque com um cliente só o sintoma não aparece.
 
 | Variável | Aponta p/ | Dev | Produção |
 |---|---|---|---|
-| `DATABASE_URL` | — | pooler Supabase `:6543` (`pgbouncer=true`) | **outro projeto Supabase** |
+| `DATABASE_URL` | — | pooler Supabase `:5432` (modo sessão) | **outro projeto Supabase**, `:5432` com `?connection_limit=6` — o `:6543?pgbouncer=true` faz ~5 idas ao banco por consulta (`docs/ARQUITETURA.md`) |
 | `DIRECT_URL` | — | Supabase `:5432` (migrations) | idem, do projeto de produção |
 | `PLATAFORMA_DATABASE_URL` | — | **a `DATABASE_URL` de produção** (pooler) | vazia — é o próprio banco |
 | `PORT` | — | `4000` | `4000` |

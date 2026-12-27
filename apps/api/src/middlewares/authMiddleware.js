@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 import { JWT_SECRET } from "../services/segredos.js";
-import { prisma } from "../db.js";
+import { leiturasDaSessao } from "./leiturasDaSessao.js";
 import { preencherContexto } from "../services/auditoria.js";
 import { registrarUsoDaSessao, sessaoParada } from "../services/sessoes.js";
 import { motivoDaRestricao } from "../services/restricaoDeAcesso.js";
@@ -27,10 +27,8 @@ import { motivoDaRestricao } from "../services/restricaoDeAcesso.js";
 
    ── SOBRE O CUSTO ──
 
-   É uma consulta por requisição, pela chave primária. E ela não é somada às que
-   já existiam: o cargo vem junto no mesmo `include`, e `requirePermissao` passa
-   a reaproveitá-lo em vez de buscar de novo. Nas rotas com permissão — a
-   maioria — o número de consultas continua o mesmo de antes.
+   São leituras pela chave, disparadas juntas (`leiturasDaSessao.js`): somam uma
+   ida ao banco, e não quatro. `requirePermissao` reaproveita o cargo.
    ──────────────────────────────────────────────────────────────────────────── */
 
 /* ── O token de REATIVAÇÃO ───────────────────────────────────────────────────
@@ -107,33 +105,15 @@ async function autenticarBase(req, res, next) {
   }
 
   try {
-    const usuario = await prisma.usuario.findUnique({
-      where: { id: payload.userId },
-      select: {
-        id: true, nome: true, ativo: true, tenantId: true, cargoCodigo: true, cargo: true,
-        /* ── A SESSÃO FOI ENCERRADA À MÃO? ──────────────────────────────────
+    /* ── A SESSÃO FOI ENCERRADA À MÃO? ──────────────────────────────────────
 
-           JWT é sem estado: uma vez emitido, vale até expirar. O "sair" do
-           painel apagava o token do `localStorage` e mais nada — quem tivesse
-           copiado aquele texto (navegador compartilhado, log, dump) continuava
-           dentro por até sete dias, e não havia como impedir.
-
-           A conferência entra no MESMO `select`, como relação filtrada pelo
-           `jti` do token: continua UMA ida ao banco por requisição, como antes.
-           Uma segunda consulta seria caro demais para uma trava que quase nunca
-           tem o que dizer — a lista está vazia para a imensa maioria das
-           sessões.
-
-           `payload.jti ?? ""` porque token EMITIDO ANTES desta mudança não tem
-           jti. Ele não pode ser recusado (derrubaria todo mundo no deploy) nem
-           casar com linha nenhuma; a string vazia garante as duas coisas. */
-        sessoesRevogadas: {
-          where: { jti: payload.jti ?? "" },
-          select: { id: true },
-          take: 1,
-        },
-      },
-    });
+       JWT é sem estado: uma vez emitido, vale até expirar. O "sair" do painel
+       apagava o token do `localStorage` e mais nada — quem tivesse copiado
+       aquele texto (navegador compartilhado, log, dump) continuava dentro por
+       até sete dias. `revogada` é a lista que impede isso. */
+    const leituras = leiturasDaSessao(req, payload);
+    const [pessoa, cargo, revogada] = await Promise.all([leituras.usuario, leituras.cargo, leituras.revogada]);
+    const usuario = pessoa && { ...pessoa, cargo };
 
     /* `sessaoEncerrada` no corpo, e não só o 401: o front distingue "sua sessão
        acabou" (deslogar em silêncio, é rotina) de "seu acesso foi retirado"
@@ -149,7 +129,7 @@ async function autenticarBase(req, res, next) {
     /* Sessão encerrada por um logout. Mesma marca de "acesso encerrado" que o
        usuário desativado usa: para quem está do outro lado, as duas situações
        são a mesma — este token não vale mais, entre de novo. */
-    if (usuario.sessoesRevogadas?.length) {
+    if (revogada) {
       return res.status(401).json({
         error: "Esta sessão foi encerrada. Entre novamente.",
         sessaoEncerrada: true,

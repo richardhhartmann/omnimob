@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 import { JWT_SECRET } from "../services/segredos.js";
-import { prisma } from "../db.js";
+import { leiturasDaSessao } from "./leiturasDaSessao.js";
 import { preencherContexto } from "../services/auditoria.js";
 
 /* `aceitaSuspenso` abre a exceção para as duas rotas de reativação — ver a
@@ -34,7 +34,7 @@ async function resolverTenant(req, res, next, { aceitaSuspenso }) {
   }
 
   try {
-    const tenant = await prisma.tenant.findUnique({ where: { slug: tenantSlug } });
+    const tenant = await leiturasDaSessao(req, payload).tenant;
     if (!tenant || tenant.id !== payload.tenantId) {
       return res.status(403).json({ error: "Acesso nao autorizado para este tenant." });
     }
