@@ -61,7 +61,7 @@ export const PLANOS = [
     // (a construir) Funil e comissões sobre o model Venda, que está no schema
     // e hoje não aparece em plano nenhum.
     funilVendas: true,
-    descricao: "Para imobiliárias em crescimento que querem divulgar nas redes e encantar clientes com tours 360°.",
+    descricao: "Para imobiliárias em crescimento que querem anunciar nos portais e encantar clientes com tours 360°.",
     cor: "#6366f1",
   },
   {
@@ -112,7 +112,7 @@ export const PLANOS = [
 
    Contratar o Flow no Básico dá funil, negócios, documentos, minutas e
    comissão. Captação por webhook e assinatura digital são do Profissional para
-   cima; IA na minuta é do Premium. A régua é a mesma do Hub, e não é
+   cima; IA na minuta será do Premium (a trava existe, o recurso ainda não). A régua é a mesma do Hub, e não é
    coincidência: "IA é Premium" é uma frase só no produto inteiro.
    Ver `utils/modulos.js` → `RECURSOS_FLOW`. */
 export const PACOTES = [
@@ -160,10 +160,9 @@ export const RECURSOS_FLOW_PLANOS = [
   { label: "Documentos de comprovação anexados ao negócio", plans: "BASICO" },
   { label: "Minutas contratuais preenchidas automaticamente", plans: "BASICO" },
   { label: "Split de comissão calculado no fechamento", plans: "BASICO" },
-  { label: "Captação automática dos portais e das redes", plans: ["PROFISSIONAL"] },
-  { label: "Assinatura digital (Clicksign ou DocuSign)", plans: ["PROFISSIONAL"] },
+  { label: "Captação automática de leads dos portais", plans: ["PROFISSIONAL"] },
+  { label: "Assinatura digital (Autentique ou Clicksign)", plans: ["PROFISSIONAL"] },
   { label: "Trava de fechamento por jurídico e financeiro", plans: ["PROFISSIONAL"] },
-  { label: "Minuta revisada e sugerida por IA", plans: ["PREMIUM"] },
 ];
 
 // Recursos por linha (para a tabela comparativa). `plans` = quais planos incluem.
@@ -177,7 +176,7 @@ export const RECURSOS_PLANOS = [
   { label: "Usuários, cargos e permissões", plans: "BASICO" },
   { label: "Relatórios e métricas de desempenho", plans: "BASICO" },
   { label: "Tudo do Plano Básico", plans: ["PROFISSIONAL"] },
-  { label: "Divulgação automática em redes sociais", plans: ["PROFISSIONAL"] },
+  { label: "Divulgação no WhatsApp com legenda e arte prontas", plans: ["PROFISSIONAL"] },
   { label: "Envio aos portais: ZAP, VivaReal e OLX Imóveis", plans: ["PROFISSIONAL"] },
   { label: "Tour virtual 360°", plans: ["PROFISSIONAL"] },
   { label: "Domínio próprio da imobiliária na vitrine", plans: ["PROFISSIONAL"] },

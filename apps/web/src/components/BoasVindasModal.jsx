@@ -309,7 +309,7 @@ export function BoasVindasModal({ tenantSlug, tenantId, aoResolver, aoAtualizarT
   const info = PLANOS.find((p) => p.key === dados.plano);
   const liberados = [
     "Imóveis, vitrine, leads, clientes e equipe sem limite de uso",
-    info?.redes && "Publicação em Facebook, Instagram e WhatsApp",
+    info?.redes && "Divulgação no WhatsApp com legenda e arte prontas",
     info?.tour360 && "Tour virtual 360° nos imóveis",
     info?.ia && "Descrição, título e legendas gerados por IA",
   ].filter(Boolean);

@@ -334,7 +334,7 @@ export function TrialAviso({ tenantSlug, podeAssinar, aoAssinar, mostrarSelo = t
   const planoAssinado = PLANOS.find((p) => p.key === concluido?.plano);
   const liberados = [
     "Imóveis, vitrine, leads, clientes e equipe sem limite de uso",
-    planoAssinado?.redes && "Publicação em Facebook, Instagram e WhatsApp",
+    planoAssinado?.redes && "Divulgação no WhatsApp com legenda e arte prontas",
     planoAssinado?.tour360 && "Tour virtual 360° nos imóveis",
     planoAssinado?.ia && "Descrição, título e legendas gerados por IA",
   ].filter(Boolean);

@@ -132,8 +132,7 @@ export function VitrinesPage() {
         </p>
         <p>
           Os imóveis não são cadastrados duas vezes: a vitrine lê o mesmo acervo do painel. Publicar
-          um imóvel novo o coloca na página, nos anúncios das redes sociais e no arquivo que os
-          portais buscam — de uma vez.
+          um imóvel novo o coloca na página e no arquivo que os portais buscam — de uma vez.
         </p>
         <p>
           Cada vitrine pode ficar num endereço da Omnimob ou{" "}

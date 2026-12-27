@@ -24,7 +24,7 @@ export const ESQUEMA_DA_OMNIMOB = {
         "height": 603
       },
       "image": "https://omnimob.app/og-image.png",
-      "description": "Plataforma de gestão imobiliária com vitrine digital personalizável, captação de leads e publicação nas redes sociais.",
+      "description": "Plataforma de gestão imobiliária com vitrine digital personalizável, captação de leads e envio aos portais imobiliários.",
       "areaServed": {
         "@type": "Country",
         "name": "Brasil"
@@ -49,7 +49,7 @@ export const ESQUEMA_DA_OMNIMOB = {
       "operatingSystem": "Web",
       "url": "https://omnimob.app/",
       "inLanguage": "pt-BR",
-      "description": "CRM e sistema de gestão para imobiliárias e corretores: cadastro de imóveis, vitrine digital personalizável, captação e gestão de leads, e publicação em Facebook, Instagram e WhatsApp.",
+      "description": "CRM e sistema de gestão para imobiliárias e corretores: cadastro de imóveis, vitrine digital personalizável, captação e gestão de leads, envio aos portais e divulgação no WhatsApp.",
       "publisher": {
         "@id": "https://omnimob.app/#organizacao"
       },
@@ -57,14 +57,14 @@ export const ESQUEMA_DA_OMNIMOB = {
         "Cadastro e gestão de imóveis",
         "Vitrine digital personalizável com editor visual",
         "Captação e gestão de leads",
-        "Publicação em Facebook, Instagram e WhatsApp",
+        "Envio aos portais e divulgação no WhatsApp",
         "Geração de descrições e anúncios com inteligência artificial",
         "Métricas de visitas, leads e vendas"
       ],
       "offers": {
         "@type": "AggregateOffer",
         "priceCurrency": "BRL",
-        "lowPrice": "99",
+        "lowPrice": "49",
         "offerCount": 3,
         "url": "https://omnimob.app/#planos"
       }
