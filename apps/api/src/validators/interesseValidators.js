@@ -49,8 +49,8 @@ export const trialSchema = z.object({
      migrar. Só isso muda o roteiro do time do outro lado. O default cobre
      chamadas antigas, que não mandavam o campo. */
   perfil: z.enum(["nova", "existente"]).optional().default("nova"),
-  // Com qual plano a pessoa se identificou nos cartões. Não muda o teste, que
-  // libera tudo — é intenção de compra, não contrato.
+  // O teste nasce no plano escolhido, e com o Omniflow se a pessoa o ligou.
   planoDesejado: z.enum(PLANOS_VALIDOS).optional(),
+  comFlow: z.boolean().optional().default(false),
   migracao: migracaoSchema.optional(),
 });
