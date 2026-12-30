@@ -997,6 +997,14 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  /** `{ imagem: { base64, mimeType }, ambiente, estilo }` → a mesma foto com móveis. Nada é gravado. */
+  mobiliarFotoIA: (tenantSlug, payload) =>
+    request("/api/ai/imovel/mobiliar", {
+      method: "POST",
+      headers: { "x-tenant-slug": tenantSlug },
+      body: JSON.stringify(payload),
+    }),
+
   // Infere as comodidades da região a partir do endereço/CEP (Gemini).
   inferirComodidadesIA: (tenantSlug, payload) =>
     request("/api/properties/ai/comodidades", {

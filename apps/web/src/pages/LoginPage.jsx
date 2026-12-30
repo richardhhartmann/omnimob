@@ -3,15 +3,15 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { api } from "../api";
 import { BotaoGoogle } from "../components/BotaoGoogle.jsx";
 import { DesafioAntirrobo } from "../components/DesafioAntirrobo.jsx";
-import { CascaDeAcesso, DivisorDeAcesso, UltimoUtilizado } from "../components/CascaDeAcesso.jsx";
+import { Campo, CascaDeAcesso, UltimoUtilizado } from "../components/CascaDeAcesso.jsx";
 import { GOOGLE, SENHA, lerUltimoAcesso, registrarUltimoAcesso } from "../utils/ultimoAcesso";
-import { Button, Field, useSaidaDeAuth } from "../styles/omnimobKit";
+import { useSaidaDeAuth } from "../styles/omnimobKit";
 
 /* Login do painel do tenant.
 
-   A página é só o FORMULÁRIO: as duas colunas, o fundo de ondas, o vidro e a
-   saída animada moram no `CascaDeAcesso`, compartilhado com o login do
-   super-admin e com a recuperação de senha. */
+   A página é só o FORMULÁRIO: a cidade, os recortes e a saída animada moram no
+   `CascaDeAcesso`, compartilhado com o login do super-admin e com a
+   recuperação de senha. */
 
 /* Avisos de quem chegou ao login por uma ação do produto. A chave viaja no
    state do roteador (ver `handleLogout` no App) e some depois de lida — sem
@@ -153,84 +153,56 @@ export function LoginPage({ onLogin }) {
 
   return (
     <CascaDeAcesso
-      eyebrow={
+      titulo={
         veioDeAcessoPronto
           ? origem === "teste"
-            ? "TESTE LIBERADO"
-            : "ASSINATURA CONFIRMADA"
-          : tenantFromShowcase
-            ? `VITRINE · ${tenantFromShowcase.toUpperCase()}`
-            : "ACESSO DO CLIENTE"
+            ? "Teste liberado. É só entrar."
+            : "Assinatura confirmada. É só entrar."
+          : "Entre no painel da sua imobiliária."
       }
-      strong="Entrar no"
-      soft="painel da sua imobiliária."
       descricao={
         veioDeAcessoPronto
-          ? "Já preenchemos seu acesso. É só entrar — na sequência vamos pedir que você troque a senha temporária."
+          ? "Já preenchemos o seu acesso. Na sequência, vamos pedir que você troque a senha temporária."
           : tenantFromShowcase
-            ? `Você está entrando no ambiente do tenant ${tenantFromShowcase}. Use as credenciais dessa imobiliária.`
+            ? `Você está entrando na conta ${tenantFromShowcase}. Use o login dessa imobiliária.`
             : ""
       }
       onSubmit={handleSubmit}
       error={error}
       aviso={aviso}
       saindo={saindo}
-      nota="// imóveis · vitrine · leads · equipe"
-      rodape={
-        <>
-          <Link to="/recuperar-senha" className="ax-alt">Esqueci minha senha</Link>
-          {/* ── Sem link para /admin/login ────────────────────────────────────
-              A porta da administração da plataforma existe, mas não se anuncia
-              na tela por onde entram todos os clientes. Ela não vale como
-              segredo — a rota continua respondendo a quem digitar o endereço, e
-              tratar isso como proteção seria segurança por obscuridade. O que
-              ela evita é outra coisa: um alvo apontado, com nome e link, na
-              página mais visitada do produto. Quem precisa dela sabe o caminho
-              e o guarda nos favoritos.
-
-              Segunda linha, em tom mais baixo: a tela de entrada é onde muita
-              gente chega direto, e sair dela sem caminho para os documentos
-              legais deixaria a Omnimob sem nenhum a partir daqui. */}
-          <span className="ax-legal">
-            <Link to="/termos" className="ax-alt">Termos</Link>
-            {" · "}
-            <Link to="/privacidade" className="ax-alt">Privacidade</Link>
-            {" · "}
-            <Link to="/contato" className="ax-alt">Contato</Link>
-          </span>
-        </>
-      }
+      /* ── Sem link para /admin/login ────────────────────────────────────
+         A porta da administração da plataforma existe, mas não se anuncia
+         na tela por onde entram todos os clientes. Ela não vale como
+         segredo — a rota continua respondendo a quem digitar o endereço, e
+         tratar isso como proteção seria segurança por obscuridade. O que
+         ela evita é outra coisa: um alvo apontado, com nome e link, na
+         página mais visitada do produto. Quem precisa dela sabe o caminho
+         e o guarda nos favoritos. */
+      rodape={<Link to="/recuperar-senha" className="ax-link">Esqueci minha senha</Link>}
     >
-      <Field label="Login ou e-mail">
-        <input
-          className="dl-input"
-          placeholder="seu.login ou voce@email.com"
-          value={form.login}
-          onChange={(e) => setForm((prev) => ({ ...prev, login: e.target.value }))}
-          required
-          autoComplete="username"
-          disabled={loading}
-        />
-      </Field>
-
-      <Field label="Senha de acesso">
-        <input
-          className="dl-input"
-          type="password"
-          placeholder="••••••••"
-          value={form.senha}
-          onChange={(e) => setForm((prev) => ({ ...prev, senha: e.target.value }))}
-          autoComplete="current-password"
-          disabled={loading}
-        />
-      </Field>
+      <Campo
+        rotulo="Login ou e-mail"
+        placeholder="seu.login ou voce@email.com"
+        value={form.login}
+        onChange={(e) => setForm((prev) => ({ ...prev, login: e.target.value }))}
+        required
+        autoComplete="username"
+      />
+      <Campo
+        rotulo="Senha"
+        type="password"
+        value={form.senha}
+        onChange={(e) => setForm((prev) => ({ ...prev, senha: e.target.value }))}
+        autoComplete="current-password"
+      />
 
       {desafio ? <DesafioAntirrobo key={desafio.vez} chave={desafio.chave} aoResolver={(resposta) => setDesafio((d) => d && { ...d, resposta })} /> : null}
 
       <UltimoUtilizado marcado={ultimoAcesso === SENHA}>
-        <Button as="button" type="submit" variant="accent" className="dl-btn--block" disabled={loading || (desafio && !desafio.resposta)}>
-          {loading ? "Entrando…" : "Acessar painel"}
-        </Button>
+        <button type="submit" className="lp-botao" disabled={loading || (desafio && !desafio.resposta)}>
+          {loading ? "Entrando…" : "Entrar"}
+        </button>
       </UltimoUtilizado>
 
       {/* ── Entrar com Google ────────────────────────────────────────────────
@@ -244,16 +216,18 @@ export function LoginPage({ onLogin }) {
           painel de qualquer imobiliária. */}
       {google.disponivel ? (
         <>
-          <DivisorDeAcesso />
+          <div className="ax-divisor">ou continue com</div>
           {/* O botão é desenhado pelo Google. A primeira versão era nosso, com
               `prompt()` por trás — e o One Tap foi suprimido pelo navegador em
               toda tentativa (FedCM desativado, 403 no status). Ver
               `utils/google.js`. */}
           {comGoogle
-            ? <p className="dl-mono ax-nota" style={{ marginTop: 0 }}>Entrando…</p>
+            ? <p className="ax-nota">Entrando…</p>
             : (
               <UltimoUtilizado marcado={ultimoAcesso === GOOGLE}>
-                <BotaoGoogle clientId={google.clientId} aoReceber={entrarComGoogle} largura={320} />
+                <div className="ax-google">
+                  <BotaoGoogle clientId={google.clientId} aoReceber={entrarComGoogle} largura={320} aparencia={{ shape: "rectangular", logo_alignment: "center" }} />
+                </div>
               </UltimoUtilizado>
             )}
         </>
@@ -299,9 +273,7 @@ function DefinirSenhaCard({ alvo, onConcluir, onCancelar }) {
 
   return (
     <CascaDeAcesso
-      eyebrow="PRIMEIRO ACESSO"
-      strong="Defina sua"
-      soft="senha para continuar."
+      titulo="Defina a sua senha para continuar."
       onSubmit={handleSubmit}
       error={error}
       /* Sem `aviso` aqui. Ele existe no `LoginPage` e descreve por que a pessoa
@@ -315,40 +287,29 @@ function DefinirSenhaCard({ alvo, onConcluir, onCancelar }) {
          senha é obrigatória. */
       saindo={saindo}
     >
-      <Field label="Nova senha" hint="Mínimo de 8 caracteres.">
-        <input
-          className="dl-input"
-          type="password"
-          placeholder="••••••••"
-          value={novaSenha}
-          onChange={(e) => setNovaSenha(e.target.value)}
-          required
-          autoComplete="new-password"
-          disabled={loading}
-        />
-      </Field>
+      <Campo
+        rotulo="Nova senha"
+        dica="No mínimo 8 caracteres."
+        autoFocus
+        type="password"
+        value={novaSenha}
+        onChange={(e) => setNovaSenha(e.target.value)}
+        required
+        autoComplete="new-password"
+      />
+      <Campo
+        rotulo="Repita a nova senha"
+        type="password"
+        value={confirmar}
+        onChange={(e) => setConfirmar(e.target.value)}
+        required
+        autoComplete="new-password"
+      />
 
-      <Field label="Confirmar nova senha">
-        <input
-          className="dl-input"
-          type="password"
-          placeholder="••••••••"
-          value={confirmar}
-          onChange={(e) => setConfirmar(e.target.value)}
-          required
-          autoComplete="new-password"
-          disabled={loading}
-        />
-      </Field>
-
-      <div className="ax-acoes">
-        <Button as="button" type="submit" variant="accent" className="dl-btn--block" disabled={loading}>
-          {loading ? "Salvando…" : "Definir senha e entrar"}
-        </Button>
-        <Button as="button" type="button" variant="ghost" arrow={false} className="dl-btn--block" onClick={onCancelar} disabled={loading}>
-          Voltar
-        </Button>
-      </div>
+      <button type="submit" className="lp-botao" disabled={loading}>
+        {loading ? "Salvando…" : "Definir senha e entrar"}
+      </button>
+      <button type="button" className="ax-link" onClick={onCancelar} disabled={loading}>Voltar</button>
     </CascaDeAcesso>
   );
 }

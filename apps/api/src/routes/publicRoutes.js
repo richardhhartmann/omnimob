@@ -504,7 +504,7 @@ publicRouter.post("/trial", trialLimiter, async (req, res) => {
     return res.status(400).json({ error: "Dados inválidos.", details: parsed.error.flatten() });
   }
 
-  const { imobiliaria, email, telefone, website, perfil, planoDesejado, migracao } = parsed.data;
+  const { imobiliaria, email, telefone, website, perfil, planoDesejado, comFlow, migracao } = parsed.data;
 
   // Isca preenchida = robô. Responde como se tivesse dado certo e não faz nada.
   if (website) return res.json({ message: "Link enviado." });
@@ -554,6 +554,7 @@ publicRouter.post("/trial", trialLimiter, async (req, res) => {
       telefone,
       perfil,
       planoDesejado,
+      comFlow,
       migracao,
       // O endereço já mostrado na landing viaja junto para o ambiente nascer
       // onde foi prometido, e não num slug recalculado meia hora depois.
@@ -618,6 +619,7 @@ publicRouter.post("/trial/confirmar", trialLimiter, async (req, res) => {
       email: convite.email,
       telefone: convite.telefone || "",
       plano: convite.planoDesejado || "PREMIUM",
+      comFlow: convite.comFlow === true,
       // Convites emitidos antes desta mudança não trazem o campo; sem ele o
       // slug volta a ser calculado na hora, como era antes.
       slugEscolhido: convite.slug || "",

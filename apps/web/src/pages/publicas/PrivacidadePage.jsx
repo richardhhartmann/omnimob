@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { PaginaPublica, Secao } from "../../components/PaginaPublica.jsx";
+import { Cadeado, Documento, Secao } from "../../components/publicas/Documento.jsx";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Política de Privacidade.
@@ -40,20 +40,19 @@ const TERCEIROS = [
 
 export function PrivacidadePage() {
   return (
-    <PaginaPublica
-      olho="Documento legal"
+    <Documento
       titulo="Política de Privacidade"
       subtitulo="Quais dados a Omnimob trata, por quê, com quem compartilha e como você exerce seus direitos."
       descricao="Política de Privacidade da Omnimob: dados tratados, base legal, terceiros envolvidos e como exercer os direitos previstos na LGPD."
+      cor="roxo"
+      Desenho={Cadeado}
+      atualizado={ATUALIZADO}
+      aviso={
+        "este documento descreve com precisão o que o sistema faz, mas não substitui a revisão de " +
+        "um advogado. Confirme com o seu jurídico o enquadramento das bases legais e os prazos de " +
+        "retenção antes de tratá-lo como definitivo."
+      }
     >
-      <p className="pp-atualizado">Última atualização: {ATUALIZADO}</p>
-
-      <div className="pp-aviso">
-        <strong>Antes de publicar:</strong> este documento descreve com precisão o que o sistema faz,
-        mas não substitui a revisão de um advogado. Confirme com o seu jurídico o enquadramento das
-        bases legais e os prazos de retenção antes de tratá-lo como definitivo.
-      </div>
-
       <Secao titulo="1. Quem trata os seus dados">
         <p>
           A Omnimob é uma plataforma de gestão imobiliária que fornece painel administrativo e
@@ -136,8 +135,8 @@ export function PrivacidadePage() {
           Não vendemos dados pessoais e não os cedemos para publicidade de terceiros. Compartilhamos
           apenas com os prestadores necessários para o serviço funcionar:
         </p>
-        <div className="pp-tabela-caixa">
-          <table className="pp-tabela">
+        <div className="pp-tabela">
+          <table>
             <thead>
               <tr><th>Serviço</th><th>Para quê</th><th>O que recebe</th><th>Onde fica</th></tr>
             </thead>
@@ -306,6 +305,6 @@ export function PrivacidadePage() {
           nos <Link to="/termos">Termos de Uso</Link>.
         </p>
       </Secao>
-    </PaginaPublica>
+    </Documento>
   );
 }

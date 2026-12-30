@@ -47,6 +47,7 @@ import { FLOW_ACENTO } from "../utils/modulos";
  * @param {string}   [id]          quando há mais de um na mesma página
  */
 /**
+ * @param {node}    [nome]     A landing passa a escrita do logo.
  * @param {boolean} [compacto] Esconde a frase de venda e aperta o espaçamento.
  *
  * Existe para os cartões de plano de Configurações, onde o interruptor aparece
@@ -59,7 +60,7 @@ import { FLOW_ACENTO } from "../utils/modulos";
  * mesma compra, e é o que `test/toggleDoFlow.test.jsx` guarda.
  */
 export function ToggleDoFlow({
-  ligado, aoAlternar, extra, desabilitado = false, ocupado = false, nota, compacto = false, id = "pkg-flow",
+  ligado, aoAlternar, extra, desabilitado = false, ocupado = false, nota, compacto = false, nome = "Omniflow", id = "pkg-flow",
 }) {
   return (
     <div
@@ -82,7 +83,7 @@ export function ToggleDoFlow({
         />
         <span className="pkg-texto">
           <span className="pkg-titulo">
-            Incluir o <strong>Omniflow</strong>
+            Incluir o <strong>{nome}</strong>
             {extra ? <span className="pkg-extra">{extra}</span> : null}
           </span>
           {/* A frase muda com o estado, e não é enfeite: desligado ela precisa

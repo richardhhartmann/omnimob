@@ -78,10 +78,11 @@ export function carregarGoogle() {
 
 /**
  * Desenha o botão oficial dentro de `elemento` e chama `aoReceber` com o token.
+ * `aparencia` troca o que o Google deixa trocar (`shape`, `logo_alignment`…).
  *
  * @returns {Promise<void>} resolve quando o botão está desenhado.
  */
-export async function renderizarBotaoGoogle(elemento, { clientId, aoReceber, aoFalhar, largura }) {
+export async function renderizarBotaoGoogle(elemento, { clientId, aoReceber, aoFalhar, largura, aparencia }) {
   const gid = await carregarGoogle();
   gid.initialize({
     client_id: clientId,
@@ -107,5 +108,6 @@ export async function renderizarBotaoGoogle(elemento, { clientId, aoReceber, aoF
     logo_alignment: "left",
     locale: "pt-BR",
     ...(largura ? { width: largura } : {}),
+    ...aparencia,
   });
 }

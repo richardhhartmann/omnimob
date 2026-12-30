@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import { JWT_SECRET } from "./segredos.js";
 import { getGlobalPrisma } from "./tenantRegistry.js";
 import { provisionTenant, senhaTemporaria } from "./provisioningService.js";
+import { FLOW, HUB } from "./modulos.js";
 import { sendEmail } from "./notificationService.js";
 import { emailTrialExpirado } from "./emailTemplates.js";
 import { enderecoDaVitrine } from "./dominioService.js";
@@ -236,7 +237,7 @@ export const MOTIVO_SLUG = {
  *
  * @returns {{ tenant, login, senha, expiraEm, imoveis, aviso }}
  */
-export async function criarTrial({ imobiliaria, email, telefone = "", plano = "PREMIUM", slugEscolhido = "" }) {
+export async function criarTrial({ imobiliaria, email, telefone = "", plano = "PREMIUM", comFlow = false, slugEscolhido = "" }) {
   const prisma = getGlobalPrisma();
   const preferido = slugEscolhido ? await verificarSlug(slugEscolhido) : null;
   const slug = preferido?.disponivel ? preferido.slug : await gerarSlugUnico(imobiliaria);
@@ -256,6 +257,7 @@ export async function criarTrial({ imobiliaria, email, telefone = "", plano = "P
     // pessoa experimenta o que pretende contratar, não uma versão maior que ela
     // vai perder ao assinar.
     plano,
+    modulos: comFlow ? [HUB, FLOW] : [HUB],
     statusPagamento: "TRIAL", // vira EM_DIA só depois da cobrança passar
     proximoVencimento: expiraEm,
     adminLogin: login,

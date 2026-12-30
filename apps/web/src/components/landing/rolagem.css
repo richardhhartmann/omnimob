@@ -1,0 +1,32 @@
+/* O palco, a cidade e os textos das cenas que andam com a rolagem (`rolagem.js`), na landing e nas páginas públicas. */
+
+/* `--curso` é a duração da linha do tempo da seção, já em rolagem. */
+.lp-palco { position: relative; overflow: hidden; overflow: clip; } /* `clip`: o foco num campo que ainda não chegou não rola o palco por dentro */
+[data-animada] { height: calc(100vh + var(--curso)); }
+[data-animada] > .lp-palco { position: sticky; top: 0; height: 100vh; }
+/* A cópia que o `ensaio.js` pinta escondida: quase zero, porque com zero o navegador nem desenha. */
+.lp.lp-ensaio { position: fixed; inset: 0; z-index: 40; overflow: hidden; background: none; opacity: 0.002; pointer-events: none; }
+.lp-ensaio > section[data-animada] { height: 100vh; margin: 0; }
+.lp-cena { display: flex; align-items: center; height: 100vh; padding: 0 var(--borda); }
+.lp-cidade { position: absolute; inset: 0; width: 100%; height: 100vh; }
+
+.lp-cena :is(h1, h2, h3) { font-weight: 700; line-height: 1; letter-spacing: -0.038em; text-wrap: balance; }
+.lp-cena p { text-wrap: pretty; line-height: 1.52; }
+.lp-cena time { display: block; font-weight: 550; opacity: 0.8; }
+.lp-texto { position: relative; width: max(320px, calc(436 * var(--u))); }
+.lp-texto h1 { font-size: clamp(42px, calc(74 * var(--u)), 106px); line-height: 0.97; }
+.lp-texto h2 { font-size: clamp(34px, calc(55 * var(--u)), 80px); }
+.lp-texto time { margin-bottom: 0.9em; font-size: clamp(14px, calc(17 * var(--u)), 21px); }
+.lp-texto p { margin-top: 1.15em; font-size: clamp(16px, calc(18.5 * var(--u)), 25px); }
+.lp-texto .lp-nota { font-size: clamp(13.5px, calc(14.5 * var(--u)), 18px); opacity: 0.92; }
+.lp-texto .lp-botoes { margin-top: calc(34 * var(--u)); }
+
+/* Calçada de pedra portuguesa, meio-fio e asfalto. `--chao` é a altura dela. */
+.lp-calcada { position: absolute; inset: auto 0 0; height: var(--chao); background:
+  linear-gradient(#0f0b22 0 0) 0 100% / 100% calc(38 * var(--u)) no-repeat,
+  linear-gradient(#a99cde, #6f62ac) 0 calc(100% - 38 * var(--u)) / 100% calc(9 * var(--u)) no-repeat,
+  linear-gradient(rgb(12 7 38 / 0.42), transparent 40%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 88 80' preserveAspectRatio='none'%3E%3Cpath fill='%237367ab' d='M0 0h88v80H0z'/%3E%3Cpath fill='%2350457f' d='M10 0h40l24 30-34 50H-8l34-50z'/%3E%3C/svg%3E") 0 0 / calc(88 * var(--u)) calc(80 * var(--u)) repeat-x; }
+/* O passo de quem anda por ela: `--passos` são os ciclos das pernas e `--vai`, de 0 a 1, se está andando. */
+.lp-coxa { rotate: calc(sin((var(--passos) + var(--f)) * 1turn) * -27deg * var(--vai)); }
+.lp-canela { rotate: calc(max(0, cos((var(--passos) + var(--f)) * 1turn)) * 48deg * var(--vai)); }

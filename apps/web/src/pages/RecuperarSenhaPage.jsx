@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
-import { Button, Field } from "../styles/omnimobKit";
-import { CascaDeAcesso } from "../components/CascaDeAcesso.jsx";
+import { Campo, CascaDeAcesso } from "../components/CascaDeAcesso.jsx";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Recuperação de senha — uma página, dois momentos.
@@ -59,16 +58,14 @@ function PedirLink() {
   if (enviado) {
     return (
       <CascaDeAcesso
-        eyebrow="RECUPERAR ACESSO"
-        strong="Se a conta existir,"
-        soft="o link já está a caminho."
+        titulo="Se a conta existir, o link já está a caminho."
         descricao="Verifique a caixa de entrada e o spam. O link vale por 1 hora e só funciona uma vez."
-        nota="// não recebeu? confira se o acesso está correto e tente de novo"
-        rodape={<Link to="/login" className="ax-alt">Voltar para o login</Link>}
+        nota="Não recebeu? Confira se o acesso está correto e tente de novo."
+        rodape={<Link to="/login" className="ax-link">Voltar para o login</Link>}
         onSubmit={(e) => e.preventDefault()}
       >
-        <p style={{ margin: 0, fontSize: "13px", lineHeight: 1.6, color: "var(--tinta-62, rgba(255,255,255,0.62))" }}>
-          Se o seu usuário não tiver e-mail cadastrado, o link não chega — nesse caso, quem redefine
+        <p>
+          Se o seu usuário não tiver e-mail cadastrado, o link não chega. Nesse caso, quem redefine
           a sua senha é o administrador da sua imobiliária, na tela de Usuários.
         </p>
       </CascaDeAcesso>
@@ -77,30 +74,24 @@ function PedirLink() {
 
   return (
     <CascaDeAcesso
-      eyebrow="RECUPERAR ACESSO"
-      strong="Esqueceu"
-      soft="a sua senha?"
-      descricao="Informe o seu login ou o e-mail cadastrado. Enviamos um link para você escolher uma nova senha."
+      titulo="Esqueceu a sua senha?"
+      descricao="Informe o seu login ou o e-mail cadastrado. Enviamos um link, que vale por 1 hora, para você escolher uma nova senha."
       error={error}
-      nota="// o link vale por 1 hora"
-      rodape={<Link to="/login" className="ax-alt">Voltar para o login</Link>}
+      rodape={<Link to="/login" className="ax-link">Voltar para o login</Link>}
       onSubmit={handleSubmit}
     >
-      <Field label="Login ou e-mail">
-        <input
-          className="dl-input"
-          placeholder="seu.login ou voce@imobiliaria.com.br"
-          value={identificador}
-          onChange={(e) => setIdentificador(e.target.value)}
-          required
-          autoComplete="username"
-          disabled={loading}
-        />
-      </Field>
+      <Campo
+        rotulo="Login ou e-mail"
+        placeholder="seu.login ou voce@email.com"
+        value={identificador}
+        onChange={(e) => setIdentificador(e.target.value)}
+        required
+        autoComplete="username"
+      />
 
-      <Button as="button" type="submit" variant="accent" className="dl-btn--block" disabled={loading}>
-        {loading ? "Enviando…" : "Enviar link de recuperação"}
-      </Button>
+      <button type="submit" className="lp-botao" disabled={loading}>
+        {loading ? "Enviando…" : "Enviar o link"}
+      </button>
     </CascaDeAcesso>
   );
 }
@@ -162,12 +153,10 @@ function DefinirNova({ token, onLogin, convite = false }) {
   if (checando) {
     return (
       <CascaDeAcesso
-        eyebrow="RECUPERAR ACESSO"
-        strong="Conferindo"
-        soft="o seu link…"
+        titulo="Conferindo o seu link…"
         onSubmit={(e) => e.preventDefault()}
       >
-        <p style={{ margin: 0, fontSize: "13px", color: "var(--tinta-55, rgba(255,255,255,0.55))" }}>Um instante.</p>
+        <p>Um instante.</p>
       </CascaDeAcesso>
     );
   }
@@ -175,63 +164,48 @@ function DefinirNova({ token, onLogin, convite = false }) {
   if (!valido) {
     return (
       <CascaDeAcesso
-        eyebrow="RECUPERAR ACESSO"
-        strong="Este link"
-        soft="não vale mais."
+        titulo="Este link não vale mais."
         descricao={error || "Peça um novo link para escolher a sua senha."}
-        nota="// links de recuperação valem 1 hora e só funcionam uma vez"
-        rodape={<Link to="/login" className="ax-alt">Voltar para o login</Link>}
+        nota="Links de recuperação valem 1 hora e só funcionam uma vez."
+        rodape={<Link to="/login" className="ax-link">Voltar para o login</Link>}
         onSubmit={(e) => { e.preventDefault(); navigate("/recuperar-senha", { replace: true }); }}
       >
-        <Button as="button" type="submit" variant="accent" className="dl-btn--block">
-          Pedir um novo link
-        </Button>
+        <button type="submit" className="lp-botao">Pedir um novo link</button>
       </CascaDeAcesso>
     );
   }
 
   return (
     <CascaDeAcesso
-      eyebrow={convite ? "SEU ACESSO" : "RECUPERAR ACESSO"}
-      strong={nome ? (convite ? `Bem-vindo, ${nome.split(" ")[0]}.` : `Olá, ${nome.split(" ")[0]}.`) : "Quase lá."}
-      soft={convite ? "Crie a sua senha para entrar." : "Escolha a sua nova senha."}
+      titulo={`${nome ? `Olá, ${nome.split(" ")[0]}.` : "Quase lá."} ${convite ? "Crie a sua senha para entrar." : "Escolha a sua nova senha."}`}
       descricao={convite
-        ? "Esta senha é a da sua conta no painel. Depois de salvar, você já entra — e nas próximas vezes pode entrar com o seu e-mail."
-        : "Depois de salvar, você já entra no painel — não precisa fazer login de novo."}
+        ? "Esta senha é a da sua conta no painel. Depois de salvar, você já entra, e nas próximas vezes pode entrar com o seu e-mail."
+        : "Depois de salvar, você já entra no painel. Não precisa fazer login de novo."}
       error={error}
-      nota="// mínimo de 8 caracteres"
-      rodape={<Link to="/login" className="ax-alt">Voltar para o login</Link>}
+      rodape={<Link to="/login" className="ax-link">Voltar para o login</Link>}
       onSubmit={handleSubmit}
     >
-      <Field label="Nova senha">
-        <input
-          className="dl-input"
-          type="password"
-          placeholder="••••••••"
-          value={senha}
-          onChange={(e) => setSenha(e.target.value)}
-          required
-          autoComplete="new-password"
-          disabled={loading}
-        />
-      </Field>
+      <Campo
+        rotulo={convite ? "Senha" : "Nova senha"}
+        dica="No mínimo 8 caracteres."
+        type="password"
+        value={senha}
+        onChange={(e) => setSenha(e.target.value)}
+        required
+        autoComplete="new-password"
+      />
+      <Campo
+        rotulo={convite ? "Repita a senha" : "Repita a nova senha"}
+        type="password"
+        value={confirmar}
+        onChange={(e) => setConfirmar(e.target.value)}
+        required
+        autoComplete="new-password"
+      />
 
-      <Field label="Confirme a nova senha">
-        <input
-          className="dl-input"
-          type="password"
-          placeholder="••••••••"
-          value={confirmar}
-          onChange={(e) => setConfirmar(e.target.value)}
-          required
-          autoComplete="new-password"
-          disabled={loading}
-        />
-      </Field>
-
-      <Button as="button" type="submit" variant="accent" className="dl-btn--block" disabled={loading}>
+      <button type="submit" className="lp-botao" disabled={loading}>
         {loading ? "Salvando…" : "Salvar e entrar"}
-      </Button>
+      </button>
     </CascaDeAcesso>
   );
 }

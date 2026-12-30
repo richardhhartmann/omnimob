@@ -328,6 +328,8 @@ de função pura os pegaria. Cada arquivo cria imobiliárias descartáveis com s
 | `test/acessoPorCargo.test.js` | horário e IP do cargo valem em TODA requisição e nunca barram o Administrador; `excluirRegistros` cobrado na rota; sessão que cai por inatividade |
 | `test/segurancaBasica.test.js` | produção sem `JWT_SECRET` não sobe; senha curta ou óbvia é recusada; o captcha só aparece para quem está errando |
 | `test/cacheDaVitrine.test.js` | o cache da vitrine: publicar limpa, a de uma imobiliária não serve a outra |
+| `test/trialComFlow.test.js` | o interruptor do Omniflow na landing: o teste pedido com ele nasce com os dois módulos, e sem ele, só com o Omnimob |
+| `test/mobiliarFoto.test.js` | "Mobiliar com IA" (o Google é simulado): só no Premium, teto do mês por imobiliária e menor no teste grátis, ambiente e estilo de lista fechada, `store: false`, e o rascunho do raciocínio nunca é devolvido como resultado |
 | `test/interessados.test.js` | o interesse da landing é guardado mesmo sem destino de e-mail; a aba lista e marca atendido; a régua do Controle de Uso (ativa, esfriando, parada, nunca) |
 
 **Segurança — o que o token NÃO decide:** `requireAuth` lê o usuário do banco a
@@ -482,7 +484,16 @@ invisíveis porque com um cliente só o sintoma não aparece.
   (senha, Google, demonstração, reativação, suporte) entra sem tocar no
   `montarSessao` —, e o uso regravado no máximo de 5 em 5 min. Encerrar é
   gravar o jti em `SessaoRevogada`. Lidas na aba Contas e acesso
-- O **consumo de IA** é anotado num ponto só, `aiService.callGemini`: a
+- **"Mobiliar com IA"** (`aiService.mobiliarFoto`, `POST /api/ai/imovel/mobiliar`,
+  Premium): a foto do cômodo vazio volta com móveis. **Nada é gravado no
+  servidor**: a janela (`components/MobiliarFoto.jsx`) compara as duas com a
+  cortina, e a aceita entra no cadastro como foto NOVA — a original fica. O aviso
+  "Imagem ilustrativa: móveis por IA" vai gravado nos pixels, para acompanhar a
+  foto na vitrine, nos portais e nas redes. A imagem usa outra porta do Google
+  (`/v1beta/interactions`), sempre com `store: false`. Custa cerca de US$ 0,05
+  por foto; o teto (`MOBILIAS_POR_MES`: 60, ou 10 no teste grátis) é contado em
+  `ConsumoIA`. ⚠ ainda não conferido contra o Gemini de verdade
+- O **consumo de IA** é anotado num ponto só, `aiService.registrarConsumo`: a
   imobiliária, a pessoa e a rota (sem ids: o "recurso") vêm do contexto da
   auditoria, e os tokens do `usageMetadata` do Gemini (`ConsumoIA`). Rota nova
   de IA entra na conta sozinha
@@ -583,6 +594,7 @@ invisíveis porque com um cliente só o sintoma não aparece.
 | `MERCADOLIVRE_CALLBACK_URL` | **API** | `http://localhost:4000/api/canais/mercadolivre/callback` | `https://api.omnimob.app/api/canais/mercadolivre/callback` |
 | `GOOGLE_CLIENT_ID` | — | id OAuth do Google Cloud (opcional) | idem — **sem ela o botão "entrar com Google" some da tela** |
 | `GEMINI_API_KEY` / `GEMINI_MODEL` | — | Google AI Studio / `gemini-2.5-flash` | idem |
+| `GEMINI_MODEL_IMAGEM` | — | opcional; padrão `gemini-nano-banana-3` | idem. Imagem não tem cota gratuita: a chave precisa de cobrança ativa |
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | — | `sk_test_…` | **`sk_live_…`** |
 | `STRIPE_PRICE_BASIC` / `_PRO` / `_PREMIUM` | — | preços de teste | preços live |
 | `STRIPE_PRICE_BASICO_ANUAL` / `STRIPE_PRICE_PROFISSIONAL_ANUAL` / `STRIPE_PRICE_PREMIUM_ANUAL` | — | preços **anuais** de teste (opcionais) | preços anuais live |
@@ -792,7 +804,13 @@ esbuild que já vem dentro do Vite, então nenhuma dependência nova entrou.
 | `test/buscaDeAtalhos.test.jsx` | as telas e ações da busca: só as do cargo e do módulo, sem acento e em qualquer ordem |
 | `test/listasDoPainel.test.js` | as letras do menu "⋮" (E edita e D exclui em toda tela) e a ordem das colunas |
 | `test/exportar.test.js` | o Excel e o PDF gerados no navegador |
-| `test/landingSemFiccao.test.js` | a landing não volta a ter depoimento de exemplo, número inventado nem link de WhatsApp sem número |
+| `test/landingSemFiccao.test.js` | a landing e as páginas públicas não voltam a ter depoimento de exemplo, número inventado, promessa do que não funciona nem link de WhatsApp sem número |
+| `test/aberturaDaLanding.test.js` | a abertura não cobre a vitrine do cliente, o login, um link direto nem quem já entrou |
+| `test/desenhoPerdido.test.js` | o desenho em canvas volta sozinho quando o navegador o descarta por falta de memória de vídeo |
+| `test/planosDaLanding.test.js` | o preço da landing é o do Stripe; dez recursos à vista e nenhum se perde no resto |
+| `test/comissaoDaLanding.test.js` | a calculadora de comissão: as partes somam o total com qualquer número digitado |
+| `test/escritaDaLanding.test.jsx` | a escrita do logo no lugar do nome, com o texto inteiro para leitor de tela e busca |
+| `test/medidasRegistradas.test.js` | nome de `@property` não se repete entre folhas: uma página desmontava a outra |
 
 ### Rotas principais (App.jsx)
 ```
@@ -1321,46 +1339,63 @@ caixa alta espaçada. No último minuto antes de a sessão cair por inatividade,
 mensagem, a tela e a hora já escritas (`abrirChamadoDoErro` no contexto do
 `Outlet`).
 
+**A landing é uma história contada pela rolagem** (`components/landing/`): o
+apartamento 142, do cadastro à chave. Cada parte é uma seção com um `.lp-palco`
+que gruda na tela e uma linha do tempo do gsap montada por `useCena`
+(`rolagem.js`). `RITMO`, ali, é o ÚNICO número do andamento da página.
+- **O CSS descreve sempre o estado FINAL da cena.** É o que se vê em "Nenhuma",
+  com `prefers-reduced-motion` ou com o celular deitado. Com animação a seção ganha
+  `data-animada`, e o gsap move as peças a partir dali.
+- **A cidade** (céu, horizonte, prédio) é `cidade.js`, em canvas: função do
+  estado, sem laço próprio. `Pessoas.jsx` é o elenco e `Calcada.jsx`, a rua;
+  a página das Vitrines, a do Sobre e os modais usam os mesmos.
+- **A cena roda também numa cópia invisível** (`ensaio.js`), que faz o Chrome do
+  Windows compilar cada pintura antes de a pessoa rolar. Por isso ela só procura
+  elemento pelo `q` que recebe. Evite o que custa na primeira pintura: recorte
+  em peça que se move, degradê com mais de quatro cores, `color-mix()` dentro de
+  degradê, sombra `inset` em caixa arredondada.
+- **A cor do menu é a da seção que passa por baixo**: `data-topo` na seção.
+- **A escrita do logo no lugar do nome** é `Escrita.jsx`; `aberta` (letras
+  espaçadas, como no arquivo do logo) só no cabeçalho e no rodapé.
+- **A abertura** (o O sai do símbolo, e as letras, de trás do O) tem a primeira metade no HTML de todas as
+  páginas, posta pelo `vite.config.js` (`omnimobSplash.html.js`), para começar
+  antes do código; o script `decide` é quem a deixa aparecer só na porta da
+  frente da Omnimob, uma vez por aba. A segunda metade é o `omnimobSplash.js`.
+- **`@property` vale para a página inteira** e o CSS de uma rota fica carregado
+  na seguinte: nome registrado não se repete em outra folha
+  (`test/medidasRegistradas.test.js`).
+- **No celular (abaixo de 900px) a história é a mesma, com outro desenho**, em
+  `celular.css`: a prancheta `.lp-mesa` passa de 1440×800 para 390×700, o passo
+  da rolagem vira `NO_CELULAR` (px, porque a barra do navegador some e volta) e
+  o roteiro recebe `celular` como quarto argumento. Não há cópia de ensaio. O
+  menu é um `popover` (`Topo.jsx`), e os planos, três abas. A rua das Vitrines
+  não tem roteiro ali: empurra-se com o dedo.
+- **O gsap mede em pixels da TELA**: `y` numa peça com `scale` do CSS precisa ser
+  multiplicado pela escala.
+
 **Orçamento de efeitos (`utils/capacidadeDaMaquina.js` + `components/Efeitos.jsx`).**
-A landing tem dois shaders WebGL de tela cheia e cinco laços de
-`requestAnimationFrame`; em máquina fraca isso trava. Um hook classifica a
-máquina em `completo` / `leve` / `minimo` a partir de núcleos, memória,
-`prefers-reduced-motion`, `saveData` e — o que de fato decide — a **mediana do
-intervalo entre quadros medida na própria página**. Especificação mente nos dois
-sentidos; medição não.
+Um hook classifica a máquina em `completo` / `leve` / `minimo` a partir de
+núcleos, memória, `prefers-reduced-motion`, `saveData` e — o que de fato decide —
+a **mediana do intervalo entre quadros medida na própria página**. Especificação
+mente nos dois sentidos; medição não. O seletor no rodapé deixa a pessoa
+discordar da detecção; a escolha fica no `localStorage`.
 
 > **Não existe uma segunda landing "leve".** Duas cópias do mesmo conteúdo
 > divergem, e é o defeito que o editor de vitrine já teve. O que muda entre os
 > níveis são os EFEITOS, nunca o conteúdo. Efeito novo pergunta pela capacidade
 > (`podeWebGL`, `podeQuadroAQuadro`), não pelo nível.
 
-`three` e `vanta` entram por `import()` — 734 kB que o nível leve nunca baixa. O
-seletor no rodapé deixa a pessoa discordar da detecção; a escolha fica no
-`localStorage`.
-
-**Menu (`components/StaggeredMenu.jsx` + `.css`).** Porte do React Bits, com seis
-desvios documentados no cabeçalho do arquivo. Os dois que importam: ele **assumiu
-a barra inteira** (as classes `.dl-header*` continuam valendo, então encolher na
-rolagem, vidro e sumiço do CTA seguem iguais) e resolve o destino no clique —
-item que começa com `/` navega pelo roteador, item com `#` rola até a seção. O
-original usa `<a href>` puro, que recarregaria a aplicação. Respeita o orçamento
-de efeitos: em `minimo` abre e fecha sem coreografia.
-
-O véu (`.sm-veu`) desfoca e escurece a página com o menu aberto, e também
-**captura o clique de fora** — sem ele, clicar ao lado do painel acertaria o que
-estivesse embaixo e a página podia navegar. Só a opacidade é animada: animar o
-raio do desfoque obrigaria o compositor a refazer a textura borrada a cada
-quadro. No nível `minimo` o desfoque sai e o escurecimento sobe para compensar.
-
-> Ao portar componente com `transform`: **quem posiciona é o gsap, não o CSS.**
-> Com os dois empurrando 100%, o painel abria 460px fora da tela — a soma das
-> duas. Custou uma medição para achar.
-
 **Páginas públicas (`components/PaginaPublica.jsx` + `pages/publicas/`).** Termos,
-Privacidade, Sobre, Contato e Vitrines. NÃO reaproveitam o cabeçalho da landing
-— importá-lo faria quem lê a política de privacidade baixar a página de vendas.
-Compartilham o que importa (paleta, tipografia, logotipo) via `styles/omnimobKit`.
-`/vitrines` lê o banco: é prova, e uma lista escrita à mão envelheceria.
+Privacidade, Sobre, Contato, Vitrines e a 404, com as cenas em
+`components/publicas/`. Dividem com a landing o topo, o rodapé, as cores
+(`landing/base.css`) e o motor de rolagem, e não as cenas dela: quem lê a
+política de privacidade não baixa a página de vendas. `/vitrines` lê o banco: é
+prova, e uma lista escrita à mão envelheceria.
+
+**As telas de entrada** (`CascaDeAcesso.jsx` + `.css`: login, super-admin,
+recuperar senha e convite) e **os modais da landing** (`TrialModal`,
+`ExitIntentModal`, sobre `<dialog>` por `landing/dialogo.js`) usam os mesmos
+tokens e a mesma cidade.
 
 ---
 

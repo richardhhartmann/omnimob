@@ -28,7 +28,7 @@ export function DesafioAntirrobo({ chave, aoResolver }) {
   return (
     <div style={{ display: "grid", justifyItems: "center", gap: 8, minHeight: 65 }}>
       <div ref={caixa} />
-      {erro ? <p className="dl-mono ax-nota" role="alert">Não consegui abrir a verificação. Confira sua conexão e recarregue a página.</p> : null}
+      {erro ? <p className="ax-nota" role="alert">Não consegui abrir a verificação. Confira sua conexão e recarregue a página.</p> : null}
     </div>
   );
 }

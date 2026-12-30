@@ -1,0 +1,54 @@
+/* O corredor do 404 (`NaoEncontradaPage.jsx`): as saídas são as portas; onde estaria a 404, só parede. */
+.pp-corredor { --chao: calc(118 * var(--u)); position: relative; min-height: 100vh; padding: calc(var(--topo) + 40 * var(--u)) var(--borda) 0; overflow: hidden; background:
+  linear-gradient(#f4efff 0 0) 0 calc(100% - var(--chao)) / 100% calc(13 * var(--u)) no-repeat,
+  linear-gradient(#d8b87a, #c39c57) 0 100% / 100% var(--chao) no-repeat,
+  radial-gradient(calc(420 * var(--u)) calc(560 * var(--u)) at 56% 0, rgb(255 255 255 / 0.55), transparent),
+  radial-gradient(calc(420 * var(--u)) calc(560 * var(--u)) at 76% 0, rgb(255 255 255 / 0.55), transparent),
+  #cabdf9; }
+/* No alto da página os fios das luminárias passam por trás do menu; quando ela rola, ele ganha fundo. */
+@supports (animation-timeline: scroll()) {
+  .lp:has(.pp-corredor) .lp-topo { --fundo: #cabdf9; }
+  .lp:has(.pp-corredor) .lp-topo::before { animation: pp-fundo linear both; animation-timeline: scroll(); animation-range: 0 calc(80 * var(--u)); }
+}
+@keyframes pp-fundo { from { opacity: 0; } }
+/* As luminárias do teto, nos dois vãos do cabeçalho: o fio não cruza palavra nenhuma. */
+.pp-corredor::before, .pp-corredor::after { content: ""; position: absolute; top: 0; left: 56%; width: calc(74 * var(--u)); height: calc(var(--topo) + 58 * var(--u)); translate: -50%; background:
+  radial-gradient(circle at 50% 0, #fff6da 0 calc(13 * var(--u)), transparent calc(13.500 * var(--u))) 50% 100% / 100% calc(14 * var(--u)) no-repeat,
+  radial-gradient(100% 100% at 50% 100%, var(--preto) 50%, transparent 51%) 50% calc(100% - 14 * var(--u)) / 100% calc(38 * var(--u)) no-repeat,
+  linear-gradient(var(--preto) 0 0) 50% 0 / calc(3 * var(--u)) calc(100% - 30 * var(--u)) no-repeat; }
+.pp-corredor::after { left: 76%; }
+.pp-corredor__texto { position: relative; max-width: calc(560 * var(--u)); }
+.pp-corredor__texto p { max-width: 21em; margin-top: calc(22 * var(--u)); font-size: clamp(16px, calc(19 * var(--u)), 30px); line-height: 1.5; }
+.pp-corredor code { padding: 0.1em 0.4em; border-radius: 0.3em; background: #fff; font: inherit; font-weight: 600; overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; } /* endereço longo quebra em vez de empurrar a página */
+
+.pp-portas { position: absolute; right: var(--borda); bottom: calc(var(--chao) - 1px); display: flex; align-items: flex-end; gap: calc(38 * var(--u)); }
+.pp-portas a { position: relative; display: block; width: calc(178 * var(--u)); text-align: center; outline-offset: 10px; outline-color: var(--roxo); }
+.pp-portas :is(strong, .pp-falta > span) { display: block; width: fit-content; margin: 0 auto calc(16 * var(--u)); padding: calc(8 * var(--u)) calc(16 * var(--u)); border-radius: calc(7 * var(--u)); background: var(--preto); color: #ffe7ad; font-size: max(15px, calc(20 * var(--u))); font-weight: 700; line-height: 1.1; letter-spacing: -0.015em; }
+.pp-vao { position: relative; display: block; height: calc(352 * var(--u)); border: solid #f4efff; border-width: calc(13 * var(--u)) calc(13 * var(--u)) 0; background: linear-gradient(#fff3d1, #ffc866); perspective: calc(900 * var(--u)); }
+.pp-vao > i { position: absolute; inset: 0; background: linear-gradient(#4a2fb0, #4a2fb0) 50% 11% / 66% 36% no-repeat, linear-gradient(#4a2fb0, #4a2fb0) 50% 88% / 66% 36% no-repeat, var(--roxo); box-shadow: inset calc(-3 * var(--u)) 0 0 rgb(20 8 70 / 0.35); transform-origin: 0 50%; transition: transform 0.6s cubic-bezier(0.3, 0, 0.2, 1); }
+.pp-vao > i::after { content: ""; position: absolute; right: calc(9 * var(--u)); top: 50%; width: calc(13 * var(--u)); height: calc(13 * var(--u)); border-radius: 50%; background: var(--latao); }
+.pp-portas a:is(:hover, :focus-visible) .pp-vao > i { transform: rotateY(64deg); }
+/* A luz de dentro cai no piso. */
+.pp-portas a::after { content: ""; position: absolute; left: calc(13 * var(--u)); right: calc(13 * var(--u)); top: calc(100% - 1px); height: calc(var(--chao) * 0.9); background: linear-gradient(#fff0c4, rgb(255 240 196 / 0)); clip-path: polygon(0 0, 100% 0, 118% 100%, -18% 100%); opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+.pp-portas a:is(:hover, :focus-visible)::after { opacity: 1; }
+.pp-portas small { position: absolute; inset: calc(100% + 34 * var(--u)) -20px auto; z-index: 1; font-size: max(14px, calc(16 * var(--u))); font-weight: 600; line-height: 1.3; }
+
+.pp-falta { position: relative; width: calc(196 * var(--u)); height: calc(412 * var(--u)); margin-right: calc(16 * var(--u)); }
+.pp-falta::before { content: ""; position: absolute; inset: auto calc(4 * var(--u)) 0; height: calc(362 * var(--u)); border: solid rgb(255 255 255 / 0.8); border-width: calc(4 * var(--u)) calc(4 * var(--u)) 0; background: rgb(255 255 255 / 0.12); }
+.pp-perdido { position: absolute; left: calc(-34 * var(--u)); bottom: calc(-46 * var(--u)); width: calc(190 * var(--u)); overflow: visible; }
+.pp-perdido .lp-olhos { animation: lp-pisca 4.4s infinite; }
+.pp-perdido__cabeca { animation: pp-procura 5.6s step-end infinite; }
+@keyframes pp-procura { 0%, 74% { scale: 1; } 38% { scale: -1 1; } }
+.pp-perdido__coca { animation: pp-coca 5.6s ease-in-out infinite; }
+@keyframes pp-coca { 0%, 52%, 64%, 76%, 100% { rotate: 0deg; } 58%, 70% { rotate: 5deg; } }
+.pp-perdido__papel { animation: pp-confere 5.6s ease-in-out infinite; }
+@keyframes pp-confere { 0%, 8%, 40%, 100% { rotate: 0deg; } 14%, 34% { rotate: -7deg; } }
+
+@media (max-width: 899px) {
+  .pp-corredor { --u: 0.62px; padding: 104px 24px 0; }
+  .pp-corredor__texto { max-width: none; }
+  .pp-portas { position: relative; right: auto; justify-content: space-between; gap: 12px; margin: 56px 0 calc(var(--chao) + 0px); bottom: -1px; }
+  .pp-portas a { flex: 1; width: auto; }
+  .pp-falta, .pp-corredor::before, .pp-corredor::after { display: none; }
+  .pp-portas small { inset: calc(100% + 14px) 0 auto; font-size: 13px; }
+}

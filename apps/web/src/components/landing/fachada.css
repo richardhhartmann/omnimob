@@ -1,0 +1,27 @@
+/* A fachada da loja (`Fachada.jsx`): medidas de uma prancheta de 456×740, ampliada inteira por `--m` (quanto vale 1px
+   dela). `--dia` clareia a parede, em horas depois da madrugada; `--marca` é a cor do toldo; `--erguida`, a porta de aço. */
+.lm-loja { position: absolute; left: 0; top: 0; width: 456px; height: 740px; scale: tan(atan2(var(--m), 1px)); transform-origin: 0 0; font-size: 14px; line-height: 1.2; }
+.lm-loja > * { position: absolute; }
+.lm-loja :is(.lm-parede, .lm-toldo, .lm-babado, .lm-calcada, .lm-aco, .lm-mudanca) { filter: brightness(calc(0.66 + var(--dia) * 0.3)); transition: filter 1.6s; }
+
+.lm-parede { inset: 262px 0 36px; border-top: 13px solid #8d79d6; background: repeating-linear-gradient(transparent 0 10px, rgb(10 5 40 / 0.16) 10px 11px), linear-gradient(#5d47ad, #4a378f); box-shadow: inset 0 9px 0 -2px rgb(10 5 40 / 0.35); }
+.lm-placa { inset: 306px 40px auto; height: 86px; display: grid; place-items: center; padding: 0 18px; border: 2px solid var(--latao); border-radius: 8px; background: var(--preto); color: rgb(255 255 255 / 0.32); font-weight: 750; line-height: 1.02; letter-spacing: -0.025em; text-align: center; text-wrap: balance; overflow: hidden; }
+.is-acesa .lm-placa { color: #ffe7ad; text-shadow: 0 0 14px rgb(255 190 80 / 0.7); }
+.lm-placa i { animation: lm-acende 0.55s linear; }
+@keyframes lm-acende { 0%, 34% { opacity: 0.15; } 18%, 52% { opacity: 1; } 60% { opacity: 0.4; } }
+.lm-lampadas { left: 40px; top: 275px; overflow: visible; }
+.lm-facho { opacity: 0; transition: opacity 0.5s; }
+.is-acesa .lm-facho { opacity: 1; }
+
+.lm-toldo { inset: 408px -6px auto; height: 62px; background: linear-gradient(rgb(255 255 255 / 0.12), rgb(40 20 0 / 0.16)), repeating-linear-gradient(90deg, var(--marca, var(--latao)) 0 39px, #fbf3dc 39px 78px); clip-path: polygon(4% 0, 96% 0, 100% 100%, 0 100%); }
+.lm-babado { inset: 470px -6px auto; height: 40px; padding: 6px 16px 0; background: var(--latao); color: var(--tinta); font-weight: 650; text-align: center; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; --onda: radial-gradient(circle at 50% 0, #000 19px, transparent 19.6px) 0 100% / 39px 20px repeat-x; mask: linear-gradient(#000 0 0) 0 0 / 100% 20.5px no-repeat, var(--onda); }
+
+.lm-vidros { inset: 476px 28px auto; height: 216px; display: flex; gap: 12px; padding: 8px; background: #120d26; overflow: hidden; }
+.lm-vitrine, .lm-entrada { position: relative; background: radial-gradient(90% 70% at 50% 8%, #fff0c9, transparent), linear-gradient(#ffd68b, #e59b4a); }
+.lm-vitrine { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 12px; padding: 32px 14px 12px; }
+.lm-vitrine span { padding: 4px 4px 0; border-radius: 3px; background: #fffdf6 linear-gradient(#cfc6ea 0 0) 5px calc(100% - 8px) / 34px 4px no-repeat; box-shadow: 0 3px 8px rgb(80 40 0 / 0.3); }
+.lm-vitrine img { display: block; width: 100%; height: 48px; border-radius: 2px; object-fit: cover; }
+.lm-entrada { width: 104px; box-shadow: inset 0 0 0 7px #2b2153; }
+.lm-entrada::after { content: ""; position: absolute; right: 15px; top: 96px; width: 5px; height: 48px; border-radius: 3px; background: #7a5a12; }
+.lm-entrada span { position: absolute; left: 16px; top: 50px; width: 72px; padding: 7px 4px; border-radius: 4px; background: var(--preto); color: #ffe7ad; font-size: 12.5px; font-weight: 650; text-align: center; text-wrap: balance; }
+.lm-loja .lm-aco { position: absolute; inset: 0; border-bottom: 9px solid #463a80; background: repeating-linear-gradient(#9b8fce 0 2px, #7f72b8 2px 9px, #5b4f95 9px 11px); translate: 0 calc(var(--erguida) * (-100% + 26px)); transition: translate 1.2s cubic-bezier(0.45, 0, 0.2, 1), filter 1.6s; }

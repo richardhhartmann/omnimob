@@ -1,0 +1,86 @@
+/* A página Sobre: a planta que vira maquete (`Planta.jsx`), a legenda da obra e os três tamanhos de equipe. */
+
+.pp-planta { position: relative; background: var(--roxo); color: #fff; }
+.pp-planta--noite { background: var(--noite); }
+/* Sem animação, a maquete pronta fica presa na tela e os textos passam ao lado. */
+.pp-planta .lp-cidade { position: sticky; top: 0; display: block; margin-bottom: -100vh; }
+.pp-fala { position: relative; display: grid; align-content: center; gap: calc(22 * var(--u)); min-height: 100vh; padding: var(--topo) var(--borda) calc(24 * var(--u)); }
+.pp-fala > * { max-width: calc(476 * var(--u)); }
+.pp-fala h1 { max-width: calc(640 * var(--u)); font-size: max(42px, calc(88 * var(--u))); text-wrap: wrap; }
+.pp-fala h2 { font-size: clamp(34px, calc(56 * var(--u)), 100px); line-height: 1; letter-spacing: -0.038em; }
+.pp-fala > h3 { font-size: clamp(32px, calc(50 * var(--u)), 90px); line-height: 1; letter-spacing: -0.038em; }
+.pp-fala p { font-size: clamp(16px, calc(19 * var(--u)), 34px); line-height: 1.5; }
+.pp-planta:not([data-animada]) h1 { font-size: max(42px, calc(66 * var(--u))); } /* a maquete já está de pé ao lado */
+[data-animada] .pp-fala { position: absolute; inset: 0; }
+[data-animada] .pp-fala ~ .pp-fala { pointer-events: none; }
+
+.pp-fala--comodos { gap: calc(30 * var(--u)); }
+.pp-fala--comodos h2 { font-size: clamp(30px, calc(42 * var(--u)), 76px); }
+.pp-comodos { position: relative; }
+.pp-comodos ol { display: grid; gap: calc(14 * var(--u)); }
+.pp-comodos h3 { font-size: clamp(22px, calc(33 * var(--u)), 60px); line-height: 1.1; letter-spacing: -0.03em; }
+.pp-comodos p { margin-top: calc(4 * var(--u)); }
+.pp-comodos .pp-comodos__fora { margin-top: calc(26 * var(--u)); }
+/* Com a cena montada, a frase é só a da sala da vez, no lugar onde o próximo nome vai entrar. */
+[data-animada] .pp-comodos ol { gap: calc(8 * var(--u)); }
+[data-animada] .pp-comodos li { position: relative; }
+[data-animada] .pp-comodos li p { position: absolute; inset: 100% 0 auto; margin-top: calc(10 * var(--u)); }
+[data-animada] .pp-comodos__fora { min-height: calc(86 * var(--u)); }
+
+/* A etiqueta de preço: o furo é onde ela pende. */
+.pp-planta .pp-custo { width: fit-content; margin-top: calc(10 * var(--u)); padding: calc(16 * var(--u)) calc(24 * var(--u)) calc(17 * var(--u)) calc(50 * var(--u)); background: radial-gradient(circle at calc(25 * var(--u)) 50%, var(--noite) 0 calc(6.500 * var(--u)), transparent calc(7 * var(--u))), var(--latao); clip-path: polygon(calc(24 * var(--u)) 0, 100% 0, 100% 100%, calc(24 * var(--u)) 100%, 0 calc(100% - 28 * var(--u)), 0 calc(28 * var(--u))); color: #1a1405; font-size: clamp(15px, calc(16.500 * var(--u)), 29px); font-weight: 550; line-height: 1.4; transform-origin: calc(25 * var(--u)) 50%; }
+.pp-custo strong { display: block; margin-bottom: 0.15em; font-size: 1.12em; font-weight: 750; letter-spacing: -0.015em; }
+
+/* ── Como trabalhamos ── o quadro de legenda que vai no canto de toda prancha. */
+.pp-legenda { padding: calc(110 * var(--n)) var(--borda); }
+.pp-legenda > div { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: calc(1.500 * var(--n)); padding: calc(3 * var(--n)); background: color-mix(in srgb, var(--roxo) 62%, var(--papel)); } /* os fios do quadro são o fundo aparecendo entre as células */
+.pp-legenda header { grid-row: span 2; display: flex; flex-direction: column; justify-content: space-between; gap: calc(40 * var(--n)); padding: calc(38 * var(--n)) calc(40 * var(--n)); background: var(--roxo); color: #fff; }
+.pp-legenda h2 { font-size: calc(60 * var(--n)); line-height: 0.98; letter-spacing: -0.04em; }
+.pp-legenda header p { font-size: calc(18.500 * var(--n)); line-height: 1.5; }
+.pp-legenda section { padding: calc(34 * var(--n)) calc(34 * var(--n)) calc(38 * var(--n)); background: var(--papel); }
+.pp-legenda h3 { font-size: calc(24 * var(--n)); line-height: 1.15; }
+.pp-legenda section p { margin-top: calc(12 * var(--n)); color: var(--suave); font-size: calc(17 * var(--n)); line-height: 1.55; }
+
+/* ── Para quem é ── */
+.pp-equipes { padding: calc(100 * var(--n)) var(--borda) calc(110 * var(--n)); background: var(--lilas); }
+.lp[data-topo="lilas"]:has(.pp-equipes) .lp-topo { --fundo: var(--lilas); } /* no 404 o lilás não tem fundo: os fios das luminárias passam por trás do menu */
+.pp-equipes h2 { font-size: calc(60 * var(--n)); line-height: 1; letter-spacing: -0.04em; }
+.pp-equipes ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(28 * var(--n)); margin-top: calc(44 * var(--n)); }
+.pp-equipes canvas, .pp-terreno { display: block; width: 100%; aspect-ratio: 36 / 31; }
+.pp-equipes h3 { margin-top: calc(22 * var(--n)); font-size: calc(24 * var(--n)); line-height: 1.12; }
+.pp-equipes li p { margin-top: calc(10 * var(--n)); font-size: calc(17 * var(--n)); line-height: 1.5; }
+/* O lote que ainda não foi construído. */
+.pp-terreno { display: grid; place-items: center; border: calc(2.500 * var(--n)) dashed var(--roxo); background: repeating-linear-gradient(135deg, rgb(95 59 210 / 0.13) 0 1.5px, transparent 1.5px calc(15 * var(--n))); }
+.pp-terreno span { padding: calc(8 * var(--n)) calc(16 * var(--n)); background: var(--lilas); color: #3f279a; font-size: calc(17 * var(--n)); font-weight: 650; }
+
+/* ── O convite ── */
+.pp-entre { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: calc(40 * var(--n)) calc(110 * var(--n)); padding: calc(96 * var(--n)) var(--borda) calc(100 * var(--n)); background: var(--latao); }
+.pp-entre h2 { font-size: calc(118 * var(--n)); line-height: 0.92; letter-spacing: -0.05em; }
+.pp-entre p { max-width: 33em; margin-bottom: calc(26 * var(--n)); font-size: calc(20 * var(--n)); line-height: 1.5; }
+.pp-entre .lp-botao:not(.lp-botao--vazado) { background: var(--tinta); color: #fff; }
+.pp-entre .lp-botao:not(.lp-botao--vazado):hover { background: #2c2648; }
+.pp-entre :focus-visible { outline-color: var(--tinta); }
+
+/* No celular a maquete fica em cima, presa, e o texto passa embaixo dela. */
+@media (max-width: 899px) {
+  .pp-planta { --maquete: clamp(38vh, 100vh - 430px, 54vh); } /* o texto mais longo pede 430px */
+  .pp-planta .lp-palco .lp-cidade { position: relative; inset: auto; height: var(--maquete); margin: 0; mask: linear-gradient(#000 86%, transparent); }
+  .pp-planta .pp-fala { align-content: start; gap: 14px; min-height: 0; padding: 12px 24px 40px; }
+  .pp-planta[data-animada] .pp-fala { inset: var(--maquete) 0 0; padding-bottom: 20px; }
+  .pp-planta .pp-fala > * { max-width: 34em; }
+  .pp-planta .pp-fala h1 { max-width: 12em; font-size: clamp(34px, 10.4vw, 64px); }
+  .pp-planta .pp-fala :is(h2, h3) { font-size: clamp(28px, 8.2vw, 48px); }
+  .pp-planta .pp-fala--comodos > h2 { font-size: clamp(23px, 6.6vw, 40px); line-height: 1.05; }
+  .pp-planta .pp-comodos h3 { font-size: clamp(20px, 5.8vw, 34px); }
+  .pp-planta .pp-fala p { font-size: 16px; line-height: 1.45; }
+  .pp-planta .pp-custo { margin-top: 4px; padding: 12px 18px 13px 40px; background: radial-gradient(circle at 21px 50%, var(--noite) 0 5px, transparent 5.5px), var(--latao); clip-path: polygon(18px 0, 100% 0, 100% 100%, 18px 100%, 0 calc(100% - 22px), 0 22px); font-size: 15px; line-height: 1.35; }
+
+  .pp-legenda, .pp-equipes, .pp-entre { padding: 64px 24px; }
+  .pp-legenda > div, .pp-equipes ul, .pp-entre { grid-template-columns: minmax(0, 1fr); }
+  .pp-legenda header { gap: 20px; padding: 28px 24px; }
+  .pp-legenda h2 { font-size: clamp(34px, 10.6vw, 60px); }
+  .pp-legenda section { padding: 22px 24px 24px; }
+  .pp-equipes ul { gap: 40px; margin-top: 32px; }
+  .pp-entre { gap: 24px; }
+  .pp-entre h2 { font-size: clamp(56px, 17vw, 110px); }
+}

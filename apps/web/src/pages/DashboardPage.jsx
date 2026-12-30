@@ -397,7 +397,7 @@ export function ImovelFormPage({ session }) {
         for (let i = 0; i < imageFiles.length; i++) {
           const arquivo = await comMarcaDagua(imageFiles[i], logoUrl, {
             ehPanoramica: Boolean(imageIs360[i]),
-            ativa: marcaAtiva,
+            ativa: marcaAtiva && !imageFiles[i].jaTemMarca,
             opacidade: marcaOpacidade,
           });
           const uploaded = await uploadToCloudinary(arquivo);

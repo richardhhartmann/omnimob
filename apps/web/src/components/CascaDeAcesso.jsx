@@ -1,489 +1,150 @@
-import { Suspense, lazy, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { COMPLETO, useCapacidade } from "../utils/capacidadeDaMaquina";
+import { gsap } from "gsap";
+import { MINIMO, useCapacidade } from "../utils/capacidadeDaMaquina";
 import { useMarcaDoAcesso } from "../utils/marcaDoAcesso";
-import { Alert, Eyebrow, LogoLockup, OmnimobStyles, Reveal } from "../styles/omnimobKit";
+import { criarCidade } from "./landing/cidade.js";
+import "./landing/base.css";
+import "./CascaDeAcesso.css";
 
 /* ────────────────────────────────────────────────────────────────────────────
-   A casca das telas de acesso — login do cliente, login do super-admin e
-   recuperação de senha.
+   A casca das telas de acesso: login, super-admin, senha nova e convites.
 
-   ── POR QUE UMA SÓ ──
+   É uma só porque, na tela de entrada, qualquer diferença entre uma e outra parece
+   golpe. O que muda é o `tom`:
+     · cliente: o prédio da landing no fim da tarde, em roxo e latão;
+     · admin: a cidade inteira, de noite, quase sem cor. É a única pista, antes de
+       digitar, de que esta não é a porta do cliente.
 
-   Eram duas cascas quase iguais (uma no `LoginPage`, outra escrita à mão no
-   `AdminLoginPage`) e elas já tinham divergido: paddings, tamanho do título,
-   posição do logo e o fundo. É o mesmo defeito que o editor de vitrine teve
-   duas vezes, e na tela de ENTRADA custa mais caro: quem chega ao login pelo
-   link de recuperação e vê outra página acha que caiu num golpe.
+   A cidade é a mesma da landing (`landing/cidade.js`), vista por recortes de papel.
+   Cada letra digitada acende janelas, a senha recusada apaga todas, e quem entra
+   mergulha na janela 142. Sem movimento, ela fica parada; no celular, é uma faixa no alto.
 
-   O que varia entre as telas é o TOM (`cliente` | `admin`) — paleta e cor do
-   fluido. Nunca a estrutura.
-
-   ── A PLANTA ──
-
-   Duas seções e nada mais:
-
-     51%  o acesso. Fundo chapado, logo no canto superior esquerdo, e o
-          formulário centralizado. Sem cartão, sem vidro, sem moldura — o
-          formulário é tipografia sobre o fundo, e é dele que a tela trata.
-     49%  o fluido. SÓ o fluido. Nenhum texto, nenhuma forma, nada por cima.
-
-   O formulário não tem cartão de propósito. Uma caixa em volta dele desenha
-   uma borda entre a pessoa e o campo em que ela vai digitar, e não acrescenta
-   informação nenhuma — o que separa as duas metades já é a divisão da tela.
-
-   ── O CUSTO DO FLUIDO, E COMO ELE É PAGO ──
-
-   `Grainient` é um shader de tela cheia sobre `ogl` — que já estava no projeto.
-   Ele substituiu o `LiquidEther`, que trazia o `three` (734 kB) e resolvia um
-   campo de fluidos a 32 iterações de Poisson por quadro; a troca é de ordem de
-   grandeza, não de gosto. Duas travas continuam de pé:
-
-     · entra por `lazy()`, então o pacote comum — que TODA sessão baixa —
-       continua sem ele; quem paga é só quem abre uma tela de acesso;
-     · só monta em máquina classificada como `completo`
-       (`utils/capacidadeDaMaquina`), o que já embute "reduzir movimento",
-       `saveData` e a ausência de WebGL. Nas outras, um degradê parado ocupa a
-       mesma metade — a tela é a MESMA, o que muda é o efeito.
-
-   A decisão é congelada na montagem: a medição de quadros pode rebaixar o
-   nível 1,2s depois, e desmontar um canvas WebGL debaixo de quem já está
-   digitando a senha seria pior que o efeito que se quis economizar.
-
-   ── A MARCA DE QUEM ESTÁ ENTRANDO ──
-
-   Quando dá para saber a imobiliária antes do login, o logo do canto é o DELA,
-   com um crédito discreto à Omnimob embaixo. A resolução mora aqui, e não em
-   cada página, para que login, recuperação de senha e primeiro acesso nunca
-   apareçam vestidos de forma diferente — nessas telas, diferença de aparência
-   entre uma e outra é o que faz a pessoa suspeitar de golpe.
-
-   Só no tom `cliente`. O super-admin é a Omnimob olhando os clientes dela; ali
-   a marca de uma imobiliária não teria significado nenhum.
-
-   ── O QUE NÃO MUDA ──
-
-   A saída animada (`authx-out` + `authx-card`), o reveal de entrada e as
-   primitivas do kit.
+   Quando dá para saber a imobiliária antes do login, o logo do canto é o dela.
    ──────────────────────────────────────────────────────────────────────────── */
-
-const Grainient = lazy(() => import("./Grainient.jsx"));
-
-/* As três paradas do degradê. O `Grainient` recebe cada uma como prop separada
-   (`color1/2/3`), então não há array de dependência a estabilizar como havia no
-   `LiquidEther` — mas elas ficam aqui de qualquer forma: é a paleta do produto,
-   e paleta é decisão de identidade, não detalhe de render.
-
-   O tom do super-admin puxa para o violeta pelo mesmo motivo de sempre: é a
-   única pista, antes de digitar, de que esta não é a porta do cliente. */
-/* A máscara por cima do fluido, uma por tom. São vetores gerados de
-   `design/mascara_login*.png` por `npm run mascara` — editar o PNG e rodar o
-   script é o caminho; o SVG não se edita à mão. */
-const MASCARAS = {
-  cliente: "/mascara_login.svg",
-  admin: "/mascara_login_admin.svg",
-};
-
-const TONS = {
-  cliente: { c1: "#ebab97", c2: "#6d48ff", c3: "#B497CF" },
-  admin: { c1: "#ffb69f", c2: "#4c1d95", c3: "#a78bfa" },
-};
-
-export function CascaDeAcesso({
-  tom = "cliente",
-  eyebrow,
-  strong,
-  soft,
-  descricao,
-  error,
-  aviso,
-  nota,
-  rodape,
-  onSubmit,
-  saindo,
-  children,
-}) {
-  const cores = TONS[tom] || TONS.cliente;
+export function CascaDeAcesso({ tom = "cliente", titulo, descricao, error, aviso, nota, rodape, onSubmit, saindo, children }) {
   const marca = useMarcaDoAcesso(tom === "cliente");
-  const { nivel } = useCapacidade();
-  // Congelado na montagem — ver o cabeçalho.
-  const [comFluido] = useState(() => nivel === COMPLETO);
+  const form = useRef(null);
+  const [letras, setLetras] = useState(0);
+  // A cada render, e sem lista: os campos são de cada página, e quem preenche pode ser o navegador.
+  useEffect(() => setLetras([...form.current.elements].reduce((n, campo) => n + (campo.value?.length || 0), 0)));
 
   return (
-    <div className={`dl-root dl-page ax-root ax-root--${tom}${saindo ? " authx-out" : ""}`}>
-      <OmnimobStyles extra={CSS} />
-
-      {/* ── Seção 1: o acesso ─────────────────────────────────────────────── */}
-      <section className="ax-acesso">
+    <main className={`lp ax ax--${tom}${saindo ? " is-saindo" : ""}`}>
+      <Cena tom={tom} letras={letras} error={error} saindo={saindo} />
+      <div className="ax-coluna">
         {marca ? (
-          /* Sem `Link` aqui: na tela vestida com a marca da imobiliária, um
-             logotipo clicável levaria à landing da Omnimob — que é a última
-             página que o corretor dela quer abrir no meio do login. */
-          <div className="ax-logo ax-logo--cliente">
-            {marca.logoUrl
-              ? <img src={marca.logoUrl} alt={marca.nome} className="ax-logo__img" />
-              : <span className="ax-logo__nome">{marca.nome}</span>}
-            <span className="dl-mono ax-logo__credito">acesso por Omnimob</span>
+          /* Sem link: aqui ele levaria o corretor da imobiliária para a página de vendas da Omnimob. */
+          <div className="ax-marca">
+            {marca.logoUrl ? <img src={marca.logoUrl} alt={marca.nome} /> : <b>{marca.nome}</b>}
+            <small>acesso por Omnimob</small>
           </div>
         ) : (
-          <Link to="/" className="dl-logo ax-logo" aria-label="Omnimob — início">
-            <LogoLockup height={34} />
-          </Link>
+          <Link to="/" className="ax-marca ax-marca--nossa" aria-label="Omnimob, início"><img src="/tipo_header_alt_credito.webp" alt="" /></Link>
         )}
 
-        <Reveal as="form" className="ax-form authx-card" onSubmit={onSubmit}>
-          <Eyebrow>{eyebrow}</Eyebrow>
-          <h1 className="ax-titulo">
-            <span>{strong}</span>
-            <span className="dl-h1__accent">{soft}</span>
-          </h1>
-          {/* Sem descrição o parágrafo saía vazio e mesmo assim cobrava as
-              margens, abrindo um vão morto entre o título e os campos. */}
-          {descricao ? <p className="ax-sub">{descricao}</p> : null}
+        <form ref={form} className="ax-form" onSubmit={onSubmit}>
+          <h1>{titulo}</h1>
+          {descricao ? <p>{descricao}</p> : null}
+          {/* "Sessão encerrada" é o desfecho de algo que a pessoa pediu, e não uma falha: os dois recados convivem. */}
+          {aviso ? <p className="ax-recado" role="status">{aviso}</p> : null}
+          {error ? <p className="ax-recado ax-recado--erro" role="alert">{error}</p> : null}
+          {children}
+          {nota ? <p className="ax-nota">{nota}</p> : null}
+          {rodape}
+        </form>
 
-          {/* O aviso vem antes do erro e em tom neutro: "sessão encerrada" é o
-              desfecho de algo que a pessoa pediu, não uma falha. Se ela errar a
-              senha em seguida, o erro entra logo abaixo e os dois convivem sem
-              se confundir. */}
-          {aviso ? <Alert tone="info">{aviso}</Alert> : null}
-          {error ? <Alert tone="danger">{error}</Alert> : null}
-
-          <div className="ax-campos">{children}</div>
-
-          {nota ? <p className="dl-mono ax-nota">{nota}</p> : null}
-          {rodape ? <div className="ax-foot">{rodape}</div> : null}
-        </Reveal>
-      </section>
-
-      {/* ── Seção 2: o fluido ─────────────────────────────────────────────────
-          `aria-hidden` e sem nada dentro: é superfície, não conteúdo. Quem lê a
-          tela por leitor de voz não perde uma palavra por ela não existir. */}
-      <section className="ax-fluido" aria-hidden="true">
-        {comFluido ? (
-          /* Fallback nulo de propósito: o degradê já está pintado no fundo da
-             seção, então o fluido só aparece por cima quando termina de baixar
-             — sem lampejo de caixa vazia no meio da tela. */
-          <Suspense fallback={null}>
-            <Grainient
-              color1={cores.c1}
-              color2={cores.c2}
-              color3={cores.c3}
-              timeSpeed={0.25}
-              colorBalance={0.0}
-              warpStrength={1.0}
-              warpFrequency={5.0}
-              warpSpeed={2.0}
-              warpAmplitude={50.0}
-              blendAngle={0.0}
-              blendSoftness={0.05}
-              rotationAmount={500.0}
-              noiseScale={2.0}
-              grainAmount={0.1}
-              grainScale={2.0}
-              grainAnimated={false}
-              contrast={1.5}
-              gamma={1.0}
-              saturation={1.0}
-              centerX={0.0}
-              centerY={0.0}
-              zoom={0.9}
-            />
-          </Suspense>
+        {tom === "cliente" ? (
+          <nav className="ax-legal" aria-label="Documentos e contato">
+            <Link to="/termos">Termos</Link>
+            <Link to="/privacidade">Privacidade</Link>
+            <Link to="/contato">Contato</Link>
+          </nav>
         ) : null}
-        {/* A máscara por cima do fluido. É o fundo da tela (#0b0d14) em quatro
-            níveis de transparência, recortado em formas orgânicas: onde é opaca,
-            o fluido some e a arte se funde à coluna do acesso; onde é
-            transparente, ele aparece inteiro. Os degraus intermediários são o
-            que dá a leitura de camadas — e é por isso que ela fica POR CIMA, e
-            não no lugar dele. Vale também para quem não monta o shader: ali
-            ela cobre o degradê parado, com o mesmo desenho. */}
-        <img src={MASCARAS[tom] || MASCARAS.cliente} alt="" className="ax-mascara" draggable="false" />
-      </section>
-    </div>
+      </div>
+    </main>
   );
 }
 
-/* ────────────────────────────────────────────────────────────────────────────
-   O marcador de "último utilizado".
+export function Campo({ rotulo, dica, ...entrada }) {
+  return (
+    <label className="ax-campo">
+      <span>{rotulo}</span>
+      <input {...entrada} />
+      {dica ? <small>{dica}</small> : null}
+    </label>
+  );
+}
 
-   Envolve o botão do caminho que funcionou nesta máquina da última vez — a
-   senha ou o Google — com um contorno que gira e uma etiqueta em cima. Ver
-   `utils/ultimoAcesso` para por que a memória é da MÁQUINA e não da pessoa.
-
-   Ele é uma DICA, e o desenho diz isso: não preenche campo, não move foco, não
-   reordena os botões. Os dois caminhos continuam à mesma distância de um
-   clique — num computador compartilhado o último a entrar não é
-   necessariamente quem está chegando.
-
-   Sem `marcado`, ele devolve o filho sem invólucro nenhum: um elemento a mais
-   no caminho mudaria a caixa do botão em toda a tela para nada.
-   ──────────────────────────────────────────────────────────────────────────── */
+/** Marca o caminho que funcionou neste computador da última vez (`utils/ultimoAcesso`). É dica: não preenche nem reordena nada. */
 export function UltimoUtilizado({ marcado, children }) {
   if (!marcado) return children;
   return (
     <div className="ax-ultimo">
-      <span className="dl-mono ax-ultimo__selo">último utilizado</span>
-      <span className="ax-ultimo__flare">{children}</span>
+      <small>Usado da última vez</small>
+      <div>{children}</div>
     </div>
   );
 }
 
-/* O "ou continuar com" do bloco de entrada por terceiro. Componente, e não
-   marcação solta em cada página, porque a classe é da casca: quem usa não
-   deveria precisar saber o nome dela para desenhar um traço no lugar certo. */
-export function DivisorDeAcesso({ children = "ou continuar com" }) {
-  return <div className="ax-divisor"><span>{children}</span></div>;
-}
+const CEUS = {
+  cliente: { hora: 18.9, afasta: 0, passeio: 0.25 },
+  admin: { hora: 20, afasta: 1, passeio: 0.6 },
+};
 
-/* ── Estilos ───────────────────────────────────────────────────────────────── 
-   A planta das duas seções + a sobrescrita de tokens por tom. Botões, inputs,  
-   eyebrow e reveal vêm do kit e se adaptam à paleta.                           
-   ────────────────────────────────────────────────────────────────────────── */
+/* Os recortes, da cidade para o formulário, numa tela de 860 × 900 que começa no fim da coluna. Cada um cobre tudo à sua esquerda. */
+const RECORTES = [
+  "M-2000-60H392C395-43 401 11 410 40C419 69 443 95 446 116C449 137 442 157 430 166C418 175 388 160 372 172C356 184 338 216 334 238C330 260 339 287 350 304C361 321 389 323 400 340C411 357 417 380 416 404C415 428 402 460 392 486C382 512 364 534 354 560C344 586 338 616 334 644C330 672 331 704 332 730C333 756 340 777 342 800C344 823 343 843 342 870C341 897 337 945 336 960H-2000ZM256 520C262 519 272 519 276 530C280 541 277 567 280 586C283 605 293 624 294 642C295 660 293 682 284 694C275 706 253 716 238 716C223 716 200 704 194 692C188 680 193 660 200 644C207 628 231 616 238 598C245 580 237 551 240 538C243 525 250 521 256 520Z",
+  "M-2000-60H290C294-42 305 18 312 46C319 74 333 91 334 108C335 125 332 138 318 148C304 158 270 155 252 170C234 185 215 214 212 236C209 258 223 281 236 300C249 319 279 331 290 352C301 373 305 402 302 424C299 446 288 464 272 482C256 500 222 509 204 530C186 551 171 579 164 606C157 633 159 661 164 690C169 719 186 751 196 778C206 805 220 820 226 850C232 880 231 942 232 960H-2000ZM250 214C255 210 269 208 278 212C287 216 296 228 303 240C310 252 321 273 322 282C324 291 318 295 312 294C306 293 295 282 287 275C279 268 269 259 262 252C255 245 248 240 246 234C244 228 245 218 250 214Z",
+  "M-2000-60H258C254-41 241 24 234 56C227 88 227 113 216 130C205 147 190 152 170 156C150 160 113 145 96 154C79 163 65 193 66 212C67 231 80 255 100 268C120 281 164 272 186 288C208 304 229 337 232 362C235 387 222 415 204 438C186 461 142 477 124 498C106 519 99 542 98 566C97 590 107 614 116 642C125 670 144 699 150 732C156 765 153 802 152 840C151 878 147 940 146 960H-2000ZM56 338C61 332 73 328 84 330C95 332 109 347 122 352C135 357 158 353 164 358C170 363 167 374 160 380C153 386 133 386 122 392C111 398 104 414 96 416C88 418 83 410 76 402C69 394 55 377 52 366C49 355 51 344 56 338Z",
+  "M-2000-60H222C223-44 230 9 226 34C222 59 214 79 196 88C178 97 144 79 118 86C92 93 61 103 42 132C23 161 10 218 6 262C2 306 9 348 20 394C31 440 55 493 70 540C85 587 101 631 108 676C115 721 112 765 114 812C116 859 119 935 120 960H-2000Z",
+];
 
-const CSS = `
-/* Sem overflow hidden aqui, e isso e deliberado: o formulario pode ficar mais
-   alto que a janela (aviso + erro + botao do Google numa tela de notebook
-   baixa), e um recorte vertical deixaria o botao de entrar inalcancavel, sem
-   barra de rolagem. O que a saida animada joga para fora SOBE, e o que sobe
-   alem do topo nao pede rolagem em navegador nenhum. */
-.ax-root {
-  --line-soft: rgba(255,255,255,0.07);
-  position: relative;
-  display: grid;
-  /* So o acesso e coluna. O fluido e absoluto e comeca DEBAIXO dela — ver
-     .ax-fluido — por isso a segunda coluna fica vazia. */
-  grid-template-columns: 40% 1fr;
-  /* dvh, com vh de reserva para quem nao conhece a unidade: no celular, 100vh
-     conta a barra de endereco que ainda esta na tela, e a tela de acesso
-     nascia um naco mais alta que a janela so por causa disso. */
-  min-height: 100vh;
-  min-height: 100dvh;
-}
+function Cena({ tom, letras, error, saindo }) {
+  const anda = useCapacidade().nivel !== MINIMO;
+  const raiz = useRef(null);
+  const tela = useRef(null);
+  const cidade = useRef(null);
+  // `luz` quase zero, e não zero: o halo da 142 já nasce pintado. Pela primeira vez na saída, ele parava o mergulho por 0,3 s no Windows.
+  const estado = useRef({ ...CEUS[tom], fachada: true, com142: true, mergulho: 0, sobe: 0, luz: 0.011, acesas: 0 }).current;
+  const desenhar = () => cidade.current.desenhar(estado);
+  const acesas = Math.min(1, 0.26 + letras * 0.04);
 
-/* Tom do cliente: a paleta que a tela de login já tinha. */
-.ax-root--cliente {
-  --bg: #0b0d14;
-  --surface: rgba(255,255,255,0.03);
-  --surface-2: rgba(255,255,255,0.06);
-  --line: rgba(255,255,255,0.09);
-  --strong: #f8fafc;
-  --default: #e2e8f0;
-  --subtle: #94a3b8;
-  --placeholder: #64748b;
-  --accent: #818cf8;
-  --accent-soft: #a5b4fc;
-  background: var(--bg);
-}
-.ax-root--cliente .dl-btn--accent { background: #818cf8; color: #fff; }
-.ax-root--cliente .dl-btn--accent .dl-btn__arrow { background: rgba(255,255,255,0.20); }
-.ax-root--cliente .dl-btn--accent:hover { background: #6366f1; box-shadow: 0 14px 34px -14px rgba(99,102,241,0.7); }
-.ax-root--cliente .dl-input:focus { border-color: #818cf8; box-shadow: 0 0 0 3px rgba(129,140,248,0.18); }
-/* O degrade PARADO, para a maquina que nao monta o shader. As paradas sao as
-   mesmas tres cores do Grainient, so que fixas: quem cai aqui ve a mesma
-   familia de cor que os outros veem se mexendo, e nao outra tela.
-   Ele fica no fundo da secao mesmo quando o shader monta — e o que o canvas
-   tem por baixo enquanto o pedaco baixa. */
-.ax-root--cliente .ax-fluido {
-  background:
-    radial-gradient(820px 660px at 70% 24%, rgba(255,182,159,0.34), transparent 70%),
-    radial-gradient(780px 640px at 22% 80%, rgba(109,72,255,0.42), transparent 72%),
-    radial-gradient(600px 520px at 50% 50%, rgba(180,151,207,0.18), transparent 74%),
-    #140f24;
-}
+  useEffect(() => {
+    cidade.current = criarCidade(tela.current);
+    const observador = new ResizeObserver(() => { cidade.current.medir(2); desenhar(); });
+    observador.observe(tela.current);
+    return () => { observador.disconnect(); gsap.killTweensOf(estado); };
+  }, []);
 
-/* Tom do super-admin: mais violeta. A diferença é de propósito — é a única
-   pista, antes de digitar, de que esta não é a porta do cliente. */
-.ax-root--admin {
-  --accent: #a78bfa;
-  --accent-soft: #c4b5fd;
-  background: var(--bg);
-}
-.ax-root--admin .dl-input:focus { border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(167,139,250,0.18); }
-.ax-root--admin .ax-fluido {
-  background:
-    radial-gradient(820px 660px at 70% 24%, rgba(255,182,159,0.26), transparent 70%),
-    radial-gradient(780px 640px at 22% 80%, rgba(76,29,149,0.55), transparent 72%),
-    radial-gradient(600px 520px at 50% 50%, rgba(167,139,250,0.20), transparent 74%),
-    #100a1e;
-}
+  useEffect(() => {
+    gsap.to(estado, { acesas, duration: anda ? 0.9 : 0.01, onUpdate: desenhar, overwrite: true });
+  }, [acesas, anda]);
 
-/* ── Seção 1: o acesso ── */
-.ax-acesso {
-  position: relative; min-width: 0; z-index: 1;
-  display: flex; align-items: center; justify-content: center;
-  padding: 104px 48px 56px;
-  min-height: 100vh; min-height: 100dvh;
-  /* Sem fundo proprio: o fundo e o da raiz, e e sobre ele que a faixa escura
-     da mascara se funde. Um fundo aqui cortaria o fluido numa reta de novo. */
-}
-/* Um brilho de canto só para o preto não ficar morto. Discreto de propósito: o
-   efeito de verdade é do outro lado. */
-.ax-acesso::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(560px 420px at 12% 6%, rgba(255,255,255,0.05), transparent 72%);
-}
-.ax-logo { position: absolute; top: 36px; left: 48px; z-index: 2; }
-/* A arte do cliente vem de onde ele subiu: pode ser larga, alta, clara ou
-   escura. A caixa manda na ALTURA e deixa a largura livre, senao logotipo
-   horizontal achata e logotipo quadrado estoura a coluna. */
-.ax-logo--cliente { display: grid; gap: 6px; max-width: 260px; }
-.ax-logo__img { max-height: 44px; max-width: 100%; width: auto; object-fit: contain; display: block; }
-.ax-logo__nome { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; color: var(--strong); }
-/* O credito e discreto de proposito: a casa e da imobiliaria, mas quem responde
-   pela seguranca desta tela e a Omnimob, e esconder isso seria pior. */
-.ax-logo__credito { font-size: 8.5px; letter-spacing: 0.16em; color: var(--placeholder); }
+  useEffect(() => {
+    if (error && anda) gsap.to(estado, { keyframes: [{ acesas: 0, duration: 0.12 }, { acesas, duration: 0.8, delay: 0.15 }], onUpdate: desenhar, overwrite: true });
+  }, [error]);
 
-/* O formulário: sem fundo, sem borda, sem sombra. */
-.ax-form {
-  position: relative; z-index: 1;
-  width: 100%; max-width: 384px;
-  display: flex; flex-direction: column;
-}
-.ax-titulo {
-  display: flex; flex-direction: column; margin: 14px 0 0;
-  font-size: clamp(28px, 2.9vw, 36px); line-height: 1.05;
-  letter-spacing: -0.04em; font-weight: 800; color: var(--strong);
-}
-.ax-sub { font-size: 13.5px; line-height: 1.7; color: var(--subtle); margin-top: 12px; }
-.ax-sub strong { color: var(--strong); font-weight: 700; }
-.ax-root .dl-alert { margin-top: 18px; }
-.ax-campos { display: grid; gap: 15px; margin: 26px 0 0; }
-.ax-acoes { display: grid; gap: 10px; }
+  useEffect(() => {
+    if (!saindo || !anda) return;
+    gsap.timeline({ onUpdate: desenhar }).to(estado, { luz: 1, acesas: 1, duration: 0.25, overwrite: true }).to(estado, { mergulho: 1, duration: 0.88, ease: "power1.in" }, 0.05);
+  }, [saindo]);
 
-/* ── O CONTORNO QUE GIRA ─────────────────────────────────────────────────────
+  // As camadas acompanham o ponteiro, as de perto mais que as de longe; quem amacia é a transição do CSS.
+  useEffect(() => {
+    if (!anda) return undefined;
+    const olhar = (ev) => {
+      raiz.current.style.setProperty("--px", (ev.clientX / window.innerWidth - 0.5).toFixed(3));
+      raiz.current.style.setProperty("--py", (ev.clientY / window.innerHeight - 0.5).toFixed(3));
+    };
+    window.addEventListener("pointermove", olhar);
+    return () => window.removeEventListener("pointermove", olhar);
+  }, [anda]);
 
-   Um degrade conico girando atras do botao, com uma tampa por cima deixando so
-   a moldura de 2px a mostra. E o jeito mais barato de fazer isto: uma
-   propriedade animada (transform), numa camada propria, sem JavaScript e sem
-   laco de quadro.
-
-   Sem @property de proposito — animar o angulo de um gradiente exigiria
-   registrar a variavel, e nem todo navegador que este produto atende faz isso.
-   Girar o elemento inteiro resolve igual e funciona em qualquer lugar.
-
-   O ::before precisa TRANSBORDAR a caixa (inset negativo): um conico do tamanho
-   exato, ao girar, deixaria os cantos sem cor por um instante a cada volta.
-   (Sem crases nestes comentarios: template literal.) */
-.ax-ultimo { display: grid; gap: 7px; justify-items: start; }
-.ax-ultimo__selo {
-  font-size: 8.5px; letter-spacing: 0.16em; color: var(--accent-soft);
-  padding-left: 2px;
-}
-.ax-ultimo__flare {
-  position: relative; display: block; width: 100%;
-  padding: 2px; border-radius: 999px; overflow: hidden;
-  isolation: isolate;
-}
-.ax-ultimo__flare::before {
-  content: ""; position: absolute; inset: -75%;
-  background: conic-gradient(
-    from 0turn,
-    transparent 0 58%,
-    #ffb69f 74%,
-    var(--accent-soft) 86%,
-    transparent 100%
+  return (
+    <div ref={raiz} className={`ax-cena${anda ? " is-animada" : ""}`} aria-hidden="true">
+      <canvas ref={tela} />
+      {RECORTES.map((d) => <svg key={d} viewBox="0 0 860 900" preserveAspectRatio="none"><path fillRule="evenodd" d={d} /></svg>)}
+    </div>
   );
-  animation: axFlareGira 3.6s linear infinite;
 }
-/* A tampa: o fundo da coluna de acesso, deixando so a borda do gradiente. */
-.ax-ultimo__flare::after {
-  content: ""; position: absolute; inset: 2px;
-  border-radius: inherit; background: var(--bg);
-}
-.ax-ultimo__flare > * { position: relative; z-index: 1; }
-@keyframes axFlareGira { to { transform: rotate(1turn); } }
-/* Sem movimento, o contorno fica PARADO e visivel — some-lo levaria junto a
-   informacao, que e o que o marcador existe para dar. */
-@media (prefers-reduced-motion: reduce) {
-  .ax-ultimo__flare::before { animation: none; }
-}
-
-.ax-divisor {
-  display: flex; align-items: center; gap: 12px; margin: 4px 0 0;
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 9px; letter-spacing: 0.13em; text-transform: uppercase;
-  color: var(--placeholder); white-space: nowrap;
-}
-.ax-divisor::before, .ax-divisor::after {
-  content: ""; flex: 1; height: 1px; background: var(--line-soft);
-}
-
-.ax-nota {
-  color: var(--placeholder); margin-top: 22px;
-  text-transform: none; letter-spacing: 0.04em; font-size: 9.5px; line-height: 1.7;
-}
-.ax-foot {
-  margin-top: 20px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line-soft);
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-
-  text-align: center;
-}
-.ax-legal { display: block; margin-top: 8px; font-size: 11.5px; opacity: 0.72; }
-.ax-alt { font-size: 12.5px; color: var(--subtle); transition: color 0.18s ease; }
-.ax-alt:hover { color: var(--strong); }
-/* O "voltar" do segundo fator e um BOTAO, nao um link: ele desfaz um passo
-   desta tela, e nao navega para lugar nenhum. A aparencia e a mesma para quem
-   olha; o que muda e o teclado, o leitor de tela e o menu do botao direito. */
-.ax-root button.ax-alt {
-  background: none; border: 0; padding: 0; cursor: pointer;
-  font-family: inherit; text-align: left;
-}
-
-/* O campo do codigo: monoespacado e espacado porque seis digitos em fonte de
-   texto sao dificeis de conferir contra a tela do celular. */
-.ax-root .ax-codigo {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 17px; letter-spacing: 0.24em; text-align: center;
-  padding-top: 14px; padding-bottom: 14px;
-}
-.ax-root .ax-codigo::placeholder { letter-spacing: 0.24em; }
-
-/* ── Seção 2: o fluido ──
-   Absoluto, comecando a 30% — DENTRO da coluna do acesso, atras dela. A borda
-   esquerda dele fica assim debaixo da faixa opaca da mascara, e nao na mesma
-   linha que a borda da mascara: coincidindo, qualquer arredondamento de
-   subpixel deixava uma fresta de um pixel do fundo roxo, uma linha vertical
-   visivel na emenda. Mede 100vw de largura, como a coluna antiga media, para o
-   shader continuar com o mesmo enquadramento; o que passa da janela e cortado
-   pelo overflow da raiz (.dl-root). */
-.ax-fluido {
-  position: absolute; top: 0; bottom: 0; left: 30%; width: 100vw;
-  overflow: hidden; z-index: 0;
-}
-/* A mascara e dimensionada pelo VISIVEL (70vw), senao o canto claro dela — o
-   que mais importa — cairia fora da janela. Esticada, e nao cortada: as
-   formas sao organicas e aguentam, e cortar tiraria o canto ou a faixa escura
-   que a funde a coluna do acesso. Um pixel a mais de cada lado por causa do
-   mesmo arredondamento. */
-.ax-mascara {
-  position: absolute; top: -1px; left: -1px;
-  width: calc(70vw + 2px); height: calc(100% + 2px);
-  object-fit: fill; pointer-events: none; user-select: none;
-  z-index: 1;
-}
-
-/* ── Abaixo de 900px ──
-   A metade do fluido some e o acesso ocupa a tela. Nada muda de lugar: e a
-   mesma arvore, sem uma segunda montagem para o celular. Some inteira, e nao
-   vira fundo do formulario, por dois motivos: o solver e caro justamente na
-   maquina que abre o painel pelo telefone, e um fluido animado atras de um
-   formulario sem cartao deixaria o texto ilegivel. */
-@media (max-width: 900px) {
-  .ax-root { grid-template-columns: 1fr; }
-  .ax-fluido { display: none; }
-  .ax-acesso { padding: 92px 24px 48px; }
-  .ax-logo { top: 30px; left: 24px; }
-}
-
-@media (max-width: 420px) {
-  .ax-acesso { padding: 88px 20px 40px; }
-  .ax-logo { left: 20px; }
-}
-`;

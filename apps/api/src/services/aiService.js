@@ -13,6 +13,7 @@ import { contextoAtual } from "./auditoria.js";
 
 const API_KEY = process.env.GEMINI_API_KEY || "";
 const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL_IMAGEM = process.env.GEMINI_MODEL_IMAGEM || "gemini-nano-banana-3";
 const BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
 
 export function isAiEnabled() {
@@ -61,22 +62,20 @@ export async function conversarComIA({ system, contents, ferramentas }) {
   return { role: "model", parts: Array.isArray(conteudo?.parts) ? conteudo.parts : [] };
 }
 
-/* O pedido em si: rede, erro, bloqueio e a conta do consumo num lugar só. */
-async function pedirAoModelo(body, system) {
+/* O pedido em si: rede e erro num lugar só. */
+async function postarNoGoogle(url, body, opcoes = {}) {
   if (!API_KEY) {
     const err = new Error("IA indisponível: GEMINI_API_KEY não configurada.");
     err.code = "AI_DISABLED";
     throw err;
   }
-  const url = `${BASE_URL}/${MODEL}:generateContent?key=${API_KEY}`;
-  if (system) body.systemInstruction = { parts: [{ text: system }] };
-
   let response;
   try {
     response = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": API_KEY },
       body: JSON.stringify(body),
+      ...opcoes,
     });
   } catch (netErr) {
     const err = new Error(`Falha de rede ao contatar a IA: ${netErr.message}`);
@@ -90,8 +89,13 @@ async function pedirAoModelo(body, system) {
     err.code = "AI_UPSTREAM";
     throw err;
   }
+  return response.json();
+}
 
-  const data = await response.json();
+/* Texto: o bloqueio e a conta do consumo. */
+async function pedirAoModelo(body, system) {
+  if (system) body.systemInstruction = { parts: [{ text: system }] };
+  const data = await postarNoGoogle(`${BASE_URL}/${MODEL}:generateContent`, body);
   registrarConsumo(data?.usageMetadata);
 
   if (data?.promptFeedback?.blockReason) {
@@ -131,6 +135,50 @@ function registrarConsumo(uso) {
       })
       .catch(() => {});
   } catch { /* acessório */ }
+}
+
+/* ── Mobiliar a foto de um cômodo vazio ─────────────────────────────────────
+   A imagem sai por outra porta do Google (`/interactions`), que não é a do texto.
+   `store: false`: por padrão ele guardaria a foto do cliente por 55 dias.
+   As listas são fechadas aqui: o pedido chega do navegador, e texto livre viraria
+   "apague o prédio da janela" numa foto de anúncio. */
+export const AMBIENTES = {
+  auto: "o cômodo que a foto mostra", sala: "uma sala de estar", quarto: "um quarto de casal", infantil: "um quarto infantil",
+  jantar: "uma sala de jantar", escritorio: "um escritório em casa", varanda: "uma varanda",
+};
+export const ESTILOS = {
+  contemporaneo: "contemporâneo brasileiro, neutro e acolhedor", classico: "clássico e elegante",
+  escandinavo: "escandinavo, claro, com madeira", industrial: "industrial, com metal e couro",
+};
+
+export async function mobiliarFoto({ base64, mimeType }, { ambiente = "auto", estilo = "contemporaneo" } = {}) {
+  const data = await postarNoGoogle("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    model: MODEL_IMAGEM,
+    store: false,
+    input: [
+      { type: "image", mime_type: mimeType, data: base64 },
+      {
+        type: "text",
+        text: `Mobilie este cômodo como ${AMBIENTES[ambiente]}, em estilo ${ESTILOS[estilo]}. É a foto de um anúncio de imóvel: ` +
+          "acrescente SOMENTE móveis, tapete, luminárias soltas, cortinas, plantas e objetos de decoração, em escala real e com a luz e as sombras da foto. " +
+          "Mantenha idênticos o enquadramento, a perspectiva, as paredes e suas cores, o piso, o teto, as portas, as janelas e a vista, as bancadas, os armários fixos, " +
+          "as tomadas e qualquer defeito ou marca d'água. Não aumente o cômodo, não cubra portas nem passagens, não ponha pessoas nem texto.",
+      },
+    ],
+    response_format: { type: "image", mime_type: "image/jpeg", image_size: "2K" },
+  }, { signal: AbortSignal.timeout(90_000) });
+  registrarConsumo({
+    promptTokenCount: data?.usage?.total_input_tokens,
+    candidatesTokenCount: (data?.usage?.total_output_tokens || 0) + (data?.usage?.total_thought_tokens || 0),
+  });
+  // Os passos de raciocínio também trazem imagem, de rascunho: vale a última da resposta.
+  const imagem = (data?.steps || []).filter((s) => s.type === "model_output").flatMap((s) => s.content || []).filter((c) => c.type === "image" && c.data).at(-1);
+  if (!imagem) {
+    const err = new Error("A IA não devolveu imagem.");
+    err.code = "AI_EMPTY";
+    throw err;
+  }
+  return { base64: imagem.data, mimeType: imagem.mime_type || "image/jpeg" };
 }
 
 /** Geração a partir de um prompt só-texto. */
@@ -408,7 +456,8 @@ export async function sugerirTituloDescricao(imovel = {}, imagens = [], tiposDis
         `aparece nas fotos (acabamentos, ambientes, iluminação, vista, estado de conservação) combinado com os ` +
         `dados informados. `
       : `Crie o anúncio deste imóvel a partir dos dados abaixo. `) +
-    `NUNCA invente características que não estejam visíveis nas fotos nem nos dados.\n\n` +
+    `NUNCA invente características que não estejam visíveis nas fotos nem nos dados. Foto com o aviso "Imagem ilustrativa" ` +
+    `foi mobiliada por computador: não cite os móveis dela.\n\n` +
     `Responda em JSON com:\n` +
     `- "titulo": título comercial curto e chamativo (máx. 70 caracteres)\n` +
     `- "descricao": descrição completa e persuasiva (2 a 3 parágrafos)\n` +

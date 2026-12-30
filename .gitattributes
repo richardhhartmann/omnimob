@@ -12,5 +12,6 @@
 *.png  binary
 *.jpg  binary
 *.webp binary
+*.avif binary
 *.ico  binary
 *.pptx binary

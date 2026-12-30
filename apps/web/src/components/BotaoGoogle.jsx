@@ -14,7 +14,7 @@ import { renderizarBotaoGoogle } from "../utils/google";
    lugares ao mesmo tempo.
    ──────────────────────────────────────────────────────────────────────────── */
 
-export function BotaoGoogle({ clientId, aoReceber, largura, aoFalhar }) {
+export function BotaoGoogle({ clientId, aoReceber, largura, aparencia, aoFalhar }) {
   const caixa = useRef(null);
   const [erro, setErro] = useState("");
   /* O que o Google desenha não é gerido pelo React. Sem esta trava, cada
@@ -28,6 +28,7 @@ export function BotaoGoogle({ clientId, aoReceber, largura, aoFalhar }) {
     renderizarBotaoGoogle(caixa.current, {
       clientId,
       largura,
+      aparencia,
       aoReceber,
       aoFalhar: (e) => { setErro(e.message); aoFalhar?.(e); },
     }).catch((e) => {

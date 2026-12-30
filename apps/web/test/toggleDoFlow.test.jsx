@@ -29,7 +29,7 @@ import { ToggleDoFlow } from "../src/components/ToggleDoFlow.jsx";
    quem marca é o comercial da Omnimob criando a conta, não o cliente pagando —
    é uma caixa de cadastro, e não uma escolha de compra. */
 const TELAS_DE_PAGAMENTO = [
-  "src/pages/OmnimobLandingPage.jsx",
+  "src/components/landing/Planos.jsx",
   "src/components/TrialAviso.jsx",
   "src/pages/ContaSuspensaPage.jsx",
   "src/pages/ConfiguracaoPage.jsx",
@@ -147,7 +147,7 @@ test("o interruptor só aparece quando existe preço do Flow", () => {
      cartão aparece sempre, porque a rota de módulos não passa pelo Stripe para
      liberar o acesso. */
   for (const arquivo of [
-    "src/pages/OmnimobLandingPage.jsx",
+    "src/components/landing/Planos.jsx",
     "src/components/TrialAviso.jsx",
     "src/pages/ContaSuspensaPage.jsx",
   ]) {
