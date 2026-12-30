@@ -1370,6 +1370,9 @@ que gruda na tela e uma linha do tempo do gsap montada por `useCena`
   o roteiro recebe `celular` como quarto argumento. Não há cópia de ensaio. O
   menu é um `popover` (`Topo.jsx`), e os planos, três abas. A rua das Vitrines
   não tem roteiro ali: empurra-se com o dedo.
+  A edição da página tem roteiro PRÓPRIO (`editarNoCelular`, em `Editor.jsx`): a página
+  inteira à vista, uma frase no alto e um controle de cada vez embaixo. O passo dos dados do
+  modal de teste vira três telas (`PARTES`, em `TrialModal.jsx`), com os mesmos campos.
 - **O gsap mede em pixels da TELA**: `y` numa peça com `scale` do CSS precisa ser
   multiplicado pela escala.
 
@@ -1483,6 +1486,7 @@ tokens e a mesma cidade.
 | `npm run leads-parados` | Avisa a imobiliária e os responsáveis dos leads esquecidos há mais de `leadParadoHoras`. Ensaio por padrão; `--aplicar` envia. Um aviso por silêncio — a marca é no lead |
 | `npm run relatorio` | Relatório mensal por e-mail aos clientes Profissional/Premium. Ensaio por padrão; `--aplicar` envia. `--mes=7 --ano=2026` escolhe o período |
 | `npm run stripe:limpar -- --slug=…` | Cancela assinaturas do slug no Stripe |
+| `npm run stripe:precos -- --basico=99 --profissional=199 --premium=299 --flow=50` | Muda o preço dos planos: cria os 12 preços no Stripe (o ano custa nove meses) e imprime as variáveis. Ensaio por padrão; `--aplicar` cria. `INFISICAL_ENV=prod` para produção. **O site só muda quando as variáveis entram no Render**, que não lê o cofre |
 | `npm run prisma:seed:dev` | Imobiliárias de exemplo + catálogos |
 | `npm run versao` | A versão do HEAD (`-- --semana AAAA-MM-DD` dá a MAIOR.SEMANA de uma terça; `-- --gravar` é o do build) |
 | `npm run vapid` | Gera o par de chaves do aviso no navegador e imprime. Uma vez por ambiente |

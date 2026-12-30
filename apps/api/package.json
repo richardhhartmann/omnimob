@@ -25,6 +25,7 @@
     "avisos": "node ../../scripts/com-env.mjs -- node scripts/avisos-vencimento.js",
     "leads-parados": "node ../../scripts/com-env.mjs -- node scripts/leads-parados.js",
     "stripe:limpar": "node ../../scripts/com-env.mjs -- node scripts/stripe-limpar.js",
+    "stripe:precos": "node ../../scripts/com-env.mjs -- node scripts/stripe-precos.js",
     "subdominios": "node ../../scripts/com-env.mjs -- node scripts/subdominios.js",
     "test": "node ../../scripts/com-env.mjs -- node --test \"test/*.test.js\"",
     "test:isolamento": "node ../../scripts/com-env.mjs -- node --test test/isolamento.test.js",
