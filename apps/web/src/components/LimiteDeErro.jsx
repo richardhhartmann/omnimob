@@ -41,6 +41,7 @@ export class LimiteDeErro extends Component {
   }
 
   componentDidCatch(erro, info) {
+    document.getElementById("splash")?.remove(); // a abertura da landing cobriria o aviso
     console.error("[LimiteDeErro]", erro, info?.componentStack);
     /* O React já engoliu este erro: a janela não o vê, então a sentinela é
        chamada daqui. A pilha de componentes diz QUAL tela quebrou. */

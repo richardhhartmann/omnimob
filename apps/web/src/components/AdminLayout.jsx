@@ -17,7 +17,7 @@ import { relatoriosVisiveis, PARAMETRO_DE } from "../utils/relatorios";
 import { gruposDoModulo } from "./navegacaoDoPainel.jsx";
 import { PersonalizarBarra } from "./PersonalizarBarra.jsx";
 import { barraDe, filtrarPorSecao, secaoAtiva } from "../utils/barraLateral";
-import { FLOW, HUB, MODULOS, SIMBOLO_OMNIMOB, moduloDaRota, moduloInfo, modulosDoUsuario } from "../utils/modulos";
+import { FLOW, HUB, MODULOS, SIMBOLO_OMNIMOB, moduloDaRota, moduloInfo, modulosDoTenant, modulosDoUsuario } from "../utils/modulos";
 import { SeletorDeModulo } from "./SeletorDeModulo.jsx";
 import { PrimeiroAcessoTour } from "./PrimeiroAcessoTour";
 import { PrimeiroAcessoFlow } from "./PrimeiroAcessoFlow.jsx";
@@ -1667,6 +1667,7 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
             <TrialAviso
               tenantSlug={tenantSlug}
               podeAssinar={Boolean(cargo?.verConfiguracoes)}
+              testaFlow={modulosDoTenant(session?.tenant).includes(FLOW)}
               aoAssinar={() => window.location.reload()}
               mostrarSelo={false}
             />

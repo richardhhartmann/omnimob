@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { PaginaPublica, Secao } from "../../components/PaginaPublica.jsx";
+import { Carimbo, Documento, Secao } from "../../components/publicas/Documento.jsx";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Termos de Uso.
@@ -21,20 +21,18 @@ const ATUALIZADO = "18 de agosto de 2026";
 
 export function TermosPage() {
   return (
-    <PaginaPublica
-      olho="Documento legal"
+    <Documento
       titulo="Termos de Uso"
       subtitulo="As regras do serviço: o que a Omnimob entrega, o que cabe a você e como a assinatura funciona."
       descricao="Termos de Uso da Omnimob: escopo do serviço, responsabilidades, planos, pagamento, cancelamento e propriedade dos dados."
+      cor="latao"
+      Desenho={Carimbo}
+      atualizado={ATUALIZADO}
+      aviso={
+        "este texto reflete fielmente como o produto funciona, mas condições contratuais têm " +
+        "efeito jurídico. Peça a revisão de um advogado antes de colocá-lo no ar como definitivo."
+      }
     >
-      <p className="pp-atualizado">Última atualização: {ATUALIZADO}</p>
-
-      <div className="pp-aviso">
-        <strong>Antes de publicar:</strong> este texto reflete fielmente como o produto funciona,
-        mas condições contratuais têm efeito jurídico. Peça a revisão de um advogado antes de
-        colocá-lo no ar como definitivo.
-      </div>
-
       <Secao titulo="1. O que você está contratando">
         <p>
           A Omnimob é uma plataforma de gestão imobiliária entregue como serviço pela internet. Ao
@@ -189,6 +187,6 @@ export function TermosPage() {
           <a href="mailto:contato@omnimob.app">contato@omnimob.app</a>.
         </p>
       </Secao>
-    </PaginaPublica>
+    </Documento>
   );
 }

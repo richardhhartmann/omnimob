@@ -88,7 +88,7 @@ function plural(n, singular, pluralForma) {
    fluxo emitindo aquele pedido. O selo continua existindo para quem quiser um
    gatilho próprio, e é por isso que o padrão é `true`: a prop tira uma peça,
    não muda o que o componente é. */
-export function TrialAviso({ tenantSlug, podeAssinar, aoAssinar, mostrarSelo = true }) {
+export function TrialAviso({ tenantSlug, podeAssinar, testaFlow = false, aoAssinar, mostrarSelo = true }) {
   const [situacao, setSituacao] = useState(null);
   const [aberto, setAberto] = useState(false);
   const [passo, setPasso] = useState(1);
@@ -96,14 +96,6 @@ export function TrialAviso({ tenantSlug, podeAssinar, aoAssinar, mostrarSelo = t
   /* Mensal ou anual. Só aparece quando o provedor tem preço anual cadastrado —
      ver `temAnual` mais abaixo. */
   const [periodo, setPeriodo] = useState("mensal");
-  /* ── Hub, ou Hub + Flow ───────────────────────────────────────────────────
-     Começa no HUB pelo mesmo motivo do mensal: é o menor número da tela, e
-     abrir no pacote completo faria o painel anunciar o preço mais alto para
-     quem só quer saber quanto custa.
-
-     O alternador só aparece quando existe preço do Flow cadastrado no Stripe —
-     ver `temFlow`. Enquanto não existir, esta tela é exatamente a de antes. */
-  const [pacote, setPacote] = useState("HUB");
   const [aguardandoAssinc, setAguardandoAssinc] = useState(null);
   /* A cobrança Pix em aberto (Mercado Pago). É uma COBRANÇA, não uma
      assinatura: enquanto ela existe, a tela mostra o código e fica perguntando
@@ -120,6 +112,15 @@ export function TrialAviso({ tenantSlug, podeAssinar, aoAssinar, mostrarSelo = t
   // Memoizado porque entra na lista de dependências do efeito do Stripe: um
   // objeto novo a cada render remontaria o campo de cartão sem parar.
   const precosVivos = useMemo(() => situacao?.precos || {}, [situacao]);
+  /* O pacote com Flow existe para vender? Só com preço cadastrado. Enquanto as
+     variáveis `STRIPE_PRICE_*_FLOW` não existirem, o alternador nem aparece —
+     mesma escolha que o preço anual fez quando entrou. */
+  const temFlow = Object.values(precosVivos).some((p) => p?.flow?.mensal);
+  /* ── Hub, ou Hub + Flow ───────────────────────────────────────────────────
+     Começa no que a conta está TESTANDO: quem testou com o Omniflow e assinasse
+     com o alternador desligado o perderia sem perceber. */
+  const [pacoteEscolhido, setPacote] = useState(testaFlow ? "HUB_FLOW" : "HUB");
+  const pacote = temFlow ? pacoteEscolhido : "HUB";
 
   const caixaRef = useRef(null);
   const cartaoRef = useRef(null);   // div onde o iframe do Stripe é montado
@@ -318,10 +319,6 @@ export function TrialAviso({ tenantSlug, podeAssinar, aoAssinar, mostrarSelo = t
   const economiaDe = (chave) =>
     periodoDe(chave) === "anual" ? doPacote(chave)?.economia || null : null;
   const temAnual = Object.values(precosVivos).some((p) => (pacote === "HUB_FLOW" ? p?.flow?.anual : p?.anual));
-  /* O pacote com Flow existe para vender? Só com preço cadastrado. Enquanto as
-     variáveis `STRIPE_PRICE_*_FLOW` não existirem, o alternador nem aparece —
-     mesma escolha que o preço anual fez quando entrou. */
-  const temFlow = Object.values(precosVivos).some((p) => p?.flow?.mensal);
   const nomeDoPlano = (chave) => PLANOS.find((p) => p.key === chave)?.nome || chave;
   /* O plano em que o teste está rodando. Deixou de ser sempre o Premium — vem
      da escolha feita na landing —, então tanto o texto quanto a etiqueta "SEU

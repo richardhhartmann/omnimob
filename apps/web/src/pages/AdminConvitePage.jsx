@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { adminApi, setAdminToken } from "../api";
-import { CascaDeAcesso } from "../components/CascaDeAcesso.jsx";
-import { Button, Field } from "../styles/omnimobKit";
+import { Campo, CascaDeAcesso } from "../components/CascaDeAcesso.jsx";
 
 /* ────────────────────────────────────────────────────────────────────────────
    O convite para operar a plataforma, do lado de quem o recebe.
@@ -69,8 +68,8 @@ export function AdminConvitePage({ onLogin }) {
 
   if (checando) {
     return (
-      <CascaDeAcesso tom="admin" eyebrow="CONVITE" strong="Conferindo" soft="o seu convite…" onSubmit={(e) => e.preventDefault()}>
-        <p style={{ margin: 0, fontSize: "13px", color: "var(--tinta-55, rgba(255,255,255,0.55))" }}>Um instante.</p>
+      <CascaDeAcesso tom="admin" titulo="Conferindo o seu convite…" onSubmit={(e) => e.preventDefault()}>
+        <p>Um instante.</p>
       </CascaDeAcesso>
     );
   }
@@ -79,17 +78,12 @@ export function AdminConvitePage({ onLogin }) {
     return (
       <CascaDeAcesso
         tom="admin"
-        eyebrow="CONVITE"
-        strong="Este convite"
-        soft="não vale mais."
+        titulo="Este convite não vale mais."
         descricao={error || "Peça a quem te convidou para reenviar o convite."}
-        nota="// convites valem 24 horas e só funcionam uma vez"
-        rodape={<Link to="/admin/login" className="ax-alt">Ir para o login</Link>}
+        nota="Convites valem 24 horas e só funcionam uma vez."
         onSubmit={(e) => { e.preventDefault(); navigate("/admin/login", { replace: true }); }}
       >
-        <Button as="button" type="submit" variant="primary" className="dl-btn--block" arrow={false}>
-          Ir para o login
-        </Button>
+        <button type="submit" className="lp-botao">Ir para o login</button>
       </CascaDeAcesso>
     );
   }
@@ -99,48 +93,38 @@ export function AdminConvitePage({ onLogin }) {
   return (
     <CascaDeAcesso
       tom="admin"
-      eyebrow="CONVITE PARA A PLATAFORMA"
-      strong={primeiroNome ? `Olá, ${primeiroNome}.` : "Quase lá."}
-      soft="Escolha a sua senha."
+      titulo={`${primeiroNome ? `Olá, ${primeiroNome}.` : "Quase lá."} Escolha a sua senha.`}
       descricao={
         `Seu acesso é ${convite?.email}${convite?.cargo ? `, com o cargo ${convite.cargo}` : ""}. ` +
         "Depois de salvar, você já entra no painel."
       }
       error={error}
-      nota="// mínimo de 8 caracteres · acesso monitorado"
-      rodape={<Link to="/admin/login" className="ax-alt">Já tem senha? Entrar</Link>}
+      nota="O acesso à plataforma é monitorado."
+      rodape={<Link to="/admin/login" className="ax-link">Já tem senha? Entre</Link>}
       onSubmit={handleSubmit}
     >
-      <Field label="Senha">
-        <input
-          className="dl-input"
-          type="password"
-          placeholder="••••••••"
-          value={senha}
-          onChange={(e) => setSenha(e.target.value)}
-          required
-          autoComplete="new-password"
-          disabled={loading}
-          autoFocus
-        />
-      </Field>
+      <Campo
+        rotulo="Senha"
+        dica="No mínimo 8 caracteres."
+        type="password"
+        value={senha}
+        onChange={(e) => setSenha(e.target.value)}
+        required
+        autoComplete="new-password"
+        autoFocus
+      />
+      <Campo
+        rotulo="Repita a senha"
+        type="password"
+        value={confirmar}
+        onChange={(e) => setConfirmar(e.target.value)}
+        required
+        autoComplete="new-password"
+      />
 
-      <Field label="Confirme a senha">
-        <input
-          className="dl-input"
-          type="password"
-          placeholder="••••••••"
-          value={confirmar}
-          onChange={(e) => setConfirmar(e.target.value)}
-          required
-          autoComplete="new-password"
-          disabled={loading}
-        />
-      </Field>
-
-      <Button as="button" type="submit" variant="primary" className="dl-btn--block" disabled={loading}>
+      <button type="submit" className="lp-botao" disabled={loading}>
         {loading ? "Salvando…" : "Salvar e entrar"}
-      </Button>
+      </button>
     </CascaDeAcesso>
   );
 }

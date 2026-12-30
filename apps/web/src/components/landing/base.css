@@ -1,0 +1,160 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   O que a landing e as páginas públicas têm em comum: cores, medidas, botões, topo
+   e rodapé. Prefixo `lp-`, para não esbarrar no painel nem na vitrine.
+
+   As cores são as da marca: preto, latão e um roxo puxado para o azul. O rosa é
+   só do Omniflow.
+
+   Duas réguas de medida, de propósito:
+     · `--u` é a escala da tela (1px em 1440×800): os textos das cenas e os títulos;
+     · `--n` é a mesma escala sem nunca encolher: o corpo das seções calmas.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+.lp {
+  --u: min(100vw / 1440, 100vh / 800);
+  --n: clamp(1px, var(--u), 1.35px);
+  --k: tan(atan2(var(--u), 1px)); /* o mesmo `--u`, sem unidade: é o que o `scale` aceita */
+  --borda: max(24px, calc((100vw - 1440 * var(--u)) / 2 + 76 * var(--u)));
+  --topo: clamp(72px, calc(76 * var(--u)), 94px);
+
+  --preto: #0b0a12;
+  --noite: #0b0a16;
+  --roxo: #5f3bd2;
+  --lilas: #d9d2ff;
+  --latao: #d4af37;
+  --latao-fundo: #856518;
+  --rosa: #ec0b5b;
+  --papel: #f6f5fb;
+  --tinta: #17132a;
+  --linha: rgb(23 19 42 / 0.13);
+  --suave: rgb(23 19 42 / 0.7);
+
+  position: relative;
+  color: var(--tinta);
+  background: var(--papel);
+  font-family: "Schibsted Grotesk", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.lp ::selection { background: var(--latao); color: #1a1405; }
+.lp a { color: inherit; text-decoration: none; }
+.lp ul, .lp ol { list-style: none; }
+.lp :is(i, em) { font-style: normal; }
+.lp :focus-visible { outline: 3px solid var(--latao); outline-offset: 3px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .lp *, .lp ::before, .lp ::after { transition: none !important; }
+  .lp details::details-content { transition: none !important; }
+}
+/* O piscar de quem é desenhado (`Pessoas.jsx`); cada cena diz quando. */
+.lp-olhos { transform-box: fill-box; transform-origin: center; }
+@keyframes lp-pisca { 0%, 93%, 100% { scale: 1; } 96.5% { scale: 1 0.1; } }
+/* A escrita do logo no meio do texto (`Escrita.jsx`): `cap` é a altura das maiúsculas da letra em volta. */
+.lp-escrita { position: relative; white-space: nowrap; }
+.lp .lp-escrita svg { display: inline; width: auto; height: 0.7em; height: 1cap; overflow: visible; vertical-align: baseline; fill: currentColor; }
+.lp-escrita g + path { fill: var(--flow, var(--rosa)); transition: fill 0.35s; }
+.lp-so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── Botões ── o `styles.css` global estiliza `button`, hover inclusive; daí o
+   `.lp` na frente. */
+.lp .lp-botao {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: auto; min-height: 3.03em; padding: 0 1.45em;
+  border: 1.5px solid transparent; border-radius: 10px;
+  background: var(--latao); color: #1a1405;
+  font: 650 clamp(16px, calc(16.5 * var(--u)), 21px)/1 "Schibsted Grotesk", system-ui, sans-serif; letter-spacing: -0.01em;
+  white-space: nowrap; cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+.lp .lp-botao:hover { background: #e4c457; transform: none; }
+.lp .lp-botao:active { scale: none; background: #c9a32c; }
+.lp .lp-botao--vazado { border-color: color-mix(in srgb, currentColor 34%, transparent); background: transparent; color: inherit; } /* borda, e não sombra interna: a sombra custava 0,2 s na primeira pintura, no Windows */
+.lp .lp-botao--vazado:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.lp .lp-botao--vazado:active { background: color-mix(in srgb, currentColor 16%, transparent); }
+.lp .lp-botao--menor { min-height: 2.8em; padding: 0 1.2em; font-size: clamp(15px, calc(15 * var(--u)), 18px); }
+.lp-botoes { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ── Topo ── a cor dele é a da seção que está passando por baixo (`data-topo`). */
+.lp-topo {
+  position: fixed; inset: 0 0 auto; z-index: 30;
+  display: flex; align-items: center; gap: 34px;
+  height: var(--topo); padding: 0 var(--borda);
+  color: #fff; font-size: clamp(15px, calc(15.5 * var(--u)), 18.5px); font-weight: 550;
+  transition: color 0.35s;
+}
+/* O que rola por baixo do topo se desfaz na cor da seção, em vez de ser cortado por uma barra. */
+.lp-topo::before { content: ""; position: absolute; inset: 0 0 -12px; z-index: -1; background: linear-gradient(var(--fundo, transparent) 68%, transparent); }
+.lp-topo__marca { position: relative; display: block; height: 2em; aspect-ratio: 300 / 64; margin-right: 14px; }
+.lp-topo__marca img { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 0.35s; }
+.lp-topo__marca img + img { opacity: 0; }
+.lp-topo nav { display: flex; gap: 2em; margin-right: auto; }
+.lp-topo nav a, .lp-topo__entrar { padding: 8px 0; text-underline-offset: 6px; text-decoration-thickness: 1.5px; }
+.lp-topo nav a:hover, .lp-topo__entrar:hover { text-decoration: underline; }
+.lp[data-topo="roxo"] .lp-topo { --fundo: var(--roxo); }
+.lp[data-topo="preto"] .lp-topo { --fundo: var(--preto); }
+.lp:is([data-topo="noite"], [data-topo="fim"]) .lp-topo { --fundo: var(--noite); }
+.lp[data-topo="manha"] .lp-topo { --fundo: #a699ef; }
+.lp[data-topo="folha"] .lp-topo { --fundo: var(--papel); }
+.lp[data-topo="latao"] .lp-topo { --fundo: var(--latao); }
+/* O "flow" da escrita no menu: o rosa da marca some no roxo, no latão e no lilás da manhã. */
+.lp[data-topo~="roxo"] .lp-topo { --flow: #ffb8d3; }
+.lp:is([data-topo="ceu"][data-ceu="claro"], [data-topo="manha"], [data-topo~="latao"]) .lp-topo { --flow: #a3083f; }
+/* Na abertura, quem decide é o céu. */
+.lp:is([data-topo="ceu"][data-ceu="claro"], [data-topo="manha"], [data-topo="folha"], [data-topo~="latao"], [data-topo="lilas"]) .lp-topo { color: var(--tinta); }
+.lp:is([data-topo="ceu"][data-ceu="claro"], [data-topo="manha"], [data-topo="folha"], [data-topo~="latao"], [data-topo="lilas"]) .lp-topo__marca img { opacity: 0; }
+.lp:is([data-topo="ceu"][data-ceu="claro"], [data-topo="manha"], [data-topo="folha"], [data-topo~="latao"], [data-topo="lilas"]) .lp-topo__marca img + img { opacity: 1; }
+.lp[data-topo~="latao"] .lp-topo .lp-botao { background: var(--tinta); color: #fff; }
+.lp[data-topo~="latao"] .lp-topo__marca img { filter: brightness(0); } /* o prédio do logo é da cor do fundo */
+
+/* ── Rodapé ── */
+/* O rodapé continua a rua desenhada no canvas às 20h (`corDaRua`, em `cidade.js`). */
+.lp-rodape { position: relative; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: calc(40 * var(--n)); padding: calc(44 * var(--n)) var(--borda) calc(36 * var(--n)); background: #0e0b1c; font-size: calc(15.5 * var(--n)); line-height: 1.5; color: rgb(255 255 255 / 0.78); }
+.lp-rodape__marca img { display: block; width: auto; height: calc(32 * var(--n)); margin-bottom: calc(16 * var(--n)); }
+.lp-rodape__marca a { display: inline-block; margin-top: calc(10 * var(--n)); color: #fff; }
+.lp-rodape strong { display: block; margin-bottom: calc(8 * var(--n)); font-weight: 650; color: #fff; }
+.lp-rodape li a { display: inline-block; padding: calc(4 * var(--n)) 0; }
+.lp-rodape a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.lp-rodape__pe { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: calc(32 * var(--n)); margin-top: calc(16 * var(--n)); padding-top: calc(22 * var(--n)); border-top: 1px solid rgb(255 255 255 / 0.16); font-size: calc(14 * var(--n)); }
+.lp-rodape .dl-efeitos, .lp-rodape .dl-efeitos__grupo { display: flex; align-items: center; gap: calc(6 * var(--n)) calc(12 * var(--n)); }
+.lp-rodape .dl-efeitos button { width: auto; padding: calc(5 * var(--n)) calc(10 * var(--n)); border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; }
+.lp-rodape .dl-efeitos button:hover { background: rgb(255 255 255 / 0.1); transform: none; }
+.lp-rodape .dl-efeitos .is-ativo { background: rgb(255 255 255 / 0.16); color: #fff; }
+
+/* ── O topo e o rodapé no celular ── o logo, o botão do teste e o menu, que abre a lista de links na tela toda. */
+.lp-topo nav { position: static; width: auto; height: auto; margin: 0 auto 0 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; } /* o que o navegador põe em `[popover]` */
+.lp-topo nav .lp-topo__entrar, .lp .lp-topo__menu { display: none; }
+@media (max-width: 899px) {
+  .lp { --topo: 62px; }
+  .lp-topo { gap: 10px; }
+  .lp-topo__marca { height: 26px; margin-right: auto; }
+  .lp-topo > .lp-topo__entrar { display: none; }
+  .lp .lp-topo .lp-botao { min-height: 40px; padding: 0 14px; font-size: 15px; }
+  .lp .lp-topo__menu { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; background: none; color: inherit; }
+  .lp .lp-topo__menu:hover { background: none; transform: none; }
+  .lp-topo__menu > * { grid-area: 1 / 1; }
+  .lp-topo__menu > svg + svg { display: none; }
+  .lp-topo nav { display: none; }
+  .lp-topo nav:popover-open {
+    position: fixed; inset: var(--topo) 0 0; display: flex; flex-direction: column; gap: 4px;
+    box-sizing: border-box; width: 100%; height: auto; max-width: none; max-height: none; padding: 9vh 28px 28px; overflow: auto;
+    background: var(--noite); color: #fff; --flow: var(--rosa);
+    font: 700 38px/1.1 "Schibsted Grotesk", system-ui, sans-serif; letter-spacing: -0.035em;
+    transition: opacity 0.25s; @starting-style { opacity: 0; }
+  }
+  /* Aberto, o topo fica por cima, da cor do menu, e o ícone vira o de fechar. */
+  .lp .lp-topo:has(nav:popover-open) { --fundo: var(--noite); color: #fff; transition: none; }
+  .lp .lp-topo:has(nav:popover-open)::before { bottom: 0; background: var(--noite); }
+  .lp.lp .lp-topo:has(nav:popover-open) .lp-topo__marca img { opacity: 1; filter: none; }
+  .lp.lp .lp-topo:has(nav:popover-open) .lp-topo__marca img + img { opacity: 0; }
+  .lp .lp-topo:has(nav:popover-open) .lp-botao { background: var(--latao); color: #1a1405; }
+  .lp-topo:has(nav:popover-open) .lp-topo__menu > svg { display: none; }
+  .lp-topo:has(nav:popover-open) .lp-topo__menu > svg + svg { display: block; }
+  .lp-topo nav:popover-open a { display: block; padding: 11px 0; }
+  .lp-topo nav:popover-open .lp-topo__entrar { margin-top: 18px; padding-top: 28px; border-top: 1px solid rgb(255 255 255 / 0.18); font-size: 24px; }
+
+  .lp-rodape { grid-template-columns: 1fr 1fr; gap: 32px 20px; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+  .lp-rodape__marca, .lp-rodape > nav:nth-of-type(1) { grid-column: auto; }
+  .lp-rodape__marca { grid-column: 1 / -1; }
+  .lp-rodape li a { padding: 9px 0; }
+  .lp-rodape__pe { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .lp-rodape :is(.dl-efeitos, .dl-efeitos__grupo) { flex-wrap: wrap; }
+  .lp-rodape .dl-efeitos button { padding: 10px 12px; }
+}

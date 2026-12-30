@@ -4,8 +4,8 @@ import { COMPLETO, LEVE, MINIMO, useCapacidade } from "../utils/capacidadeDaMaqu
 /* ────────────────────────────────────────────────────────────────────────────
    O orçamento de efeitos da landing, disponível para quem estiver dentro dela.
 
-   Contexto, e não props, porque a página é uma árvore funda: o botão especular
-   está a seis níveis do topo e não tem nada a ver com detecção de hardware. O
+   Contexto, e não props, porque a página é uma árvore funda: cada cena está a
+   vários níveis do topo e não tem nada a ver com detecção de hardware. O
    projeto evita contexto por padrão — mas este é o mesmo caso do
    `showcase/contexto.jsx`: um valor que TODA a árvore consulta e nenhum nível
    intermediário deveria conhecer.

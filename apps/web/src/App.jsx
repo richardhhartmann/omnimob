@@ -138,7 +138,7 @@ const DemoPage = telaTardia(() =>
   import("./pages/DemoPage.jsx").then((m) => ({ default: m.DemoPage })));
 
 /* Enquanto o pedaço desce. Fundo sólido e nada mais: a landing tem tela de
-   abertura própria (`OmnimobSplash`), e um segundo indicador antes dela seria
+   entrada própria (o logo se montando), e um segundo indicador antes dela seria
    duas esperas encavaladas para o mesmo carregamento.
 
    O que ele acrescenta é invisível daqui: `useEsperaDeTela` avisa a barra do

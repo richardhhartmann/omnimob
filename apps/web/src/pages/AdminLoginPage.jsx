@@ -1,15 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { adminApi, setAdminToken } from "../api";
-import { CascaDeAcesso } from "../components/CascaDeAcesso.jsx";
-import { Button, Field, useSaidaDeAuth } from "../styles/omnimobKit";
+import { Campo, CascaDeAcesso } from "../components/CascaDeAcesso.jsx";
+import { useSaidaDeAuth } from "../styles/omnimobKit";
 
 /* Login do painel super-admin.
 
    Mesma casca do login do cliente (`CascaDeAcesso`), com `tom="admin"`: o que
-   muda é a paleta, a cor do fluido e o recado. A tela tinha uma casca própria,
-   escrita à mão, e as duas já haviam divergido em padding, tamanho de título e
-   fundo — ver o cabeçalho do componente.
+   muda é a paleta, a hora da cidade e o recado.
 
    ── DUAS ETAPAS QUANDO HÁ SEGUNDO FATOR ──
 
@@ -95,48 +93,46 @@ export function AdminLoginPage({ onLogin }) {
     return (
       <CascaDeAcesso
         tom="admin"
-        eyebrow="VERIFICAÇÃO EM DUAS ETAPAS"
-        strong="Digite o código"
-        soft="do seu aplicativo."
+        titulo="Digite o código do seu aplicativo."
         descricao="São seis dígitos, e eles trocam a cada 30 segundos. Sem o celular, use um dos códigos de recuperação."
         error={error}
         saindo={saindo}
         onSubmit={handleCodigo}
-        nota="// o código vale uma vez só"
+        nota="O código vale uma vez só."
         rodape={
           <button
             type="button"
-            className="ax-alt ax-voltar"
+            className="ax-link"
             onClick={() => { setDesafio(null); setCodigo(""); setError(""); }}
           >
             Voltar e digitar a senha
           </button>
         }
       >
-        <Field label="Código" hint="Ou um código de recuperação, no formato XXXXX-XXXXX.">
-          <input
-            className="dl-input ax-codigo"
-            value={codigo}
-            onChange={(e) => setCodigo(e.target.value)}
-            required
-            /* `one-time-code` é o que faz o iOS e o Android oferecerem o código
-               copiado; `off` no autocorretor porque ele "conserta" o hífen do
-               código de recuperação. */
-            autoComplete="one-time-code"
-            autoCorrect="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            inputMode="text"
-            maxLength={11}
-            placeholder="000000"
-            autoFocus
-            disabled={loading}
-          />
-        </Field>
+        <Campo
+          key="codigo" /* sem isto o React reaproveita o campo do e-mail, e o `autoFocus` não acontece */
+          rotulo="Código"
+          dica={"Ou um código de recuperação, no formato XXXXX\u2011XXXXX."} /* hífen que não quebra a linha */
+          className="ax-codigo"
+          value={codigo}
+          onChange={(e) => setCodigo(e.target.value)}
+          required
+          /* `one-time-code` é o que faz o iOS e o Android oferecerem o código
+             copiado; `off` no autocorretor porque ele "conserta" o hífen do
+             código de recuperação. */
+          autoComplete="one-time-code"
+          autoCorrect="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          inputMode="text"
+          maxLength={11}
+          placeholder="000000"
+          autoFocus
+        />
 
-        <Button as="button" type="submit" variant="primary" className="dl-btn--block" disabled={loading}>
+        <button type="submit" className="lp-botao" disabled={loading}>
           {loading ? "Conferindo…" : "Confirmar"}
-        </Button>
+        </button>
       </CascaDeAcesso>
     );
   }
@@ -144,49 +140,34 @@ export function AdminLoginPage({ onLogin }) {
   return (
     <CascaDeAcesso
       tom="admin"
-      eyebrow="ACESSO RESTRITO"
-      strong="Painel"
-      soft="Super-Admin."
+      titulo="Painel super-admin."
+      descricao="Acesso restrito e monitorado. Use as credenciais da plataforma."
       error={error}
       aviso={aviso}
       saindo={saindo}
       onSubmit={handleSenha}
-      nota="// acesso monitorado · use as credenciais da plataforma"
-      rodape={<Link to="/login" className="ax-alt">É de uma imobiliária? Entrar no painel do cliente</Link>}
+      rodape={<Link to="/login" className="ax-link">É de uma imobiliária? Entre no painel do cliente</Link>}
     >
-      <Field label="E-mail">
-        <input
-          className="dl-input"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          autoComplete="username"
-          placeholder="super@omnimob.app"
-          disabled={loading}
-        />
-      </Field>
+      <Campo
+        rotulo="E-mail"
+        type="email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        required
+        autoComplete="username"
+      />
+      <Campo
+        rotulo="Senha"
+        type="password"
+        value={senha}
+        onChange={(e) => setSenha(e.target.value)}
+        required
+        autoComplete="current-password"
+      />
 
-      <Field label="Senha">
-        <input
-          className="dl-input"
-          type="password"
-          value={senha}
-          onChange={(e) => setSenha(e.target.value)}
-          required
-          autoComplete="current-password"
-          placeholder="••••••••"
-          disabled={loading}
-        />
-      </Field>
-
-      {/* Botão branco, e não o acento: é o mesmo par de cores que o painel
-          super-admin usa por dentro, e ele não deve parecer o botão do cliente
-          — as duas telas são parecidas de propósito, mas a ação principal é a
-          de sistemas diferentes. */}
-      <Button as="button" type="submit" variant="primary" className="dl-btn--block" disabled={loading}>
+      <button type="submit" className="lp-botao" disabled={loading}>
         {loading ? "Entrando…" : "Entrar"}
-      </Button>
+      </button>
     </CascaDeAcesso>
   );
 }

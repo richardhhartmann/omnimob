@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { MINIMO, nivelManual } from "../utils/capacidadeDaMaquina";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Kit visual Omnimob — base compartilhada pelas telas que usam a identidade da
@@ -35,21 +36,20 @@ export function reduzirMovimento() {
 
 /* Saída animada das telas de autenticação.
 
-   `sair(aoTerminar)` marca a tela como saindo — as classes `.auth-leaving`,
-   `.auth-card` e `.auth-shapes` (definidas em styles.css) cuidam do resto — e
-   só chama `aoTerminar` quando a animação acaba. Esperar importa: quem entra
-   nessa função troca a sessão, o que troca a rota e desmonta esta página; sem
-   a espera a animação seria cortada no primeiro quadro.
+   `sair(aoTerminar)` marca a tela como saindo — o `CascaDeAcesso` cuida do
+   resto — e só chama `aoTerminar` quando a animação acaba. Esperar importa:
+   quem entra nessa função troca a sessão, o que troca a rota e desmonta esta
+   página; sem a espera a animação seria cortada no primeiro quadro.
 
-   Com movimento reduzido não há animação, então segue direto. */
-export function useSaidaDeAuth(duracao = 620) {
+   Com movimento reduzido, ou animações em "Nenhuma", segue direto. */
+export function useSaidaDeAuth(duracao = 1100) {
   const [saindo, setSaindo] = useState(false);
   const timer = useRef(null);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
   function sair(aoTerminar) {
-    if (reduzirMovimento()) { aoTerminar(); return; }
+    if (reduzirMovimento() || nivelManual() === MINIMO) { aoTerminar(); return; }
     setSaindo(true);
     timer.current = setTimeout(aoTerminar, duracao);
   }

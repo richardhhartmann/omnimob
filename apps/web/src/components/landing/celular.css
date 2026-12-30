@@ -1,0 +1,218 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   A landing no celular (e no tablet em pé). São as mesmas cenas e o mesmo roteiro do
+   computador, com outra diagramação: a mesa passa a ser uma prancheta de 390×700, o
+   texto fica no alto e o desenho embaixo dele.
+
+   `--u` é 1px num celular de 390px. Com animação a cena precisa caber na tela que
+   sobra com a barra do navegador aberta (`svh`); o palco ocupa a tela sem ela (`vh`).
+   ════════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 899px) {
+  .lp-venda, .lp-venda [data-animada] {
+    --u: min(100vw / 390, 1.3px);
+    --k: tan(atan2(var(--u), 1px));
+    --borda: max(20px, calc((100vw - 390 * var(--u)) / 2 + 24 * var(--u)));
+  }
+  .lp-venda { --topo: clamp(52px, 8.8svh, 62px); }
+  .lp-venda [data-animada] { --u: min(100vw / 390, 100svh / 700); }
+
+  .lp-venda .lp-mesa { left: calc(50% - 195px); top: calc((100svh - 700 * var(--u)) * 0.3 + 350 * var(--u) - 350px); width: 390px; height: 700px; } /* na tela comprida, a sobra vai mais para baixo */
+  .lp-venda .lp-cena { align-items: flex-start; }
+  .lp-venda section:not([data-animada]) :is(.lp-palco, .lp-cena, .lp-cidade) { height: calc(700 * var(--u)); }
+  .lp-venda section:not([data-animada]) .lp-mesa { top: calc(50% - 350px); }
+  .lp-venda .lp-abertura:not([data-animada]) .lp-palco { height: auto; } /* são três cenas, uma embaixo da outra */
+  .lp-venda section:not([data-animada]) .lp-rola { display: none; }
+  .lp-venda .lp-elevador:not([data-animada]) .lp-palco { height: calc(900 * var(--u)); } /* sem a descida, o térreo precisa caber */
+  .lp-venda .lp-elevador:not([data-animada]) .lp-mesa { top: calc(350 * var(--u) - 350px); }
+  .lp-venda .lp-carrossel:not([data-animada]) .lp-parede { align-items: flex-start; padding-top: 80px; }
+  .lp-venda .lp-carrossel:not([data-animada]) .lp-peca--abre { width: 300px; }
+
+  .lp-venda .lp-texto { width: calc(342 * var(--u)); padding-top: calc(var(--topo) + 18 * var(--u)); }
+  .lp-venda .lp-texto h1 { font-size: calc(42.5 * var(--u)); line-height: 1; }
+  .lp-venda .lp-texto h2 { font-size: calc(35 * var(--u)); }
+  .lp-venda .lp-texto time { margin-bottom: 0.6em; font-size: calc(14.5 * var(--u)); }
+  .lp-venda .lp-texto p { margin-top: 0.8em; font-size: calc(16 * var(--u)); line-height: 1.45; }
+  .lp-venda .lp-texto .lp-nota { font-size: calc(13.5 * var(--u)); }
+  .lp-venda main .lp-botao, .lp-venda .lp-fim .lp-botao { font-size: max(16.5px, 15.5 * var(--u)); }
+
+  /* ── 1. Abertura ── a cidade some atrás do texto, e o 142 fica embaixo dele. */
+  .lp-venda :is(.lp-heroi, .lp-fim) .lp-texto { isolation: isolate; }
+  :is(.lp-heroi, .lp-fim) .lp-texto::before { content: ""; position: absolute; z-index: -1; inset: -80px calc(-1 * var(--borda)) -90px; background: linear-gradient(rgb(11 10 22 / 0.94) 72%, transparent); }
+  .lp-heroi .lp-botao { width: 100%; }
+  .lp-heroi .lp-botao--vazado, .lp-fim .lp-botao--vazado { display: none; } /* a demonstração é só no computador */
+  .lp-heroi .lp-texto .lp-nota { text-align: center; }
+  .lp-venda .lp-rola { inset: auto 0 calc(100vh - 100svh + 14px); }
+  .lp-venda .lp-marcador { gap: 8px; font-size: 13.5px; }
+  .lp-venda .lp-marcador i { width: 20px; }
+  .lp-venda .lp-vista > b { height: calc(44 * var(--u)); font-size: calc(16.5 * var(--u)); padding-right: calc(18 * var(--u)); clip-path: inset(0 calc((100% - 44 * var(--u)) * (1 - var(--abre, 1))) 0 0 round calc(22 * var(--u))); }
+  .lp-venda .lp-vista svg { width: calc(34 * var(--u)); height: calc(34 * var(--u)); padding: calc(7.5 * var(--u)); }
+
+  .lp-mobilia h2 br + br { display: none; }
+
+  /* O ponteiro vira o toque do dedo. */
+  .lp-venda .lp-cursor { box-sizing: border-box; width: 38px; height: 38px; margin: -19px; border: 2px solid #fff; border-radius: 50%; background: rgb(23 19 42 / 0.42); }
+  .lp-venda .lp-cursor path { display: none; }
+  .lp-venda .lp-dedo .lp-cursor { transform-origin: 50% 50%; }
+
+  .lp-venda .lp-ficha { left: 18px; top: 256px; width: 354px; height: 438px; }
+  .lp-venda .lp-ficha__topo { height: 48px; padding: 0 16px; }
+  .lp-venda .lp-ficha__topo ol { gap: 7px; font-size: 0; }
+  .lp-venda .lp-ficha__topo li { gap: 0; }
+  .lp-venda .lp-ficha__topo li i { width: 20px; height: 20px; }
+  .lp-venda .lp-ficha__fotos { left: 16px; top: 60px; }
+  .lp-venda :is(.lp-ficha__fotos, .lp-ficha__foto) { width: 322px; }
+  .lp-venda .lp-ficha__foto { height: 136px; }
+  .lp-venda :is(.lp-ficha__mini, .lp-ficha__ia, .lp-ficha__detalhes, .lp-ficha__campos > .lp-campo--alto) { display: none; }
+  .lp-venda .lp-ficha__campos { left: 16px; top: 207px; width: 322px; gap: 9px; }
+  .lp-venda .lp-campo > span { margin-bottom: 3px; }
+  .lp-venda .lp-campo > b { height: 32px; padding: 0 10px; }
+  .lp-venda .lp-ficha__pe { height: 54px; padding: 0 16px; }
+
+  .lp-venda .lp-cortina { left: 12px; top: 356px; width: 366px; height: 274.5px; }
+  .lp-venda .lp-cortina__selo { height: 32px; padding: 0 12px; font-size: 13.5px; }
+  .lp-venda .lp-cortina__selo { right: 12px; top: 12px; }
+  .lp-venda .lp-cortina__depois .lp-cortina__selo { left: 12px; right: auto; }
+
+  /* ── 2. O carrossel ── a legenda fica parada no alto, e as peças passam embaixo (`girarNoCelular`). */
+  .lp-venda .lp-parede { gap: 34px; padding: 0 20px; perspective: 1100px; }
+  .lp-venda .lp-peca:not(.lp-peca--texto) { margin-inline: 0; }
+  .lp-venda .lp-peca--texto { width: 342px; margin: 0; }
+  .lp-venda [data-animada] .lp-peca--texto { position: absolute; left: 24px; top: 78px; }
+  .lp-venda .lp-peca--texto h3 { font-size: 30px; }
+  .lp-venda .lp-peca--texto p { margin-top: 10px; font-size: 16px; line-height: 1.42; }
+  .lp-venda .lp-peca--texto .lp-nota { margin-top: 8px; font-size: 13.5px; }
+  .lp-venda .lp-peca--abre time { margin-bottom: 10px; font-size: 14.5px; }
+  .lp-venda .lp-peca--abre h2 { font-size: 57px; }
+  .lp-venda .lp-peca--abre p { margin-top: 16px; font-size: 17px; }
+  .lp-venda .lp-fala { width: max-content; max-width: 210px; font-size: 18px; white-space: normal; }
+  .lp-venda .lp-baixou { width: 342px; }
+  .lp-venda [data-animada] .lp-baixou { left: 24px; top: 74px; }
+  .lp-venda .lp-baixou h3 { font-size: 42px; }
+  .lp-venda .lp-baixou p { margin-top: 8px; font-size: 16px; }
+  .lp-venda .lp-baixou .lp-nota { margin-top: 12px; font-size: 13px; line-height: 1.42; }
+  .lp-venda .lp-etiqueta { grid-template-columns: 62px 1fr auto; gap: 6px 12px; margin-top: 14px; padding: 12px; }
+  .lp-venda .lp-etiqueta img { width: 62px; height: 46px; }
+  .lp-venda .lp-etiqueta > span:not(.lp-acao) { font-size: 15px; }
+  .lp-venda .lp-etiqueta small { font-size: 13px; }
+  .lp-venda .lp-etiqueta b { font-size: 38px; }
+
+  /* ── 3. Marina ── a rua tem a régua dela, na metade do tamanho. */
+  .lp-venda .lp-marina { --chao: calc(58 * var(--u)); }
+  .lp-venda .lp-marina__rua { --u: min(100vw / 780, 0.65px); }
+  .lp-venda [data-animada] .lp-marina__rua { --u: min(100vw / 780, 100svh / 1400); }
+  .lp-venda .lp-passante { --x: 286; }
+  .lp-venda .lp-marina .lp-marina__texto { width: calc(342 * var(--u)); padding-top: calc(var(--topo) + 18 * var(--u)); }
+  .lp-venda .lp-marina .lp-marina__fala { margin-top: calc(12 * var(--u)); font-size: calc(22 * var(--u)); line-height: 1.44; }
+
+  /* ── 5. O elevador ── o corte do prédio ocupa a tela de lado a lado, debaixo do texto. */
+  .lp-venda .lp-mostrador { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+  .lp-venda .lp-elevador .lp-palco { z-index: 0; }
+  .lp-venda .lp-torre { --andar: 226px; left: -200px; top: 384px; width: 790px; height: 900px; border-top: 8px solid #4a3d8d; overflow: hidden; overflow: clip; background: #100c22; }
+  .lp-venda .lp-torre__andares { top: 34px; border: 0; }
+  .lp-venda .lp-torre__andares::after { display: none; }
+  .lp-venda .lp-torre__andares::before { inset-inline: 0; }
+  .lp-venda .lp-andar { padding: 0; background: linear-gradient(#2f2660, #2f2660) 206px 0 / 3px 100% no-repeat, linear-gradient(#2f2660, #2f2660) 344px 0 / 3px 100% no-repeat, #100c22; }
+  .lp-venda .lp-sala { inset: 0 0 14px 354px; }
+  .lp-venda .lp-sala > strong { left: 14px; top: 12px; font-size: 29px; }
+  .lp-venda .lp-sala > small { left: 15px; top: 46px; font-size: 13px; }
+  .lp-venda .lp-sala > svg { left: 4px; width: 230px; height: 108px; }
+  .lp-venda .lp-sala .lp-negocio { right: auto; left: 76px; top: 64px; width: 148px; padding: 8px 10px; font-size: 12.5px; }
+  .lp-venda .lp-negocio b { font-size: 14.5px; }
+  .lp-venda .lp-sala .lp-negocio ~ .lp-negocio { display: none; }
+  .lp-venda .lp-cabine { left: 214px; top: 38px; width: 126px; height: 208px; padding: 22px 7px 0; }
+  .lp-venda .lp-cabine__cabos { height: 1130px; }
+  .lp-venda .lp-negocio--142 { padding: 6px 6px 9px; font-size: 12.5px; letter-spacing: -0.03em; white-space: nowrap; }
+  .lp-venda .lp-negocio--142 img { height: 74px; margin-bottom: 6px; }
+  .lp-venda .lp-negocio--142 b { font-size: 17px; }
+  .lp-venda .lp-sala .lp-trava { left: 12px; right: auto; bottom: 14px; width: 212px; height: 104px; padding: 12px 14px; }
+  .lp-venda .lp-sala .lp-trava__cadeado { position: absolute; right: 4px; top: -58px; width: 46px; height: 46px; }
+  .lp-venda .lp-sala .lp-trava__cadeado svg { width: 24px; }
+  .lp-venda .lp-sala .lp-trava ul { gap: 7px; font-size: 13.5px; }
+  .lp-venda .lp-sala .lp-trava li { gap: 8px; }
+
+  /* ── 6. A papelada ── em cada folha, o texto em cima e o desenho embaixo. */
+  .lp-venda .lp-pilha__abre { left: 24px; top: 84px; }
+  .lp-venda .lp-pilha__abre time { font-size: 14.5px; }
+  .lp-venda .lp-pilha__abre h2 { margin-top: 10px; font-size: 74px; }
+  .lp-venda .lp-folha { left: 10px; top: 72px; width: 370px; height: 640px; display: block; padding: 24px 22px 0; border-radius: 22px 22px 0 0; }
+  .lp-venda [data-animada] .lp-folha { height: 860px; } /* desce até o fim da tela, com ou sem a barra do navegador */
+  .lp-venda .lp-folha h3 { font-size: 31px; }
+  .lp-venda .lp-folha time { margin-bottom: 6px; font-size: 14px; }
+  .lp-venda .lp-folha__texto p { margin-top: 10px; font-size: 15.5px; line-height: 1.42; }
+  .lp-venda .lp-folha__texto .lp-nota { margin-top: 8px; font-size: 13px; }
+  .lp-venda .lp-contrato { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--linha); font-size: 15px; line-height: 1.6; }
+  .lp-venda .lp-contrato h4 { margin-bottom: 10px; font-size: 18px; }
+  .lp-venda .lp-contrato p { margin-bottom: 7px; }
+  .lp-venda .lp-contrato > p:last-of-type { display: none; }
+  .lp-venda .lp-falta { left: 20px; top: 176px; width: 286px; padding: 13px; }
+  .lp-venda .lp-falta::before { left: 28px; }
+  .lp-venda .lp-assina { gap: 26px 20px; margin-top: 24px; }
+  .lp-venda .lp-assina .lp-trava { gap: 18px; padding: 18px; }
+  .lp-venda .lp-assina .lp-trava ul { font-size: 14.5px; }
+  .lp-venda .lp-assina .lp-trava__cadeado { width: 62px; height: 62px; }
+  .lp-venda .lp-assinatura > svg { height: 82px; }
+  .lp-venda .lp-assinatura > svg > path { stroke-width: 5; }
+  .lp-venda .lp-assinatura span { margin-top: 9px; font-size: 16px; }
+  .lp-venda .lp-assinatura small { font-size: 13.5px; }
+  .lp-venda .lp-comissao { margin-top: 14px; }
+  .lp-venda .lp-comissao__conta { font-size: 17px; line-height: 42px; }
+  .lp-venda .lp-comissao__conta label { display: block; }
+  .lp.lp-venda .lp-comissao__conta input { height: 36px; }
+  .lp-venda .lp-comissao__total { height: 66px; margin: 2px 0 10px -3px; font-size: min(68px, 600px / var(--letras)); line-height: 66px; }
+  .lp-venda .lp-fachada { height: 26px; }
+  .lp-venda .lp-feixe { height: 38px; }
+  .lp-venda .lp-feixe span { font-size: 13px; }
+  .lp-venda .lp-barra { height: 62px; }
+  .lp-venda .lp-barra label { font-size: 22px; }
+  .lp.lp-venda .lp-barra label input { height: 42px; }
+  .lp-venda .lp-partes { grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; font-size: 13.5px; line-height: 1.35; }
+  .lp-venda .lp-partes b { font-size: min(25px, 200px / var(--letras)); line-height: 32px; }
+  .lp-venda .lp-papelada:not([data-animada]) > .lp-palco { height: calc(2240 * var(--u)); }
+  .lp-venda .lp-papelada:not([data-animada]) .lp-mesa { top: 0; }
+  .lp-venda .lp-papelada:not([data-animada]) .lp-folha { top: 270px; border-radius: 22px; }
+  .lp-venda .lp-papelada:not([data-animada]) .lp-folha--assina { top: 926px; }
+  .lp-venda .lp-papelada:not([data-animada]) .lp-folha--comissao { top: 1582px; }
+
+  /* ════ As seções calmas ════ */
+  .lp-venda .lp-secao { padding: 76px var(--borda); }
+  .lp-venda .lp-papelada + .lp-secao { padding-top: calc(60px + var(--ondas)); }
+  .lp-venda .lp-secao h2 { font-size: calc(37 * var(--n)); }
+
+  .lp-venda .lp-quadro-de-chaves { grid-template-columns: minmax(0, 1fr); margin-top: 40px; }
+  .lp-venda .lp-quadro-de-chaves li { grid-template-columns: calc(64 * var(--n)) 1fr; min-height: calc(136 * var(--n)); padding: 0 0 calc(26 * var(--n)); }
+  .lp-venda .lp-relatos ul { columns: 1; margin-top: 32px; }
+
+  .lp-venda .lp-planos__abre { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .lp-venda .lp-planos__folha { --n: 1px; margin-top: 28px; }
+  .lp-venda .lp-planos__abas { display: grid; }
+  .lp-venda .lp-planos__folha > table > thead, .lp-venda .lp-planos__folha > table > thead > tr { display: block; }
+  .lp-venda .lp-planos__folha > table { display: block; }
+  .lp-venda .lp-planos__folha > table > tbody { display: table; width: 100%; table-layout: fixed; }
+  .lp-venda .lp-planos colgroup { display: none; }
+  .lp-venda .lp-planos__folha > table > thead > tr > * { display: block; height: auto; padding: 20px; }
+  .lp-venda .lp-planos__canto { padding-bottom: 0 !important; }
+  .lp-venda .lp-planos :is(th, td).is-destaque { background: none; }
+  .lp-venda :is(.lp-planos__desc, .lp-planos__nota) { min-height: 0; }
+  .lp-venda .lp-planos__preco { margin-top: 12px; }
+  .lp-venda .lp-planos tbody :is(th, td) { padding: 12px 20px; }
+  .lp-venda .lp-planos tbody td { width: 60px; padding-left: 0; }
+  .lp-venda .lp-planos__resto thead { display: none; }
+  .lp-venda .lp-planos__folha[data-vista="0"] tr > :is(:nth-child(3), :nth-child(4)),
+  .lp-venda .lp-planos__folha[data-vista="1"] tr > :is(:nth-child(2), :nth-child(4)),
+  .lp-venda .lp-planos__folha[data-vista="2"] tr > :is(:nth-child(2), :nth-child(3)) { display: none; }
+
+  .lp-venda .lp-duvidas { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 12px; }
+  .lp-venda .lp-duvidas > div:first-child { position: static; }
+  .lp-venda .lp-duvidas summary { padding: 19px 40px 19px 0; font-size: 18px; }
+  .lp-venda .lp-duvidas details p { padding: 0 12px 24px 0; font-size: 16.5px; }
+
+  /* ── 8. O fim ── */
+  .lp-venda .lp-fim .lp-texto { width: calc(342 * var(--u)); }
+  .lp-venda .lp-fim h2 { font-size: calc(39 * var(--u)); }
+  .lp-venda .lp-fim[data-animada] .lp-cena { place-content: start; }
+  .lp-venda .lp-fim:not([data-animada]) .lp-cena { gap: 0; height: auto; padding-bottom: calc(300 * var(--u)); }
+  .lp-venda .lp-fim:not([data-animada]) :is(.lp-palco, .lp-cidade) { height: 100%; }
+  .lp-venda .lp-fim:not([data-animada]) .lp-texto::before { display: none; }
+  .lp-venda .lp-fim:not([data-animada]) .lp-cena::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(rgb(11 10 22 / 0.94) 58%, transparent 82%); }
+  .lp-venda .lp-fim:not([data-animada]) .lp-texto { z-index: 1; }
+  .lp-venda .lp-fim .lp-botao { width: 100%; }
+}
