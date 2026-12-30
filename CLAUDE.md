@@ -1486,7 +1486,7 @@ tokens e a mesma cidade.
 | `npm run leads-parados` | Avisa a imobiliária e os responsáveis dos leads esquecidos há mais de `leadParadoHoras`. Ensaio por padrão; `--aplicar` envia. Um aviso por silêncio — a marca é no lead |
 | `npm run relatorio` | Relatório mensal por e-mail aos clientes Profissional/Premium. Ensaio por padrão; `--aplicar` envia. `--mes=7 --ano=2026` escolhe o período |
 | `npm run stripe:limpar -- --slug=…` | Cancela assinaturas do slug no Stripe |
-| `npm run stripe:precos -- --basico=99 --profissional=199 --premium=299 --flow=50` | Muda o preço dos planos: cria os 12 preços no Stripe (o ano custa nove meses) e imprime as variáveis. Ensaio por padrão; `--aplicar` cria. `INFISICAL_ENV=prod` para produção. **O site só muda quando as variáveis entram no Render**, que não lê o cofre |
+| `npm run stripe:precos -- --basico=99 --profissional=199 --premium=299 --flow=50` | Muda o preço dos planos: cria os 12 preços no Stripe (o ano custa nove meses) e imprime as variáveis. Ensaio por padrão; `--aplicar` cria. `INFISICAL_ENV=prod` para produção. Grave-as no ambiente `prod` do Infisical, que sincroniza sozinho com o Render (o cofre inteiro, e não só o que mudou: variável editada direto no Render volta ao valor do cofre). **O site só muda quando a API reinicia** |
 | `npm run prisma:seed:dev` | Imobiliárias de exemplo + catálogos |
 | `npm run versao` | A versão do HEAD (`-- --semana AAAA-MM-DD` dá a MAIOR.SEMANA de uma terça; `-- --gravar` é o do build) |
 | `npm run vapid` | Gera o par de chaves do aviso no navegador e imprime. Uma vez por ambiente |

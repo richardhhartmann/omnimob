@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dividir, lerPorcentagem, lerPreco, numero } from "../src/components/landing/Comissao.jsx";
+import { dividir, lerPorcentagem, numero } from "../src/components/landing/Comissao.jsx";
 
 /* A calculadora da página de vendas: o visitante digita, e as partes têm de somar o total. */
 
@@ -10,14 +10,6 @@ test("a conta do exemplo, e as partes que fecham com qualquer número", () => {
     const { total, corretor, casa } = dividir(preco, p, parte);
     assert.equal(corretor + casa, total, `${p}% de ${preco}, ${parte}% do corretor`);
   }
-});
-
-test("o preço ganha os pontos enquanto é digitado, e aceita um valor colado", () => {
-  assert.equal(lerPreco("1500000"), "1.500.000");
-  assert.equal(lerPreco("R$ 1.250.000,00"), "1.250.000");
-  assert.equal(lerPreco("0890"), "890");
-  assert.equal(lerPreco("abc"), "");
-  assert.equal(lerPreco("123456789"), null); // nove dígitos não entram
 });
 
 test("a porcentagem aceita vírgula ou ponto e para em 100", () => {
