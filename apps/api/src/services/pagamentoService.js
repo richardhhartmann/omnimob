@@ -177,22 +177,22 @@ export async function diagnosticarPagamento() {
     conta = { erro: erro.message };
   }
 
-  /* Uma linha por plano E período — `PREMIUM/anual` é um preço diferente de
-     `PREMIUM/mensal` e falha por conta própria. Chave achatada porque o valor
-     desta função é ser lida por gente. */
+  /* Uma linha por plano, pacote E período — `PREMIUM/HUB/anual` é um preço
+     diferente de `PREMIUM/HUB/mensal` e falha por conta própria. Chave achatada
+     porque o valor desta função é ser lida por gente. */
   const planos = {};
-  for (const [plano, porPeriodo] of Object.entries(PRECOS)) {
-    for (const periodo of PERIODOS) {
-      const rotulo = `${plano}/${periodo}`;
-      const precoId = porPeriodo[periodo];
+  for (const plano of Object.keys(PRECOS)) {
+    for (const [pacote, periodo] of PACOTES_VALIDOS.flatMap((pac) => PERIODOS.map((per) => [pac, per]))) {
+      const rotulo = `${plano}/${pacote}/${periodo}`;
+      const precoId = idDoPreco(plano, periodo, pacote);
       if (!precoId) {
+        const variavel = `STRIPE_PRICE_${plano}${pacote === "HUB_FLOW" ? "_FLOW" : ""}${periodo === "anual" ? "_ANUAL" : ""}`;
+        // Só o mensal do Hub é obrigatório: sem os outros, aquela opção apenas não é vendida.
+        const opcional = pacote !== "HUB" || periodo === "anual";
         planos[rotulo] = {
           ok: false,
-          opcional: periodo === "anual",
-          detalhe:
-            periodo === "anual"
-              ? `Nenhum ID configurado (STRIPE_PRICE_${plano}_ANUAL). O plano segue só no mensal.`
-              : "Nenhum ID de preço configurado.",
+          opcional,
+          detalhe: `Nenhum ID de preço configurado (${variavel}).${opcional ? " Esta opção não é oferecida." : ""}`,
         };
         continue;
       }
@@ -234,8 +234,8 @@ export async function diagnosticarPagamento() {
   }
 
   const algumForaDaConta = Object.values(planos).some((p) => p.mesmaConta === false);
-  /* Anual ainda não cadastrado não é falha de configuração — é uma opção que
-     não está à venda. Sem esta ressalva o diagnóstico gritaria enquanto as
+  /* Anual ou Flow ainda não cadastrado não é falha de configuração — é uma opção
+     que não está à venda. Sem esta ressalva o diagnóstico gritaria enquanto as
      variáveis novas não existissem. */
   const pendentes = Object.values(planos).filter((p) => !p.ok && !p.opcional);
   const cicloErrado = Object.entries(planos).filter(([, p]) => p.alerta);
@@ -1041,6 +1041,42 @@ export async function precosDosPlanos() {
 
   cachePrecos = { em: Date.now(), dados: saida };
   return saida;
+}
+
+/** Os doze valores a partir do mensal de cada plano: o Omniflow soma `flow`, e o ano custa nove meses (três grátis). */
+export function tabelaDePrecos(mensais, flow) {
+  return Object.entries(mensais).flatMap(([plano, mensal]) => PACOTES_VALIDOS.flatMap((pacote) => {
+    const valor = pacote === "HUB_FLOW" ? mensal + flow : mensal;
+    return [{ plano, pacote, periodo: "mensal", valor }, { plano, pacote, periodo: "anual", valor: valor * 9 }];
+  }));
+}
+
+/**
+ * Prepara a troca de um preço. O valor de um `Price` do Stripe não se edita: nasce outro, no mesmo produto, e ele só
+ * passa a valer quando o id novo entra no ambiente. O antigo fica ativo — é o de quem já assina.
+ */
+export async function trocarPreco({ plano, pacote, periodo, valor }, { ensaio = true } = {}) {
+  const antigo = idDoPreco(plano, periodo, pacote);
+  if (!antigo) throw new Error(`${plano}/${pacote}/${periodo} não tem preço configurado.`);
+  const atual = await stripe(`/prices/${antigo}`, { method: "GET" });
+  const centavos = Math.round(valor * 100);
+  const intervalo = periodo === "anual" ? "year" : "month";
+  if (atual.recurring?.interval !== intervalo) throw new Error(`${antigo} não é um preço ${periodo}.`);
+  const base = { antigo, de: atual.unit_amount / 100, para: valor };
+  if (atual.unit_amount === centavos) return { ...base, novo: antigo };
+  if (ensaio) return { ...base, novo: null };
+  const novo = await stripe("/prices", {
+    dados: {
+      product: atual.product,
+      currency: atual.currency,
+      unit_amount: centavos,
+      recurring: { interval: intervalo },
+      nickname: atual.nickname,
+      tax_behavior: atual.tax_behavior,
+    },
+    idempotencia: `preco:${antigo}:${centavos}`,
+  });
+  return { ...base, novo: novo.id };
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

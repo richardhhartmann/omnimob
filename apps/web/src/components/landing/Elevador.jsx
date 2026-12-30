@@ -11,6 +11,7 @@ const ENTARDECER = { hora: 18.9, fachada: false, mergulho: 0, afasta: 0, sobe: 0
 
 // As silhuetas de cada sala, no mesmo desenho das janelas acesas da cidade (ver `desenharDentro`, em `cidade.js`).
 const Pessoa = ({ x, h = 134 }) => <><circle cx={x} cy={161 - h} r="11" /><rect x={x - 17} y={176 - h} width="34" height={h} rx="13" /></>;
+const AoTelefone = ({ x }) => <><path d={`M${x + 12} 50l21 7-17-25`} fill="none" stroke="#5e3414" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" /><rect x={x + 9} y="15" width="6.500" height="21" rx="3" transform={`rotate(-8 ${x + 12} 26)`} /></>;
 const Mesa = ({ x, w = 130 }) => <><rect x={x} y="90" width={w} height="7" /><rect x={x + 9} y="94" width="6" height="60" /><rect x={x + w - 15} y="94" width="6" height="60" /></>;
 const Estante = ({ x }) => <path d={`M${x} 26h64v130h-64zM${x + 6} 32v26h52v-26zM${x + 6} 65v26h52v-26zM${x + 6} 98v26h52v-26z`} fillRule="evenodd" />;
 const Planta = ({ x }) => <path d={`M${x - 11} 150l3-32h16l3 32zM${x - 2} 118q-22-14-20-40 18 10 20 40 0-34 14-52 8 28-14 52 10-18 26-20-6 18-26 20z`} />;
@@ -19,7 +20,7 @@ const Tela = ({ x }) => <path d={`M${x} 50h50v31h-50zM${x + 22} 81h6v9h-6z`} />;
 // As sete etapas reais (`api/src/services/flow/funil.js`).
 const ETAPAS = [
   { nome: "Lead", sala: <><Mesa x={70} /><Tela x={132} /><Pessoa x={96} h={108} /><Planta x={262} /></>, negocios: [["Studio na Mooca", "R$ 465.000"], ["Casa no Ipiranga", "R$ 1.120.000"]] },
-  { nome: "Contato", sala: <><Pessoa x={104} /><rect x="112" y="16" width="7" height="22" rx="3" /><Mesa x={144} w={104} /><Estante x={262} /></>, negocios: [["Casa no Butantã", "R$ 760.000"], ["Sobrado na Lapa", "R$ 980.000"]] },
+  { nome: "Contato", sala: <><Pessoa x={58} /><AoTelefone x={58} /><Mesa x={116} w={116} /><Estante x={255} /></>, negocios: [["Casa no Butantã", "R$ 760.000"], ["Sobrado na Lapa", "R$ 980.000"]] },
   { nome: "Visita", sala: <><path d="M44 14h74v142h-74zM51 21v135h60v-135z" fillRule="evenodd" /><Pessoa x={158} h={138} /><Pessoa x={204} h={126} /><Planta x={284} /></>, negocios: [["Loft na Barra Funda", "R$ 610.000"]] },
   { nome: "Proposta", sala: <><Pessoa x={68} h={108} /><Mesa x={92} w={134} /><rect x="138" y="84" width="38" height="6" /><Pessoa x={250} h={112} /></>, negocios: [["Casa em Pinheiros", "R$ 1.480.000"], ["Duplex na Saúde", "R$ 835.000"]] },
   { nome: "Negociação", sala: <><Pessoa x={66} h={130} /><Mesa x={92} w={96} /><Pessoa x={214} h={138} /><Pessoa x={262} h={126} /></>, negocios: [["Flat em Moema", "R$ 720.000"]] },

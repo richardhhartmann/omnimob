@@ -108,7 +108,8 @@ button:is(:hover, :focus-visible) {
 .lm-erro { display: block; margin-top: 0.4em; color: #b3261e; font-size: 0.94em; font-weight: 550; }
 .lm-endereco { min-height: 2.9em; margin: -0.8em 0 -0.6em; color: var(--suave); font-size: 0.97em; overflow-wrap: anywhere; }
 .lm-endereco b { color: var(--tinta); font-weight: 600; }
-.lm-endereco svg { display: inline; margin: 0 0.25em 0 0.5em; vertical-align: -0.15em; }
+.lm-endereco span { white-space: nowrap; }
+.lm-endereco svg { display: inline; margin: 0 0.25em 0 0.15em; vertical-align: -0.15em; }
 .lm-endereco.is-livre { color: #1b6e45; }
 .lm-endereco.is-indisponivel { color: #b3261e; }
 .lm-dupla { display: grid; grid-template-columns: 1.6fr 1fr; gap: 1em; }
@@ -127,6 +128,8 @@ button:is(:hover, :focus-visible) {
 .lm-planos input:focus-visible + span { outline: 3px solid var(--roxo); outline-offset: 2px; }
 
 .lm .pkg-caixa { margin-bottom: 0; }
+.lm-parte { display: contents; } /* no computador os campos ficam todos à vista */
+.lm-so-celular { display: none; }
 .lm-fichas { display: flex; flex-wrap: wrap; gap: 0.5em; }
 .lm-fichas > span { width: 100%; margin: 0; }
 .lp .lm-fichas button { width: auto; min-height: 2.6em; padding: 0 1em; border: 1.5px solid var(--linha); border-radius: 0.6em; background: transparent; color: inherit; font: inherit; font-size: 0.94em; font-weight: 550; }
@@ -167,16 +170,59 @@ button:is(:hover, :focus-visible) {
 
 @media (prefers-reduced-motion: reduce) { .lm, .lm * { animation: none !important; transition-duration: 0.01s !important; transition-delay: 0s !important; } }
 
+/* ── No celular ── a loja fica numa faixa no alto, e a folha branca sobe por cima dela. `--de` é onde a faixa começa na
+   prancheta da loja, e `--faixa`, a altura dela: primeiro o céu, depois a placa, e no fim a loja inteira, aberta. */
 @media (max-width: 899px) {
-  .lm { width: 100vw; height: 100dvh; border-radius: 0; font-size: 16px; }
-  .lm[open] { grid-template-columns: minmax(0, 1fr); }
-  .lm-cena { display: none; }
-  .lm-corpo { padding: 4em 1.25em 1.25em; }
-  .lm-corpo h2 { font-size: 2em; }
-  .lm-pe { flex-wrap: wrap; padding: 1em 1.25em calc(1em + env(safe-area-inset-bottom)); }
-  .lm-pe > :nth-child(3) { order: -1; width: 100%; } /* com três botões, o principal toma a linha */
-  .lm-planos label > span { padding: 0.75em 0.6em; font-size: 0.9em; }
+  .lm { --m: calc(100vw / 456); --lados: max(20px, (100vw - 560px) / 2); --de: 0; --faixa: min(calc(200 * var(--m)), 24dvh); width: 100vw; height: 100dvh; border-radius: 0; font-size: 16px; }
+  .lm--dados { --de: 262; --faixa: min(calc(262 * var(--m)), 30dvh); }
+  .lm--dados:is([data-parte="1"], [data-parte="2"]) { --de: 286; --faixa: min(calc(136 * var(--m)), 18dvh); }
+  .lm--migracao { --de: 624; --faixa: calc(136 * var(--m)); }
+  .lm--pronto { --de: 250; --faixa: min(calc(462 * var(--m)), 100dvh - 475px); }
+  .lm[open]:not(.lm--saida) { display: block; }
+  .lm-cena { position: absolute; z-index: 0; inset: calc(var(--de) * -1 * var(--m)) 0 auto; height: calc(740 * var(--m)); transition: top 0.7s cubic-bezier(0.45, 0, 0.2, 1); }
+  .lm-cena > p { left: var(--lados); top: 0.75em; font-size: 27px; }
+  .lm-lado { position: absolute; z-index: 1; inset: calc(var(--faixa) - 20px) 0 0; display: flex; flex-direction: column; border-radius: 20px 20px 0 0; background: #fff; box-shadow: 0 -14px 34px -14px rgb(11 10 22 / 0.6); transition: top 0.7s cubic-bezier(0.45, 0, 0.2, 1); }
+  .lm-passo { flex: 1; min-height: 0; height: auto; }
+  .lp .lm-lado > .lm-fechar { top: calc(32px - var(--faixa)); right: 12px; width: 44px; height: 44px; background: rgb(11 10 22 / 0.55); color: #fff; }
+  .lm-qual { position: static; margin: 20px var(--lados) 0; font-size: 14px; }
+  .lm-qual::after { content: ""; display: block; height: 4px; margin-top: 9px; border-radius: 2px; background: linear-gradient(90deg, var(--latao) calc(var(--feito) * 100%), var(--linha) 0); }
+  .lm-corpo { gap: 1.1em; padding: 20px var(--lados); }
+  .lm-corpo h2 { padding: 0; font-size: 1.85em; }
+  .lm-pe { gap: 10px; padding: 12px var(--lados) calc(12px + env(safe-area-inset-bottom)); }
+  .lp .lm-pe .lp-botao { flex: 1; min-height: 50px; margin: 0; padding-inline: 12px; }
+  .lp .lm-pe .lp-botao--vazado { flex: 0 1 auto; padding-inline: 20px; }
+  .lm--migracao .lm-pe { flex-wrap: wrap; }
+  .lp .lm--migracao .lm-pe .lp-botao { flex: 1; }
+  .lp .lm--migracao .lm-pe .lp-botao:last-child { order: -1; flex: 1 0 100%; }
+
+  .lm-portas { grid-template: minmax(0, 1fr) minmax(0, 1fr) / 1fr; gap: 12px; min-height: 280px; }
+  .lp .lm-portas button { grid-row: auto; grid-template: minmax(0, 1fr) / 38% minmax(0, 1fr); }
+  .lm-portas span { align-self: center; padding: 12px 18px; }
+
+  .lm-parte { display: none; }
+  .lm[data-parte="0"] .lm-parte:nth-of-type(1),
+  .lm[data-parte="1"] .lm-parte:nth-of-type(2),
+  .lm[data-parte="2"] .lm-parte:nth-of-type(3) { display: grid; align-content: start; gap: 1.1em; animation: lm-entra 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .lm-so-celular { display: block; }
+  .lp .lm-campo input { height: 52px; font-size: 17px; }
+  .lp .lm-campo--nome input { font-size: 20px; }
   .lm .lm-dupla { grid-template-columns: minmax(0, 1fr); }
+  .lm-planos { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .lm-planos legend { display: none; }
+  .lm-planos label > span { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 16px; font-size: 16px; }
+  .lm-planos b { font-size: 18px; }
+  .lm .pkg-caixa { padding: 13px 14px; }
+  .lm .pkg-linha { align-items: center; gap: 12px; }
+  .lm .pkg-caixa .pkg-titulo { font-size: 16px; }
+  .lm .pkg-extra { font-size: 15px; }
+  .lm .pkg-dica { display: block; position: static; visibility: visible; margin-top: 10px; padding: 0; background: none; box-shadow: none; color: var(--suave); font-size: 14px; }
+  .lm .pkg-dica::after { display: none; }
+  .lm-fichas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .lm-fichas > span { grid-column: 1 / -1; }
+  .lp .lm-fichas button { min-height: 50px; padding: 6px 10px; font-size: 15px; line-height: 1.2; }
+  .lm--pronto .lm-corpo { justify-content: flex-start; font-size: 1em; padding-top: 28px; }
+  .lm--pronto h2 { font-size: 2.1em; }
+  .lm--pronto .lp-botoes { display: grid; gap: 10px; margin-top: auto; }
   .lm-saida__texto { padding: 1.5em; background: linear-gradient(transparent 34%, rgb(11 10 22 / 0.88) 60%); }
   .lm-saida__texto h2 { font-size: 3em; }
 }

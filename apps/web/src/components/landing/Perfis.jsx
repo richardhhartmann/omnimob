@@ -124,8 +124,10 @@ export const LojaCheia = () => (
       <path fill={LATAO} d="M36 232q0-46 20-48h12q20 2 20 48z" />
       <path fill={CREME} d="m55 184 7 12 7-12z" />
       <g transform="translate(62 164)"><Cabeca quem="atendente" /></g>
-      <T w="8.500" cor="#6f4329" d="m84 212-7-34" /><T w="5" cor={PRETO} d="m71 158 3 18" />
-      <T w="10.500" cor="#b8942a" d="m81 194 4 18" />
+      {/* o telefone na orelha, e não na frente do rosto */}
+      <T w="5.500" cor={CREME} d="m49 156 4 18" />
+      <T w="8" cor="#5f3821" d="m35 210 12-31" /><T w="6" cor="#5f3821" d="m47 176 5-4" />
+      <T w="10.500" cor="#b8942a" d="m44 196-10 14 3-8" />
     </g>
     <g className="lm-balao" style={em(86, 158)}>
       <path fill="#fff" d="M93 128h34q6 0 6 6v18q0 6-6 6h-27l-12 7 4-10q-5-1-5-6v-15q0-6 6-6z" />

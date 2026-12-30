@@ -79,6 +79,7 @@ export function ToggleDoFlow({
           className="sw"
           checked={ligado}
           disabled={desabilitado || ocupado}
+          aria-describedby={`${id}-dica`}
           onChange={(e) => aoAlternar(e.target.checked)}
         />
         <span className="pkg-texto">
@@ -100,6 +101,13 @@ export function ToggleDoFlow({
         </span>
       </label>
 
+      {/* Para lembrar o que é o módulo na hora de decidir. Fica dentro da caixa, e não num portal: o modal do teste é um
+          `<dialog>`, e nada de fora aparece por cima dele. */}
+      <span className="pkg-dica" role="tooltip" id={`${id}-dica`}>
+        O Omniflow cuida da venda depois do contato: funil de negócios, minuta do contrato e comissão. A partir do
+        Profissional, também recebe os leads dos portais e colhe a assinatura digital.
+      </span>
+
       {ocupado ? <span className="pkg-nota">Salvando…</span> : nota ? <span className="pkg-nota">{nota}</span> : null}
     </div>
   );
@@ -115,6 +123,7 @@ const CSS = `
 .pkg-caixa--compacta .pkg-titulo { font-size: 12px; line-height: 1.35; }
 
 .pkg-caixa {
+  position: relative;
   border-radius: 14px;
   padding: 14px 16px;
   border: 1px solid var(--linha-10, var(--line, rgba(255,255,255,0.1)));
@@ -150,6 +159,19 @@ const CSS = `
   font-size: 12.5px; line-height: 1.55;
   color: var(--text-muted, var(--subtle, #94a3b8));
 }
+.pkg-dica {
+  position: absolute; z-index: 20; left: 0; right: 0; bottom: calc(100% + 9px);
+  padding: 10px 12px; border-radius: 10px; background: #17132a; color: #fff;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.14), 0 16px 30px -10px rgba(0,0,0,0.6);
+  font-size: 12.5px; font-weight: 450; line-height: 1.45; letter-spacing: 0; text-align: left;
+  visibility: hidden; pointer-events: none;
+}
+.pkg-dica::after {
+  content: ""; position: absolute; left: 22px; top: 100%;
+  border: 6px solid transparent; border-top-color: #17132a;
+}
+.pkg-caixa:hover .pkg-dica, .pkg-caixa:has(input:focus-visible) .pkg-dica { visibility: visible; }
+@media (hover: none) { .pkg-dica { display: none; } }
 .pkg-nota {
   display: block; margin-top: 9px; padding-top: 9px;
   border-top: 1px solid var(--linha-08, var(--line, rgba(255,255,255,0.08)));

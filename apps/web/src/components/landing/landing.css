@@ -246,6 +246,7 @@ section:not([data-animada]) :is(.lp-foto, .lp-marcador, .lp-cursor) { display: n
 .lp-fala { position: absolute; left: 22px; top: 28px; padding: 9px 14px 10px; border-radius: 4px 15px 15px; background: var(--latao); color: #1a1405; font-size: 15px; font-weight: 650; line-height: 1.15; letter-spacing: -0.01em; white-space: nowrap; box-shadow: 0 12px 22px -10px rgb(23 19 42 / 0.55); }
 .lp-fala.is-antes { left: auto; right: -14px; top: 36px; border-radius: 15px 4px 15px 15px; }
 section:not([data-animada]) :is(.lp-editor, .lp-bloco__escolhido, .lp-vaga, .lp-fantasma, .lp-dedo, .em-aviso, .em-texto) { display: none; }
+.lp-recados, .lp-painel { display: none; } /* só no celular */
 
 .lp-imovel { display: flex; flex-direction: column; }
 .lp-imovel img { height: 86px; margin-bottom: 7px; border-radius: 7px; }

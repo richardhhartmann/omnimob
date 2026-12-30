@@ -84,8 +84,8 @@ const SLUG_VAZIO = { valor: "", estado: "vazio", mensagem: "" };
 const SELO_SLUG = {
   vazio: null,
   checando: "verificando…",
-  livre: <><Check size="1em" weight="bold" aria-hidden="true" />disponível</>,
-  indisponivel: <><X size="1em" weight="bold" aria-hidden="true" />indisponível</>,
+  livre: <span><Check size="1em" weight="bold" aria-hidden="true" />disponível</span>,
+  indisponivel: <span><X size="1em" weight="bold" aria-hidden="true" />indisponível</span>,
   erro: "não verificado",
 };
 
@@ -99,6 +99,15 @@ function validar(form) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) erros.email = "E-mail inválido.";
   return erros;
 }
+
+/* No celular, o passo dos dados vira três telas, uma pergunta em cada: o teclado come metade da altura. São os mesmos
+   campos do computador, e o CSS mostra só a parte da vez. */
+const PARTES = [
+  { titulo: "Que nome vai na placa?", campos: ["imobiliaria"] },
+  { titulo: "Para onde mandamos a chave?", campos: ["email"] },
+  { titulo: "Qual plano você quer testar?", campos: ["plano"] },
+];
+const noCelular = () => window.matchMedia("(max-width: 899px)").matches;
 
 const Erro = ({ children }) => (children ? <span className="lm-erro">{children}</span> : null);
 
@@ -114,6 +123,7 @@ const Fichas = ({ rotulo, opcoes, marcada, aoTocar }) => (
 
 export function TrialModal({ aberto, aoFechar, planos = [], planoDesejado = "", temFlow = false, alternarFlow }) {
   const [passo, setPasso] = useState("perfil");
+  const [parte, setParte] = useState(0);           // a tela dos dados, no celular
   const [perfil, setPerfil] = useState("");        // "nova" | "existente"
   const [form, setForm] = useState(VAZIO);
   const [migracao, setMigracao] = useState(MIGRACAO_VAZIA);
@@ -126,12 +136,14 @@ export function TrialModal({ aberto, aoFechar, planos = [], planoDesejado = "", 
   const [slug, setSlug] = useState(SLUG_VAZIO);
   const caixa = useDialogo(aberto);
   const nomeRef = useRef(null);
+  const emailRef = useRef(null);
   const tituloRef = useRef(null);
 
   // Antes da pintura: o modal reaberto não pode mostrar, nem por um quadro, onde a pessoa tinha parado.
   useLayoutEffect(() => {
     if (!aberto) return;
     setPasso("perfil");
+    setParte(0);
     setPerfil("");
     setForm({ ...VAZIO, plano: planoDesejado || "" });
     setMigracao(MIGRACAO_VAZIA);
@@ -204,8 +216,8 @@ export function TrialModal({ aberto, aoFechar, planos = [], planoDesejado = "", 
   const tela = enviado ? "pronto" : passo;
   // Nos dados o foco entra direto no primeiro campo; nos outros passos, no título, para ele ser lido.
   useEffect(() => {
-    if (aberto) (tela === "dados" ? nomeRef : tituloRef).current.focus();
-  }, [aberto, tela]);
+    if (aberto) (tela === "dados" ? [nomeRef, emailRef, tituloRef][parte] : tituloRef).current.focus();
+  }, [aberto, tela, parte]);
 
   const provedor = provedorDoEmail(form.email); // o atalho da tela de confirmação
   const planoEscolhido = planos.find((p) => p.key === form.plano);
@@ -236,6 +248,7 @@ export function TrialModal({ aberto, aoFechar, planos = [], planoDesejado = "", 
 
   function escolherPerfil(qual) {
     setPerfil(qual);
+    setParte(0);
     setPasso("dados");
   }
 
@@ -244,8 +257,17 @@ export function TrialModal({ aberto, aoFechar, planos = [], planoDesejado = "", 
   function seguirDosDados(evento) {
     evento.preventDefault();
     const achados = validar(form);
+    const ultima = PARTES.length - 1;
+    // No celular só se cobra o que já foi perguntado; se faltar algo de uma tela anterior, volta para ela.
+    const falta = noCelular() ? PARTES.findIndex((p, n) => n <= parte && p.campos.some((c) => achados[c])) : -1;
+    if (noCelular() && falta < 0 && parte < ultima) {
+      setErros({});
+      setParte(parte + 1);
+      return;
+    }
     setErros(achados);
     if (Object.keys(achados).length) {
+      if (falta >= 0) setParte(falta);
       requestAnimationFrame(() => caixa.current.querySelector("[aria-invalid='true']").focus());
       return;
     }
@@ -291,6 +313,7 @@ export function TrialModal({ aberto, aoFechar, planos = [], planoDesejado = "", 
       if (erro.body?.code === "SLUG_INDISPONIVEL") {
         setSlug({ valor: erro.body.slug || slug.valor, estado: "indisponivel", mensagem: erro.message });
         setPasso("dados");
+        setParte(0);
         nomeRef.current?.focus(); // quem vem da migração recebe o foco pela troca de passo
         return;
       }
@@ -300,12 +323,16 @@ export function TrialModal({ aberto, aoFechar, planos = [], planoDesejado = "", 
     }
   }
 
+  // No celular cada parte dos dados conta como um passo.
+  const celular = noCelular();
+  const total = (perfil === "existente" ? 3 : 2) + (celular ? 2 : 0);
+  const atual = tela === "migracao" ? total : 2 + (celular ? parte : 0);
   const titulo = (texto) => <h2 id="tm-titulo" ref={tituloRef} tabIndex={-1}>{texto}</h2>;
 
   /* Clicar fora não fecha (é o padrão do `<dialog>`): aqui dentro a pessoa está digitando
      dados de cadastro, e um clique por engano apagaria tudo. Sai pelo × ou pelo Esc. */
   return (
-    <dialog ref={caixa} className={`lm lm--${tela}`} aria-labelledby="tm-titulo" onClose={aoFechar}>
+    <dialog ref={caixa} className={`lm lm--${tela}`} data-parte={tela === "dados" ? parte : undefined} aria-labelledby="tm-titulo" onClose={aoFechar}>
       <Loja
         visivel={aberto}
         hora={hora}
@@ -317,7 +344,7 @@ export function TrialModal({ aberto, aoFechar, planos = [], planoDesejado = "", 
 
       <div className="lm-lado">
         <button type="button" className="lm-fechar" onClick={aoFechar} aria-label="Fechar"><X size="1.4em" weight="bold" /></button>
-        {tela === "dados" || tela === "migracao" ? <span className="lm-qual">Passo {tela === "dados" ? 2 : 3} de {perfil === "existente" ? 3 : 2}</span> : null}
+        {tela === "dados" || tela === "migracao" ? <span className="lm-qual" style={{ "--feito": atual / total }}>Passo {atual} de {total}</span> : null}
 
         {tela === "perfil" ? (
           <div className="lm-passo" key="perfil">
@@ -339,8 +366,9 @@ export function TrialModal({ aberto, aoFechar, planos = [], planoDesejado = "", 
         {tela === "dados" ? (
           <form className="lm-passo" key="dados" onSubmit={seguirDosDados} noValidate>
             <div className="lm-corpo">
-              {titulo("Que nome vai na placa?")}
+              {titulo(PARTES[celular ? parte : 0].titulo)}
 
+              <div className="lm-parte">
               <label className="lm-campo lm-campo--nome">
                 <span>Nome da imobiliária</span>
                 <input
@@ -359,11 +387,14 @@ export function TrialModal({ aberto, aoFechar, planos = [], planoDesejado = "", 
                 {slug.valor ? <><b>{enderecoVisivel(slug.valor)}</b> {SELO_SLUG[slug.estado]}</> : "O endereço do seu site sai desse nome."}
                 {slug.mensagem ? <><br />{slug.mensagem}</> : null}
               </p>
+              </div>
 
+              <div className="lm-parte">
               <div className="lm-dupla">
                 <label className="lm-campo">
                   <span>E-mail</span>
                   <input
+                    ref={emailRef}
                     type="email"
                     value={form.email}
                     onChange={(e) => definir("email", e.target.value)}
@@ -385,7 +416,10 @@ export function TrialModal({ aberto, aoFechar, planos = [], planoDesejado = "", 
                   />
                 </label>
               </div>
+              <p className="lm-nota lm-so-celular">O link que abre o seu teste chega nesse e-mail. Não pedimos cartão.</p>
+              </div>
 
+              <div className="lm-parte">
               <fieldset className="lm-planos">
                 <legend>Plano do teste</legend>
                 {planos.map((p) => (
@@ -404,14 +438,15 @@ export function TrialModal({ aberto, aoFechar, planos = [], planoDesejado = "", 
                   {planoLiberaDominio(form.plano) && planoEscolhido ? " Inclui usar o domínio próprio da imobiliária." : null}
                 </p>
               )}
+              </div>
 
               <input className="lm-isca" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website} onChange={(e) => definir("website", e.target.value)} />
               {falha ? <p className="lm-erro" role="alert">{falha}</p> : null}
             </div>
             <div className="lm-pe">
-              <button type="button" className="lp-botao lp-botao--vazado" onClick={() => setPasso("perfil")} disabled={criando}>Voltar</button>
+              <button type="button" className="lp-botao lp-botao--vazado" onClick={() => (parte ? setParte(parte - 1) : setPasso("perfil"))} disabled={criando}>Voltar</button>
               <button type="submit" className="lp-botao" disabled={criando || slug.estado === "indisponivel" || slug.estado === "checando"}>
-                {criando ? "Preparando ambiente…" : slug.estado === "checando" ? "Verificando endereço…" : perfil === "existente" ? "Continuar" : "Começar o teste"}
+                {criando ? "Preparando ambiente…" : slug.estado === "checando" ? "Verificando endereço…" : atual < total ? "Continuar" : "Começar o teste"}
               </button>
             </div>
           </form>

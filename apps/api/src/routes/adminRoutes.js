@@ -511,7 +511,7 @@ adminRouter.get("/diagnostico/banco", requirePermissaoAdmin("verSeguranca"), asy
    conta", e é sempre o segundo. */
 adminRouter.get("/diagnostico/stripe", requirePermissaoAdmin("verSeguranca"), async (_req, res) => {
   const r = await diagnosticarPagamento();
-  const todosOk = r.configurado && Object.values(r.planos || {}).every((p) => p.ok);
+  const todosOk = r.configurado && Object.values(r.planos || {}).every((p) => p.ok || p.opcional);
   return res.status(todosOk ? 200 : 503).json(r);
 });
 

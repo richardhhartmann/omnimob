@@ -83,7 +83,53 @@
   .lp-venda .lp-peca--abre time { margin-bottom: 10px; font-size: 14.5px; }
   .lp-venda .lp-peca--abre h2 { font-size: 57px; }
   .lp-venda .lp-peca--abre p { margin-top: 16px; font-size: 17px; }
-  .lp-venda .lp-fala { width: max-content; max-width: 210px; font-size: 18px; white-space: normal; }
+  .lp-venda .lp-fala { display: none; }
+
+  /* O site e o editor em volta dele, na forma de celular: a página inteira cabe na tela (`editarNoCelular`). */
+  .lp-venda .lp-site { --w: 342px; height: 424px; }
+  .lp-venda .lp-site__barra span { width: 230px; }
+  .lp-venda .lp-bloco { width: 100%; }
+  .lp-venda .em-cabecalho { height: 44px; padding: 0 14px; }
+  .lp-venda .em-cabecalho > span { display: none; }
+  .lp-venda .em-aviso { top: 44px; height: 34px; padding: 0 8px; font-size: 12.5px; letter-spacing: -0.02em; white-space: nowrap; }
+  .lp-venda .em-aviso > span { display: none; }
+  .lp-venda .em-titulo { top: 44px; height: 104px; padding: 18px 14px 0; }
+  .lp-venda .em-titulo > h4 { font-size: 25px; }
+  .lp-venda .em-titulo > p { margin-top: 6px; font-size: 13.5px; line-height: 1.32; }
+  .lp-venda .em-busca { top: 148px; height: 48px; padding: 8px 14px; font-size: 13px; }
+  .lp-venda .em-busca > :nth-child(3), .lp-venda .em-texto, .lp-venda .em-mapa { display: none; }
+  .lp-venda .em-imoveis { top: 196px; height: 126px; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px 14px 0; }
+  .lp-venda .em-imoveis > :nth-child(3) { display: none; }
+  .lp-venda .lp-imovel img { height: 66px; margin-bottom: 5px; }
+  .lp-venda .lp-imovel > span { font-size: 12.5px; }
+  .lp-venda .em-equipe { top: 322px; height: 62px; padding: 0 14px; }
+  .lp-venda .em-equipe > h5 { display: none; }
+  .lp-venda .em-equipe > span { padding: 5px 6px; }
+
+  .lp-venda .lp-editor { inset: 0 -12px -138px; border-radius: 18px; }
+  .lp-venda .lp-editor > :not(.lp-editor__topo), .lp-venda .lp-editor__topo > svg, .lp-venda .lp-situacao + span { display: none; }
+  .lp-venda .lp-editor__topo { inset: 0 6px auto 14px; }
+  .lp-venda .lp-editor__topo > strong { margin: 0 auto 0 0; padding: 0; }
+  .lp-venda .lp-site__folha { border-radius: 0; }
+  .lp-venda .lp-site__capa::after { background: linear-gradient(90deg, var(--site) 10%, color-mix(in srgb, var(--site) 52%, transparent)); }
+  .lp-venda .lp-bloco__escolhido > span { height: 32px; gap: 14px; }
+  .lp-venda .lp-bloco__escolhido svg { width: 17px; height: 17px; }
+
+  .lp-venda [data-animada] .lp-recados { display: block; }
+  .lp-venda .lp-recado { position: absolute; inset: auto 0 calc(100% + 13px); font-size: 28px; font-weight: 700; line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance; color: #fff; }
+  .lp-venda [data-animada] .lp-painel { --accent: var(--latao); position: absolute; inset: calc(100% + 10px) 0 auto; display: grid; color: #e6e8ee; }
+  .lp-venda .lp-painel > div { grid-area: 1 / 1; min-width: 0; }
+  .lp-venda .lp-painel p { margin-bottom: 8px; color: #a9b1c2; font-size: 13.5px; font-weight: 550; }
+  .lp-venda .lp-painel__pecas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .lp-venda .lp-cartao > div { height: 40px; }
+  .lp-venda .lp-fachadas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .lp-venda .lp-fachadas i { position: relative; height: 72px; border-radius: 8px; background: url("/landing/fachadas.webp") 0 0 / 207% 209%; }
+  .lp-venda .lp-fachadas i:nth-child(2) { background-position: 100% 0; }
+  .lp-venda .lp-fachadas i:nth-child(3) { background-position: 0 100%; }
+  .lp-venda .lp-fachadas i:nth-child(4) { background-position: 100% 100%; }
+  .lp-venda .lp-fachadas u { position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 3px var(--latao); }
+  .lp-venda .lp-painel .lp-tonalidade__faixa { height: 26px; margin-top: 12px; border-radius: 13px; }
+  .lp-venda .lp-painel .lp-tonalidade__faixa i { width: 34px; height: 34px; margin: -17px; border-width: 4px; }
   .lp-venda .lp-baixou { width: 342px; }
   .lp-venda [data-animada] .lp-baixou { left: 24px; top: 74px; }
   .lp-venda .lp-baixou h3 { font-size: 42px; }
