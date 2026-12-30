@@ -12,6 +12,9 @@ import {
   tiposDisponiveis,
   isAiEnabled,
   gerarTexto,
+  mobiliarFoto,
+  AMBIENTES,
+  ESTILOS,
 } from "../services/aiService.js";
 import { planejarVitrine } from "../services/vitrineIA.js";
 import { responderPergunta } from "../services/chatIA.js";
@@ -157,6 +160,39 @@ aiRouter.post("/imovel/melhorar-descricao", requirePermissao("gerenciarImoveis")
   } catch (err) {
     console.error("[POST /ai/imovel/melhorar-descricao]", err);
     return res.status(500).json({ error: "Erro ao melhorar descrição." });
+  }
+});
+
+/* ── Mobiliar a foto de um cômodo vazio ──────────────────────────────────────
+   Nada é gravado aqui: a imagem volta ao navegador, que mostra o antes e o depois.
+   A aceita entra no cadastro como qualquer foto nova, e a original fica.
+
+   Cada imagem custa cerca de US$ 0,05, e por isso há um teto por mês. A conta sai
+   de `ConsumoIA`, que só anota o que o Google cobrou: falha de rede não gasta. */
+export const MOBILIAS_POR_MES = { teste: 10, plano: 60 };
+const ROTA_MOBILIAR = "/imovel/mobiliar";
+const limiteDeMobilia = rateLimit({
+  windowMs: 60_000, max: 6, keyGenerator: (req) => req.authUserId, standardHeaders: true, legacyHeaders: false,
+  message: { error: "Muitas fotos de uma vez. Espere um minuto." },
+});
+aiRouter.post(ROTA_MOBILIAR, requirePermissao("gerenciarImoveis"), limiteDeMobilia, async (req, res) => {
+  const { imagem, ambiente = "auto", estilo = "contemporaneo" } = req.body || {};
+  const base64 = String(imagem?.base64 || "").replace(/^data:[^,]*,/, "");
+  if (!/^image\/(jpeg|png|webp)$/.test(imagem?.mimeType) || !/^[A-Za-z0-9+/]+=*$/.test(base64)) return res.status(400).json({ error: "Envie uma foto em JPG, PNG ou WebP." });
+  if (!Object.hasOwn(AMBIENTES, ambiente) || !Object.hasOwn(ESTILOS, estilo)) return res.status(400).json({ error: "Escolha um ambiente e um estilo da lista." });
+  try {
+    const agora = new Date();
+    const teto = req.tenant.statusPagamento === "TRIAL" ? MOBILIAS_POR_MES.teste : MOBILIAS_POR_MES.plano;
+    const usadas = await prisma.consumoIA.count({
+      where: { tenantId: req.tenant.id, rota: { endsWith: ROTA_MOBILIAR }, createdAt: { gte: new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1)) } },
+    });
+    if (usadas >= teto) return res.status(429).json({ error: `As ${teto} fotos mobiliadas deste mês já foram usadas. A conta recomeça no dia 1º.`, code: "TETO_DO_MES" });
+    return res.json({ imagem: await mobiliarFoto({ base64, mimeType: imagem.mimeType }, { ambiente, estilo }), restantes: teto - usadas - 1 });
+  } catch (err) {
+    console.error("[POST /ai/imovel/mobiliar]", err);
+    if (err.code === "AI_DISABLED") return res.status(503).json({ error: "A IA ainda não está disponível." });
+    if (err.code === "AI_EMPTY") return res.status(422).json({ error: "A IA não conseguiu mobiliar esta foto. Tente outro ambiente ou uma foto mais aberta do cômodo." });
+    return res.status(502).json({ error: "Não consegui mobiliar agora. Tente de novo em instantes." });
   }
 });
 

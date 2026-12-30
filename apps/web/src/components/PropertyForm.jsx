@@ -8,6 +8,7 @@ import { loadSession } from "../session.js";
 import { COMODIDADES, EMPTY_COMODIDADES } from "../utils/comodidades.js";
 import { planoLiberaIA, planoLiberaPortais, planoLiberaRedes, planoLiberaTour360 } from "../utils/planos.js";
 import { tipoContratoInfo, tiposContratoAtivos } from "../utils/tiposContrato.js";
+import { MobiliarFoto } from "./MobiliarFoto.jsx";
 import { Panorama360 } from "./Panorama360.jsx";
 import { SelectCustom } from "./SelectCustom.jsx";
 import { overlay360 } from "../utils/cloudinaryOverlay.js";
@@ -19,7 +20,7 @@ import { uploadToCloudinary } from "../utils/uploadToCloudinary";
 import { IconeCheck, IconeX } from "./Icones.jsx";
 import { PublicandoImovel } from "./PublicandoImovel.jsx";
 import { PORTAIS, IDS_PORTAIS, portaisDoImovel } from "../utils/portais.js";
-import { WarningCircle, X } from "@phosphor-icons/react";
+import { Armchair, WarningCircle, X } from "@phosphor-icons/react";
 import {
   PARAMETRO_RASCUNHO, avisoDeFotos, novaChaveDeRascunho, rotuloDoRascunho, valeGuardar,
 } from "../utils/rascunhoImovel";
@@ -925,7 +926,7 @@ export function WhatsAppPreview({ nome, avatarUrl, coverUrls, caption, onChange,
 // Proporção considerada "equiretangular" (panorâmica 360°): ~2:1.
 const ehEquirect = (r) => typeof r === "number" && r >= 1.9 && r <= 2.1;
 
-function PhotoGrid({ images, onRemove, onReorder, addInputId, showAddCard, disabled, allow360, onToggle360 }) {
+function PhotoGrid({ images, onRemove, onReorder, addInputId, showAddCard, disabled, allow360, onToggle360, onMobiliar }) {
   const dragFrom = useRef(null);
   const [dragOver, setDragOver] = useState(null);
   const [ratios, setRatios] = useState({}); // proporção (w/h) medida por foto → só mostra 360° em ~2:1
@@ -1000,6 +1001,12 @@ function PhotoGrid({ images, onRemove, onReorder, addInputId, showAddCard, disab
           <span style={{ position: "absolute", top: "6px", left: "6px", fontSize: "9px", fontWeight: "700", background: "rgba(0,0,0,0.5)", color: "var(--tinta-80, rgba(255,255,255,0.8))", padding: "1px 5px", borderRadius: "999px", pointerEvents: "none" }}>
             {i + 1}
           </span>
+
+          {onMobiliar && !disabled && !img.mobiliada && !img.is360 && !ehEquirect(ratios[img.id]) && (
+            <button type="button" className="mob-abrir" title="Mobiliar com IA" aria-label={`Mobiliar a foto ${i + 1} com IA`} onClick={() => onMobiliar(i)}>
+              <Armchair size={16} weight="fill" />
+            </button>
+          )}
 
           {allow360 && (img.is360 || ehEquirect(ratios[img.id])) && (
             <button
@@ -1431,6 +1438,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
   const gerando = (campo) => gerandoCampos.has(campo) || gerandoCampos.has("auto");
   const [campoIaErro, setCampoIaErro] = useState("");
   const [semIA, setSemIA] = useState(false); // usuário optou por seguir sem o preenchimento automático
+  const [mobiliando, setMobiliando] = useState(null); // { foto, depoisDe }: a foto na janela "Mobiliar com IA"
   const [aviso360, setAviso360] = useState(""); // aviso quando uma foto marcada como 360° não é 2:1
   const [temPanoramica, setTemPanoramica] = useState(false); // há alguma foto ~2:1 (equiretangular)?
   const [focusedField, setFocusedField] = useState(null);
@@ -1943,6 +1951,14 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
     });
   }
 
+  /** A mobiliada entra logo depois da original, ou no começo das novas se a original já está salva. */
+  function usarMobiliada(file) {
+    const item = { id: `${Date.now()}-${Math.random()}`, file, previewUrl: URL.createObjectURL(file), mobiliada: true };
+    if (mobiliando.depoisDe == null) file.jaTemMarca = true; // a foto salva já traz a marca d'água da imobiliária
+    setImages((prev) => { const i = prev.findIndex((im) => im.id === mobiliando.depoisDe) + 1; return [...prev.slice(0, i), item, ...prev.slice(i)]; });
+    setMobiliando(null);
+  }
+
   function addImages(files) {
     setImages((prev) => {
       const jaUsadas = existingImages.length + prev.length;
@@ -2012,6 +2028,9 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
       window.removeEventListener("drop", prevent);
     };
   }, []);
+
+  const fotosReais = images.filter((im) => !im.mobiliada); // a IA não descreve o sofá que ela mesma pôs
+  const mobiliar = canUseIA && existingImages.length + images.length < MAX_FOTOS ? (foto, depoisDe) => setMobiliando({ foto, depoisDe }) : null;
 
   function dadosImovelParaIA() {
     const tipoSel = tipos.find((t) => String(t.id) === String(form.tipoImovelId));
@@ -2086,8 +2105,8 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
     try {
       const imovel = dadosImovelParaIA();
       let imagens = [];
-      if (images.length > 0) {
-        imagens = await Promise.all(images.slice(0, 4).map((im) => fileParaBase64Reduzido(im.file)));
+      if (fotosReais.length > 0) {
+        imagens = await Promise.all(fotosReais.slice(0, 4).map((im) => fileParaBase64Reduzido(im.file)));
       } else if (existingImages.length > 0) {
         imagens = existingImages.slice(0, 4).map((im) => ({ url: im.url }));
       }
@@ -2160,17 +2179,17 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
   // conteúdo ainda seja da IA (usuário não mexeu); nesse caso reescreve usando as
   // novas fotos como contexto. Se o usuário editou, aqueles campos são preservados
   // (a preservação por campo é feita dentro de handleGerarCampoIA).
-  // Depende de images.length para não disparar quando só o flag 360° de uma foto muda.
+  // Depende da CONTAGEM para não disparar quando só o flag 360° de uma foto muda.
   useEffect(() => {
     if (!autoIA || semIA) return; // toggle/plano sem IA, ou usuário optou por seguir sem IA
-    if (images.length === 0 || autoIaLockRef.current || gerandoCampos.size) return;
+    if (fotosReais.length === 0 || autoIaLockRef.current || gerandoCampos.size) return;
     const vazio = !form.title.trim() && !form.description.trim();
     const conteudoDaIA = aiFields.title || aiFields.description || aiFields.tipoImovelId || aiFields.finalidade || aiFields.atributos;
     if (!vazio && !conteudoDaIA) return; // usuário editou tudo → não reescreve
     autoIaLockRef.current = true;
     handleGerarCampoIA("auto").finally(() => { autoIaLockRef.current = false; });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [images.length]);
+  }, [fotosReais.length]);
 
   // Detecta se alguma foto atual é panorâmica (~2:1). Roda independente do plano:
   // no Profissional+ vira o hint "já marcamos como 360°"; no Básico vira o convite
@@ -2810,14 +2829,15 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
 
       {error ? <div className="error" style={{ marginBottom: "16px" }}>{error}</div> : null}
 
-      <div style={{ display: "flex", gap: "40px", alignItems: "flex-start" }}>
+      {/* Sem largura para as duas colunas (celular), a prévia desce para baixo do formulário. */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "40px", alignItems: "flex-start" }}>
 
         <div
           key={displayStep}
           className={`step-pane step-pane--${stepAnim}`}
           style={displayStep === 3
             ? { width: "100%", display: "flex", flexDirection: "column", gap: "20px" }
-            : { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "20px" }
+            : { flex: "1 1 360px", minWidth: 0, display: "flex", flexDirection: "column", gap: "20px" }
           }
         >
 
@@ -2837,6 +2857,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
                     disabled={disabled}
                     allow360={canUse360}
                     onToggle360={toggleExisting360}
+                    onMobiliar={mobiliar && ((i) => mobiliar({ previewUrl: existingImages[i].url }))}
                   />
                 </div>
               )}
@@ -2905,7 +2926,12 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
                 disabled={disabled}
                 allow360={canUse360}
                 onToggle360={toggleImage360}
+                onMobiliar={mobiliar && ((i) => mobiliar(images[i], images[i].id))}
               />
+              {mobiliar && existingImages.length + images.length > 0 && (
+                <p className="hint" style={{ marginTop: "-8px" }}>Cômodo vazio? Clique na poltrona da foto para mobiliar com IA.</p>
+              )}
+              {mobiliando && <MobiliarFoto foto={mobiliando.foto} tenantSlug={tenantSlug} aoUsar={usarMobiliada} aoFechar={() => setMobiliando(null)} />}
 
               {(existingImages.length + images.length) >= MAX_FOTOS && (
                 <p className="hint" style={{ marginTop: "-8px", color: "var(--text-muted)" }}>
@@ -3797,7 +3823,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
         {displayStep < 3 && !bloquearSemFoto && (
           <div
             style={{
-              width: "300px", flexShrink: 0,
+              width: "300px", maxWidth: "100%", flexShrink: 0,
               animation: (autoIA && !isEditing) ? "omnimob-reveal 0.55s cubic-bezier(.22,1,.36,1) both" : undefined,
             }}
           >

@@ -158,6 +158,8 @@ Tipos de conteúdo gerados a partir dos dados de um imóvel: `descricao`,
 - `POST /api/ai/imovel/conteudo` — gera a partir de um imóvel (salvo **ou**
   rascunho no formulário). Body: `{ imovel, tipos? }`.
 - `POST /api/ai/imovel/melhorar-descricao` — Body: `{ texto, imovel? }`.
+- `POST /api/ai/imovel/mobiliar` — a foto de um cômodo vazio volta com móveis. Body:
+  `{ imagem: { base64, mimeType }, ambiente, estilo }`. Não grava nada; teto por mês.
 - `POST /api/properties/:id/ai/gerar` — gera para um imóvel já salvo. Body: `{ tipos? }`.
 
 Todos exigem `requireAuth` + `requireTenant` + permissão `gerenciarImoveis`.
