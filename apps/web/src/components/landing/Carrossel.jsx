@@ -4,7 +4,7 @@ import {
 } from "@phosphor-icons/react";
 import { gsap } from "gsap";
 import { WhatsappMarca } from "../../utils/marcasDeRede.jsx";
-import { editar, Site } from "./Editor.jsx";
+import { editar, editarNoCelular, Site } from "./Editor.jsx";
 import { emUnidades, RESPIRO, respirar, useCena } from "./rolagem.js";
 
 // ── A parede ────────────────────────────────────────────────────────────────
@@ -77,9 +77,8 @@ function avisar(tl, q, quando) {
   });
 }
 
-/* No celular passa uma peça por vez, com a legenda parada em cima. Durante a edição a tela mostra um pedaço do editor,
-   e a câmera acompanha a mão. No fim a fila volta, e o preço muda em cada peça que passa. */
-const VISTA = { edicao: 1, meio: 385, alto: 384, largo: 342 }; // a escala do editor, e onde e de que tamanho fica a peça da vez
+/* No celular passa uma peça por vez, com a legenda parada em cima. No fim a fila volta, e o preço muda em cada peça que passa. */
+const VISTA = { edicao: 352, meio: 484, alto: 376, largo: 342 }; // o meio do site durante a edição, e onde e de que tamanho fica a peça da vez
 const VOLTA = { meio: 546, alto: 284 };
 function girarNoCelular(tl, q) {
   const um = (s) => q(s)[0];
@@ -87,7 +86,6 @@ function girarNoCelular(tl, q) {
   const mesa = um(".lp-parede");
   const figuras = q(".lp-peca:not(.lp-peca--texto)");
   const legendas = q(".lp-peca--texto");
-  const mao = um(".lp-dedo");
   // Cada peça tem o tamanho da ida e o da volta, e o lugar na fila sai deles.
   const fila = (alto) => {
     let x = 0;
@@ -102,19 +100,16 @@ function girarNoCelular(tl, q) {
   };
   const [ida, volta] = [fila(VISTA.alto), fila(VOLTA.alto)];
   const lugar = figuras.map((el) => ({ x: el.offsetLeft + (el.offsetWidth - mesa.offsetWidth) / 2, y: el.offsetTop + el.offsetHeight / 2 }));
-  const [centro, meiaTela] = [350, mesa.offsetWidth / 2 / VISTA.edicao]; // o meio do site e o que se vê para cada lado, em px dele
-  const olhar = gsap.utils.pipe(gsap.utils.clamp(-110, 850), gsap.utils.mapRange(-110, 850, meiaTela - 196, 932 - meiaTela));
 
   const quadro = () => figuras.forEach((el, n) => {
     const t = e.volta;
     let { x, z, giro, fora } = naParede(mistura(ida[n].meio, volta[n].meio, t) - e.anda, NO_CELULAR);
-    let y = mistura(VISTA.meio + 90, VOLTA.meio, t);
+    let y = mistura(VISTA.meio, VOLTA.meio, t);
     let escala = mistura(ida[n].escala, volta[n].escala, t);
     if (n) x += e.edita * 300; // a vizinha não aparece por cima do editor
     else if (e.edita) {
-      escala = mistura(escala, VISTA.edicao, e.edita);
-      x = mistura(x, (centro - olhar(gsap.getProperty(mao, "x"))) * escala, e.edita);
-      y = mistura(y, VISTA.meio, e.edita);
+      escala = mistura(escala, 1, e.edita);
+      y = mistura(y, VISTA.edicao, e.edita);
     }
     el.style.visibility = fora ? "hidden" : "";
     el.style.transform = `translate3d(${x - lugar[n].x}px, ${y - lugar[n].y}px, ${-z}px) rotateY(${-giro}rad) scale(${escala})`;
@@ -127,7 +122,7 @@ function girarNoCelular(tl, q) {
   gsap.set(legendas.slice(1), { autoAlpha: 0 });
 
   tira(0, 14);
-  tl.to(e, { edita: 1, duration: 16, ease: "power2.inOut" }, 16).add(editar(q), 21);
+  tl.to(e, { edita: 1, duration: 16, ease: "power2.inOut" }, 16).add(editarNoCelular(q), 24);
   const pronto = tl.duration();
   tl.to(e, { edita: 0, duration: 14, ease: "power2.inOut" }, pronto - 14);
   mostra(1, pronto - 3);

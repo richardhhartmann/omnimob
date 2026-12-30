@@ -56,6 +56,12 @@ test("desenha os dois estados, e o texto muda entre eles", () => {
   assert.match(ligado, /pkg-caixa is-on/);
 });
 
+test("a caixa explica o que é o Omniflow, e o leitor de tela também lê", () => {
+  const html = renderToStaticMarkup(<ToggleDoFlow compacto id="pkg-x" ligado={false} aoAlternar={() => {}} />);
+  assert.match(html, /aria-describedby="pkg-x-dica"/);
+  assert.match(html, /role="tooltip" id="pkg-x-dica">[^<]*funil de negócios/);
+});
+
 test("o rótulo inteiro é área de clique, e o id acompanha", () => {
   /* `<label for>` apontando para o `id` do input: sem isso, só o quadradinho do
      switch responde ao clique, e numa caixa de 60px de altura a pessoa acerta o

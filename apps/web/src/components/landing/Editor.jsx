@@ -19,17 +19,9 @@ const [VINHO, VERDE] = [328, 162]; // a cor do site é um tom só (`--tom`): arr
 const naFaixa = (tom) => tom / 360;
 const naLargura = (porcento) => (porcento - 40) / 60; // o controle do editor vai de 40% a 100%
 
-/** A linha do tempo da edição, para entrar na do carrossel. */
-export function editar(q) {
-  const tl = gsap.timeline({ defaults: { ease: "none" } });
-  const um = (s) => q(s)[0];
-  const [site, editor, barra] = [um(".lp-site"), um(".lp-editor"), um(".lp-site__barra")];
-  const [mao, ponta, falas] = [um(".lp-dedo"), um(".lp-dedo .lp-cursor"), q(".lp-fala")];
-  const bloco = (nome) => um(`.lp-bloco.em-${nome}`);
-  const ficha = (nome) => um(`[data-ficha="${nome}"]`);
-  const [titulo, busca, imoveis, equipe, mapa, aviso, texto] = ["titulo", "busca", "imoveis", "equipe", "mapa", "aviso", "texto"].map(bloco);
-
-  // Um ponto da peça (`fx` e `fy` vão de 0 a 1), em pixels do site e sem contar o que o GSAP deslocou.
+/** A mão que edita. `onde` dá um ponto da peça (`fx` e `fy` vão de 0 a 1) em pixels do site, sem contar o que o GSAP deslocou. */
+function daMao(tl, um) {
+  const [site, mao, ponta] = [um(".lp-site"), um(".lp-dedo"), um(".lp-dedo .lp-cursor")];
   const onde = (el, fx = 0.5, fy = 0.5) => {
     let [x, y] = [el.offsetWidth * fx, el.offsetHeight * fy];
     for (let n = el; n !== site; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
@@ -39,6 +31,19 @@ export function editar(q) {
   const aperta = (em) => tl.to(ponta, { scale: 0.8, duration: 1 }, em);
   const solta = (em) => tl.to(ponta, { scale: 1, duration: 1 }, em);
   const clica = (em) => { aperta(em); solta(em + 1); };
+  return { site, mao, onde, vai, aperta, solta, clica };
+}
+
+/** A linha do tempo da edição, para entrar na do carrossel. */
+export function editar(q) {
+  const tl = gsap.timeline({ defaults: { ease: "none" } });
+  const um = (s) => q(s)[0];
+  const { site, mao, onde, vai, aperta, solta, clica } = daMao(tl, um);
+  const [editor, barra, falas] = [um(".lp-editor"), um(".lp-site__barra"), q(".lp-fala")];
+  const bloco = (nome) => um(`.lp-bloco.em-${nome}`);
+  const ficha = (nome) => um(`[data-ficha="${nome}"]`);
+  const [titulo, busca, imoveis, equipe, mapa, aviso, texto] = ["titulo", "busca", "imoveis", "equipe", "mapa", "aviso", "texto"].map(bloco);
+
   const fala = (n, de, ate) => tl.to(falas[n], { autoAlpha: 1, duration: 1.5 }, de).to(falas[n], { autoAlpha: 0, duration: 1.5 }, ate);
   // Escolher uma peça acende o contorno dela e troca o inspetor.
   const escolhe = (nome, de, ate, qual = "peca") => {
@@ -168,6 +173,109 @@ export function editar(q) {
   return tl.timeScale(0.65);
 }
 
+/** No celular a página cabe inteira na tela e não sai do lugar. A frase da vez fica parada no alto, e embaixo aparece
+ *  só o controle que está em uso. Cada passo dura o bastante para um gesto do dedo não pular nenhum. */
+export function editarNoCelular(q) {
+  const tl = gsap.timeline({ defaults: { ease: "none" } });
+  const um = (s) => q(s)[0];
+  const { site, mao, onde, vai, aperta, solta, clica } = daMao(tl, um);
+  const [editor, painel, barra, recados] = [um(".lp-editor"), um(".lp-painel"), um(".lp-site__barra"), q(".lp-recado")];
+  const [titulo, busca, imoveis, equipe, aviso] = ["titulo", "busca", "imoveis", "equipe", "aviso"].map((nome) => um(`.lp-bloco.em-${nome}`));
+  const capa = um(".lp-site__capa");
+
+  // De onde cada bloco sai: o aviso empurra a página para baixo, e a busca está depois dos imóveis.
+  const [doAviso, daBusca, dosImoveis] = [aviso, busca, imoveis].map((el) => el.offsetHeight);
+  gsap.set(site, { "--tom": VINHO });
+  gsap.set(titulo, { y: doAviso });
+  gsap.set(imoveis, { y: doAviso - daBusca });
+  gsap.set(busca, { y: doAviso + dosImoveis });
+  gsap.set([equipe, capa, mao, recados, q(".lp-vaga"), q(".lp-fantasma")], { autoAlpha: 0 });
+  gsap.set(mao, { x: 270, y: 380 });
+
+  const ajeita = (lugares, em, duration = 6) => lugares.forEach(([peca, y]) => tl.to(peca, { y, duration, ease: "power2.inOut" }, em));
+  const recado = (n, de, ate) => tl.fromTo(recados[n], { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 4, ease: "power2.out" }, de)
+    .to(recados[n], { autoAlpha: 0, y: -10, duration: 3 }, ate);
+  const escolhe = (peca, de, ate) => {
+    const contorno = peca.querySelector(".lp-bloco__escolhido");
+    gsap.set(contorno, { autoAlpha: 0 });
+    tl.set(peca, { zIndex: 4 }, de).to(contorno, { autoAlpha: 1, duration: 1 }, de).to(contorno, { autoAlpha: 0, duration: 1 }, ate).set(peca, { zIndex: 1 }, ate + 1);
+  };
+  const fichas = q(".lp-painel > div");
+  gsap.set(fichas.slice(1), { autoAlpha: 0 });
+  const abreFicha = (n, em) => tl.to(fichas[n - 1], { autoAlpha: 0, y: -10, duration: 2 }, em).fromTo(fichas[n], { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 3, ease: "power2.out" }, em + 2);
+
+  // O editor se abre em volta da página.
+  const correr = { duration: 8, ease: "power2.inOut" };
+  tl.fromTo(editor, { autoAlpha: 0, scale: 0.94 }, { autoAlpha: 1, scale: 1, ...correr }, 0)
+    .fromTo(painel, { autoAlpha: 0, y: 60 }, { autoAlpha: 1, y: 0, ...correr }, 1)
+    .to(barra, { autoAlpha: 0, duration: 4 }, 1)
+    .to(mao, { autoAlpha: 1, duration: 3 }, 7);
+
+  // Fora o aviso velho.
+  recado(0, 7, 42);
+  vai(onde(aviso, 0.4), 9, 8); clica(17); escolhe(aviso, 18, 31);
+  vai(onde(aviso.querySelector(".is-lixo")), 20, 7); clica(28);
+  tl.to(aviso, { autoAlpha: 0, scale: 0.94, duration: 3 }, 30);
+  ajeita([[titulo, 0], [imoveis, -daBusca], [busca, dosImoveis]], 32);
+
+  // A busca sobe para baixo do título, e os imóveis abrem espaço.
+  const alca = onde(busca, 0.3);
+  const chao = "0px 0px 0px 0px rgba(23, 19, 42, 0)";
+  recado(1, 45, 82);
+  vai(alca, 46, 8, dosImoveis); aperta(54); escolhe(busca, 54, 76);
+  tl.fromTo(busca, { boxShadow: chao }, { scale: 1.04, rotation: -1.6, boxShadow: "0px 22px 34px -12px rgba(23, 19, 42, 0.55)", duration: 3 }, 55)
+    .to(busca, { y: 0, duration: 14, ease: "sine.inOut" }, 58).to(mao, { y: alca.y, duration: 14, ease: "sine.inOut" }, 58)
+    .to(busca, { scale: 1, rotation: 0, boxShadow: chao, duration: 3, ease: "power2.out" }, 72);
+  ajeita([[imoveis, 0]], 62, 8);
+  solta(72);
+
+  // A equipe, da gaveta para a página.
+  const [cartao, fantasma] = [um('.lp-painel [data-peca="team"]'), um('.lp-fantasma[data-peca="team"]')];
+  const [de, canto, ate] = [onde(cartao), onde(cartao, 0, 0), onde(equipe)];
+  const leva = { duration: 14, ease: "sine.inOut" };
+  recado(2, 85, 122);
+  vai(de, 86, 8); aperta(94);
+  tl.set(fantasma, { x: canto.x, y: canto.y, width: cartao.offsetWidth }, 94)
+    .to(fantasma, { autoAlpha: 1, rotation: -3, duration: 2 }, 94)
+    .to(mao, { x: ate.x, y: ate.y, ...leva }, 96)
+    .to(fantasma, { x: canto.x + ate.x - de.x, y: canto.y + ate.y - de.y, ...leva }, 96)
+    .to(equipe, { autoAlpha: 0.45, duration: 3 }, 104)
+    .to(fantasma, { autoAlpha: 0, scale: 0.9, duration: 2 }, 110).to(equipe, { autoAlpha: 1, duration: 2 }, 110);
+  solta(110); escolhe(equipe, 111, 119);
+
+  // Uma foto na capa.
+  recado(3, 125, 162);
+  vai(onde(titulo, 0.7), 125, 8); clica(133); escolhe(titulo, 134, 158);
+  abreFicha(1, 134);
+  vai(onde(um(".lp-fachadas").lastElementChild), 139, 7); clica(146);
+  tl.fromTo(um(".lp-fachadas u"), { autoAlpha: 0 }, { autoAlpha: 1, duration: 1 }, 147)
+    .to(capa, { autoAlpha: 1, duration: 6 }, 148)
+    .fromTo(capa.firstElementChild, { scale: 1.12 }, { scale: 1, duration: 9, ease: "power2.out" }, 148);
+
+  // A cor da casa: a faixa passa por todos os tons até o verde.
+  const faixa = um(".lp-painel .lp-tonalidade__faixa");
+  recado(4, 165, 206);
+  abreFicha(2, 164);
+  vai(onde(faixa, naFaixa(VINHO)), 167, 7); aperta(174);
+  tl.to(mao, { x: onde(faixa, naFaixa(VERDE)).x, duration: 22, ease: "sine.inOut" }, 176)
+    .to(site, { "--tom": VERDE, duration: 22, ease: "sine.inOut" }, 176);
+  solta(198);
+
+  // Publica, e o editor se recolhe: fica o site.
+  const publicar = um(".lp-editor__publicar");
+  const [rascunho, noAr] = um(".lp-situacao").children;
+  gsap.set(noAr, { autoAlpha: 0 });
+  recado(5, 209, 234);
+  vai(onde(publicar), 208, 9); clica(218);
+  tl.to(publicar, { scale: 0.92, duration: 1.5, yoyo: true, repeat: 1 }, 218)
+    .to(rascunho, { autoAlpha: 0, duration: 2 }, 220).to(noAr, { autoAlpha: 1, duration: 2 }, 220)
+    .to(mao, { autoAlpha: 0, duration: 3 }, 226)
+    .to(painel, { autoAlpha: 0, y: 60, ...correr }, 231)
+    .to(editor, { autoAlpha: 0, scale: 0.94, ...correr }, 231)
+    .to(barra, { autoAlpha: 1, duration: 4 }, 235);
+  return tl;
+}
+
 // ── O retrato ───────────────────────────────────────────────────────────────
 
 const Bloco = ({ nome, onde, children }) => (
@@ -186,6 +294,7 @@ const Cartao = ({ type, nome, preview, className = "" }) => (
   </div>
 );
 const GAVETA = WIDGET_LIBRARY.slice(4, 10); // da "Depoimento" à "Equipe", como quem já rolou a gaveta um pouco
+const DO_CELULAR = ["map", "team", "testimonial"];
 const NOVAS = GAVETA.filter(({ type }) => type === "team" || type === "map");
 
 const Ajuste = ({ rotulo, valor, children }) => <div className="lp-ajuste"><span>{rotulo}{valor}</span>{children}</div>;
@@ -240,6 +349,18 @@ const FALAS = [
   "Falta mostrar a equipe.", "E o mapa, ao lado. O resto se ajeita.", "Essa capa pede uma foto.", "Agora, a nossa cor.", "Pronto. Pode publicar.",
 ];
 
+// No celular elas são o título de cada passo.
+const RECADOS = ["Esse aviso já venceu.", "A busca merece ficar no alto.", "Falta mostrar a equipe.", "Essa capa pede uma foto.", "Agora, a nossa cor.", "Pronto. Pode publicar."];
+
+/** O que o celular mostra do editor: um controle de cada vez, na ordem dos passos. */
+const Painel = () => (
+  <div className="lp-painel">
+    <div><p>Peças</p><div className="lp-painel__pecas">{GAVETA.filter(({ type }) => DO_CELULAR.includes(type)).map((w) => <Cartao key={w.type} {...w} />)}</div></div>
+    <div><p>Imagem do banner</p><div className="lp-fachadas"><i /><i /><i /><i><u /></i></div></div>
+    <div><p>Cor principal</p><div className="lp-cor" /><div className="lp-tonalidade__faixa"><i /></div></div>
+  </div>
+);
+
 const OUTROS = [
   { foto: "imovel-1", titulo: "Casa em Pinheiros", dados: "180 m², 4 quartos", preco: "R$ 1.480.000" },
   { foto: "imovel-2", titulo: "Cobertura no Campo Belo", dados: "142 m², 3 quartos", preco: "R$ 1.240.000" },
@@ -292,7 +413,7 @@ export const Site = ({ preco }) => (
         </svg>
         <span><MapPin size={16} weight="fill" /> Vila Mariana, São Paulo</span>
       </Bloco>
-      <Bloco nome="Aviso" onde="aviso">Feirão de imóveis neste sábado, 14 de março, das 9h às 17h.</Bloco>
+      <Bloco nome="Aviso" onde="aviso">Feirão de imóveis neste sábado, 14 de março<span>, das 9h às 17h</span>.</Bloco>
       <Bloco nome="Texto" onde="texto">
         <h5>Sobre nós</h5>
         <p>
@@ -306,6 +427,8 @@ export const Site = ({ preco }) => (
     </div>
 
     <div className="lp-site__barra"><span><LockSimple size={12} weight="fill" /> casaaurora.omnimob.app</span></div>
+    <div className="lp-recados">{RECADOS.map((r) => <p className="lp-recado" key={r}>{r}</p>)}</div>
+    <Painel />
     {NOVAS.map((w) => <Cartao key={w.type} {...w} className="lp-fantasma" />)}
     <div className="lp-dedo">
       <Cursor />
