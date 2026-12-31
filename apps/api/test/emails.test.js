@@ -64,7 +64,10 @@ test("todo e-mail sai inteiro, com texto puro, e o que a pessoa digitou não vir
     assert.doesNotMatch(e.html, /&amp;(?:amp|lt|quot|#39);/, `${nome}: escapado duas vezes`);
     assert.doesNotMatch(e.html, />\s*,\s*</, `${nome}: vírgula solta entre as peças`);
     assert.match(e.html, /omnimob\.app\/email\/(?:noite|manha|entardecer)\.jpg/, `${nome}: sem a cena`);
+    assert.ok(e.html.split('bgcolor="#d4af37"').length <= 2, `${nome}: mais de um botão dourado`);
   }
+  const { RelatorioMensal } = exemplos();
+  for (const parte of [RelatorioMensal.body, RelatorioMensal.html]) assert.match(parte, /3,8%/);
 });
 
 test("o botão do teste novo entra sozinho, pede a senha nova e só funciona uma vez", async () => {

@@ -282,7 +282,7 @@ omnimob/
 - `POST /public/erros` — o relato da sentinela do navegador
   (`utils/sentinelaDeErros.js`); vai, junto com os 500 do Express, para
   `services/avisoDeErro.js`. `GET /public/versao` — a versão no ar
-- `/public/*` — showcase público (sem auth); inclui `GET /public/vitrines` (galeria da landing) e `GET /public/sitemap.xml`, servido em `omnimob.app/sitemap.xml` por reescrita da Vercel, e `GET /public/:slug/feed.xml` — o feed **VRSync** que ZAP/VivaReal/OLX Imóveis vêm buscar (carga agendada; nós não empurramos nada)
+- `/public/*` — showcase público (sem auth); inclui `GET /public/vitrines` (galeria da landing: só cliente pagante que ligou `Tenant.aparecerNasVitrines` em Configurações, e nunca a demonstração) e `GET /public/sitemap.xml`, servido em `omnimob.app/sitemap.xml` por reescrita da Vercel, e `GET /public/:slug/feed.xml` — o feed **VRSync** que ZAP/VivaReal/OLX Imóveis vêm buscar (carga agendada; nós não empurramos nada)
 - `/previa/*` — HTML com Open Graph para robôs de prévia (WhatsApp, Facebook, LinkedIn). A Vercel reescreve `/vitrine/*` para cá **só** quando o user-agent é de robô; pessoa continua recebendo o SPA. Ver `previaRoutes.js`. **O Googlebot não passa por aqui** — ele executa JS e recebe o SPA; por isso o JSON-LD (Schema.org) mora no front (`utils/dadosEstruturados.js`), injetado no `<head>` por rota como o `useSeo`
 - `/health` — health check real (DB + latência + versão do schema)
 
@@ -313,6 +313,7 @@ de função pura os pegaria. Cada arquivo cria imobiliárias descartáveis com s
 | `test/suporteChamados.test.js` | a conversa do chamado: B não lê nem escreve no chamado da A pelo número real (404); o corretor não lê o do colega; o ciclo ABERTO → AGUARDANDO_CLIENTE → EM_ATENDIMENTO → RESOLVIDO → reaberto pelos dois lados; novidade acende e apaga ao abrir; chamado interno só pelo token e só para a casa; a conversa some com a imobiliária |
 | `test/demo.test.js` | a sessão de demonstração lê tudo e não escreve nada — imóvel, cargo e o próprio progresso do tour recebem 403 `SOMENTE_DEMO`; o token normal da mesma pessoa continua escrevendo. Sem `DEMO_TENANT_SLUG`, 404 |
 | `test/superAdminPermissoes.test.js` | cargo "Suporte" recebe 403 no `entrar`/`editar`/`excluir` mesmo chamando a URL; rebaixar vale na requisição seguinte; Administrador não perde as chaves da casa; convite é de uso único; a escrita entra na `Auditoria` com `tenantId` nulo e a aba Auditoria só a lê com `verAuditoria`; o Versionamento abre para todo cargo |
+| `test/vitrinesPublicadas.test.js` | a página `/vitrines` só lista quem autorizou: nasce desligado, a demonstração e o teste grátis nunca aparecem, e só quem tem `verConfiguracoes` liga |
 | `test/paredeDeRelatos.test.js` | a avaliação que vira depoimento na landing: o servidor só aceita o consentimento que a tela podia oferecer (4+ estrelas, com texto, fora do trial); o "5 estrelas, muito ruim" que a IA marcou não publica; a landing recebe só o que o cartão mostra |
 | `test/versao.test.js` | a régua MAIOR.SEMANA.ENTREGA: a semana vira terça 15h01 de Brasília e a entrega recomeça a cada semana. **Não toca no banco** |
 | `test/avisoDeErro.test.js` | o aviso de erro agrupa o mesmo defeito e avisa uma vez por hora, com teto. **Não toca no banco** |
@@ -823,6 +824,7 @@ esbuild que já vem dentro do Vite, então nenhuma dependência nova entrou.
 | `test/planosDaLanding.test.js` | o preço da landing é o do Stripe; dez recursos à vista e nenhum se perde no resto |
 | `test/comissaoDaLanding.test.js` | a calculadora de comissão: as partes somam o total com qualquer número digitado |
 | `test/escritaDaLanding.test.jsx` | a escrita do logo no lugar do nome, com o texto inteiro para leitor de tela e busca |
+| `test/transicaoDePagina.test.js` | o sentido da viagem entre as páginas do site, e o painel e o login fora dela para quem tem sessão |
 | `test/medidasRegistradas.test.js` | nome de `@property` não se repete entre folhas: uma página desmontava a outra |
 
 ### Rotas principais (App.jsx)
@@ -1385,6 +1387,11 @@ que gruda na tela e uma linha do tempo do gsap montada por `useCena`
   páginas, posta pelo `vite.config.js` (`omnimobSplash.html.js`), para começar
   antes do código; o script `decide` é quem a deixa aparecer só na porta da
   frente da Omnimob, uma vez por aba. A segunda metade é o `omnimobSplash.js`.
+- **A troca entre as páginas do site é um elevador** (`utils/transicaoDePagina.js`, desenho em `base.css`),
+  sobre a View Transitions API. O App desenha a página MOSTRADA, e não a do endereço, até a próxima
+  se montar. Página nova do site entra em `PAGINAS_DO_SITE` (`App.jsx`), na ordem do menu; sem a API, com
+  `prefers-reduced-motion` ou em "Nenhuma", a troca é direta. Durante a viagem, as cenas de baixo da
+  landing esperam a vez (`naVez`, em `rolagem.js`).
 - **`@property` vale para a página inteira** e o CSS de uma rota fica carregado
   na seguinte: nome registrado não se repete em outra folha
   (`test/medidasRegistradas.test.js`).

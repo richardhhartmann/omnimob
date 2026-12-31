@@ -104,6 +104,20 @@
 .lp[data-topo~="latao"] .lp-topo .lp-botao { background: var(--tinta); color: #fff; }
 .lp[data-topo~="latao"] .lp-topo__marca img { filter: brightness(0); } /* o prédio do logo é da cor do fundo */
 
+/* ── A troca de página ── um elevador (ver `utils/transicaoDePagina.js`): o topo fica, os andares passam, e a laje entre eles é o fundo que aparece no vão. */
+html[data-andar] { --laje: 34px; --de: 1; }
+html[data-andar="desce"] { --de: -1; }
+html[data-andar] .lp-topo { view-transition-name: lp-topo; }
+html[data-partindo] .lp:not([data-ceu="claro"]) .lp-topo { --fundo: var(--noite); } /* na abertura ele é transparente, e a página que passa por baixo se misturaria ao menu */
+html[data-andar] .brp { view-transition-name: barra; }
+html[data-andar]::view-transition { background: #0b0a12; pointer-events: none; }
+html[data-andar]::view-transition-old(root), html[data-andar]::view-transition-new(root) { mix-blend-mode: normal; animation: 0.72s cubic-bezier(0.7, 0, 0.18, 1) both; }
+html[data-andar]::view-transition-old(root) { animation-name: lp-parte; }
+html[data-andar]::view-transition-new(root) { animation-name: lp-chega; }
+html[data-andar]::view-transition-group(lp-topo), html[data-andar]::view-transition-old(lp-topo), html[data-andar]::view-transition-new(lp-topo) { animation-duration: 0.32s; animation-delay: 0.34s; }
+@keyframes lp-parte { to { transform: translateY(calc(var(--de) * (-100% - var(--laje)))); } }
+@keyframes lp-chega { from { transform: translateY(calc(var(--de) * (100% + var(--laje)))); } }
+
 /* ── Rodapé ── */
 /* O rodapé continua a rua desenhada no canvas às 20h (`corDaRua`, em `cidade.js`). */
 .lp-rodape { position: relative; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: calc(40 * var(--n)); padding: calc(44 * var(--n)) var(--borda) calc(36 * var(--n)); background: #0e0b1c; font-size: calc(15.5 * var(--n)); line-height: 1.5; color: rgb(255 255 255 / 0.78); }

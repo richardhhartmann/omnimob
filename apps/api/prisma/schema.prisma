@@ -529,6 +529,9 @@ model Tenant {
   /** Minutos sem uso até a sessão cair. Nulo = só o prazo de sete dias. */
   inatividadeMin Int? @map("tnt_inatividade_min")
 
+  /// A imobiliária autorizou a Omnimob a mostrar a vitrine dela em `/vitrines`. Nasce desligado: sem autorização, não aparece.
+  aparecerNasVitrines Boolean @default(false) @map("tnt_aparecer_nas_vitrines")
+
   @@map("tb_tenants")
 }
 
