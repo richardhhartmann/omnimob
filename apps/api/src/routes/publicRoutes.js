@@ -24,6 +24,7 @@ import { emitir } from "../services/webhooks.js";
 import { versaoAtual } from "../services/versao.js";
 import { avisarErro } from "../services/avisoDeErro.js";
 import { relatosNoAr } from "../services/relatosDaParede.js";
+import { slugsProtegidos } from "../services/tenantProtegido.js";
 import {
   criarTrial,
   assinarConvite,
@@ -856,11 +857,19 @@ publicRouter.get("/relatos", async (_req, res) => {
    TRABALHO da imobiliária, não a ficha dela. E só entra quem tem imóvel ativo
    com foto — vitrine vazia como vitrine de exemplo é propaganda contra si
    mesma.
+
+   Só cliente de verdade que AUTORIZOU (`aparecerNasVitrines`, em Configurações):
+   nem teste grátis, nem a imobiliária de demonstração, que é nossa.
    ────────────────────────────────────────────────────────────────────────── */
 publicRouter.get("/vitrines", async (req, res) => {
   try {
     const tenants = await prisma.tenant.findMany({
-      where: { ativo: true, statusPagamento: { not: "CANCELADO" } },
+      where: {
+        ativo: true,
+        aparecerNasVitrines: true,
+        statusPagamento: { in: ["EM_DIA", "ATRASADO"] },
+        slug: { notIn: slugsProtegidos() },
+      },
       select: {
         name: true, slug: true, cidade: true, estado: true, logoUrl: true,
         primaryColor: true, slogan: true, description: true,

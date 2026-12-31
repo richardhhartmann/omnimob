@@ -233,6 +233,7 @@ tenantRouter.put("/me/configuracao", requireAuth, requireTenant, requirePermissa
       "comissaoPercentual", "comissaoCorretorPerc",
     ];
     if (!req.authCargo?.verConfiguracoes) {
+      delete dados.aparecerNasVitrines; // autorizar o uso da marca também é de quem administra
       for (const campo of CAMPOS_DO_FLOW) delete dados[campo];
     }
 
