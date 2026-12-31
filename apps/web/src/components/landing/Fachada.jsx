@@ -29,11 +29,11 @@ export const Fachada = ({ nome, letras, endereco, children }) => (
 );
 
 /** A loja que ainda vai abrir: a vitrine montada e a porta à espera da chave. */
-export const Interior = () => (
+export const Interior = ({ porta = "Falta só a chave" }) => (
   <>
     <div className="lm-vitrine">
       {FOLHAS.map((foto) => <span key={foto}><img src={`/landing/${foto}.webp`} alt="" loading="lazy" /></span>)}
     </div>
-    <div className="lm-entrada"><span>Falta só a chave</span></div>
+    <div className="lm-entrada"><span>{porta}</span></div>
   </>
 );

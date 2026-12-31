@@ -33,7 +33,6 @@ export const CATALOGOS = [
   {
     chave: "cargos",
     Icone: UsersThree,
-    cor: "#f59e0b",
     rotulo: "Cargos da equipe",
     resumo:
       "Seis cargos padrões com as permissões que o nome sugere — de quem só consulta a quem responde pela conta.",
@@ -46,7 +45,6 @@ export const CATALOGOS = [
   {
     chave: "tipos",
     Icone: Tag,
-    cor: "#8b5cf6",
     rotulo: "Tipos de imóvel e atributos",
     resumo:
       "Dezenove tipos, cada um com os atributos que a categoria pede. São eles que o cliente usa para filtrar na sua vitrine.",
@@ -55,7 +53,7 @@ export const CATALOGOS = [
   },
 ];
 
-export function CatalogosPasso({ tenantSlug, aoConcluir }) {
+export function CatalogosPasso({ tenantSlug, aoConcluir, voltar, children }) {
   /* Ligados por padrão: até aqui TODA conta nascia com eles, e chegar
      desmarcado seria tirar de quem nunca pediu para tirar. O que muda é poder
      desmarcar. */
@@ -89,7 +87,9 @@ export function CatalogosPasso({ tenantSlug, aoConcluir }) {
   }
 
   return (
-    <div className="cat-corpo">
+    <>
+    <div className="lm-corpo">
+      {children}
       <div className="cat-lista">
         {CATALOGOS.map((c) => (
           <ItemDoCatalogo
@@ -102,25 +102,25 @@ export function CatalogosPasso({ tenantSlug, aoConcluir }) {
         ))}
       </div>
 
-      {erro ? <p className="cat-erro">{erro}</p> : null}
+      {erro ? <p className="lm-erro" role="alert">{erro}</p> : null}
+    </div>
 
-      {/* O rodapé é o do assistente (`.bv-acoes` + `.bv-botao`, em
-          BoasVindasModal) — cada passo tinha o seu. O que vai acontecer é
-          dito pelas chaves marcadas; o botão só continua. */}
-      <div className="bv-acoes">
-        <button type="button" className="bv-botao" onClick={continuar} disabled={criando}>
+      {/* O que vai acontecer é dito pelas chaves marcadas; o botão só continua. */}
+      <div className="lm-pe">
+        {voltar}
+        <button type="button" className="lp-botao" onClick={continuar} disabled={criando}>
           {criando ? "Criando…" : "Continuar"}
         </button>
       </div>
-    </div>
+    </>
   );
 }
 
 function ItemDoCatalogo({ catalogo, ligado, aoAlternar, desabilitado }) {
-  const { Icone, cor, rotulo, resumo, exemplos, nota } = catalogo;
+  const { Icone, rotulo, resumo, exemplos, nota } = catalogo;
 
   return (
-    <label className={`cat-item${ligado ? " is-ligado" : ""}`} style={{ "--cat-cor": cor }}>
+    <label className={`cat-item${ligado ? " is-ligado" : ""}`}>
       <input
         type="checkbox"
         className="cat-item__entrada"
@@ -130,7 +130,7 @@ function ItemDoCatalogo({ catalogo, ligado, aoAlternar, desabilitado }) {
       />
 
       <span className="cat-item__disco" aria-hidden="true">
-        <Icone size={22} weight="duotone" />
+        <Icone size="1.6em" weight="duotone" />
       </span>
 
       <span className="cat-item__texto">
@@ -150,105 +150,10 @@ function ItemDoCatalogo({ catalogo, ligado, aoAlternar, desabilitado }) {
 
         {nota ? (
           <span className="cat-item__nota">
-            <CheckCircle size={13} weight="fill" /> {nota}
+            <CheckCircle size="1.2em" weight="fill" /> {nota}
           </span>
         ) : null}
       </span>
     </label>
   );
 }
-
-/* Sem CRASE nenhuma nos comentarios daqui: template literal. */
-export const CATALOGOS_CSS = `
-.cat-corpo { display: flex; flex-direction: column; gap: 16px; text-align: left; }
-.cat-lista { display: flex; flex-direction: column; gap: 12px; }
-
-.cat-item {
-  display: grid; grid-template-columns: auto minmax(0, 1fr);
-  align-items: start; gap: 14px; cursor: pointer;
-  padding: 16px 18px; border-radius: 14px;
-  border: 1px solid var(--linha-10, rgba(255,255,255,0.10));
-  background: var(--sup-02, rgba(255,255,255,0.02));
-  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
-}
-.cat-item:hover { transform: translateY(-1px); }
-.cat-item.is-ligado {
-  border-color: color-mix(in srgb, var(--cat-cor) 40%, transparent);
-  background: color-mix(in srgb, var(--cat-cor) 7%, transparent);
-}
-
-/* ── A CAIXA DE VERDADE, ESCONDIDA ─────────────────────────────────────────
-   O seletor precisa do ELEMENTO junto da classe. O styles.css global desenha
-   todo input de tipo checkbox — 18px, position relative — e esse seletor tem
-   especificidade maior que uma classe sozinha: a caixa reaparecia dentro da
-   grade, empurrava o interruptor para a segunda coluna e jogava o texto para a
-   linha de baixo. Era esse o layout quebrado da primeira versao.
-
-   Escondida, mas ALCANCAVEL pelo teclado: o foco desenha no trilho, abaixo. */
-.cat-item input[type="checkbox"].cat-item__entrada {
-  position: absolute; opacity: 0; width: 1px; height: 1px;
-  margin: 0; padding: 0; border: 0; appearance: none; pointer-events: none;
-}
-
-.cat-item__disco {
-  width: 44px; height: 44px; border-radius: 13px; flex: none;
-  display: flex; align-items: center; justify-content: center;
-  color: var(--cat-cor);
-  background: color-mix(in srgb, var(--cat-cor) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--cat-cor) 26%, transparent);
-  transition: background 0.2s ease, border-color 0.2s ease;
-}
-
-.cat-item__texto { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-.cat-item__topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.cat-item__rotulo { font-size: 14px; font-weight: 650; color: var(--bv-forte, #e2e8f0); }
-.cat-item__resumo { font-size: 12px; line-height: 1.6; color: var(--bv-fraco, #94a3b8); }
-
-/* O interruptor. Mesmo desenho do resto do painel; o que muda e a cor, que sai
-   do proprio catalogo. */
-.cat-item__trilho {
-  position: relative; flex: none; width: 36px; height: 21px; border-radius: 999px;
-  background: var(--sup-08, rgba(255,255,255,0.08));
-  border: 1px solid var(--linha-12, rgba(255,255,255,0.12));
-  transition: background 0.2s ease, border-color 0.2s ease;
-}
-.cat-item__bola {
-  position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%;
-  background: #94a3b8; transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
-}
-.cat-item.is-ligado .cat-item__trilho { background: var(--cat-cor); border-color: var(--cat-cor); }
-.cat-item.is-ligado .cat-item__bola { background: #fff; transform: translateX(15px); }
-.cat-item__entrada:focus-visible ~ .cat-item__texto .cat-item__trilho {
-  outline: 2px solid var(--cat-cor); outline-offset: 2px;
-}
-.cat-item__entrada:disabled ~ .cat-item__texto .cat-item__trilho { opacity: 0.5; }
-
-.cat-item__chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 1px; }
-.cat-chip {
-  font-size: 10.5px; padding: 3px 8px; border-radius: 999px; white-space: nowrap;
-  color: var(--bv-fraco, #94a3b8);
-  background: var(--sup-05, rgba(255,255,255,0.05));
-  border: 1px solid var(--linha-08, rgba(255,255,255,0.08));
-}
-.cat-item.is-ligado .cat-chip {
-  color: color-mix(in srgb, var(--cat-cor) 75%, #e2e8f0);
-  border-color: color-mix(in srgb, var(--cat-cor) 22%, transparent);
-  background: color-mix(in srgb, var(--cat-cor) 10%, transparent);
-}
-.cat-chip--mais { font-style: italic; opacity: 0.75; }
-
-.cat-item__nota {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: 11px; color: var(--bv-fraco, #94a3b8); opacity: 0.85;
-}
-.cat-item__nota svg { color: var(--cat-cor); flex: none; }
-
-.cat-erro { margin: 0; font-size: 12px; color: #fca5a5; }
-
-@media (max-width: 560px) {
-  .cat-item { grid-template-columns: 1fr; gap: 10px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cat-item, .cat-item__bola { transition: none; animation: none; }
-}
-`;

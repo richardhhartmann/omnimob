@@ -7,12 +7,12 @@ import { Fachada, Interior } from "./Fachada.jsx";
 const MADRUGADA = 5.35;
 
 /* ────────────────────────────────────────────────────────────────────────────
-   A loja da pessoa, no modal do teste. A placa acende letra a letra com o nome digitado,
+   A loja da pessoa, no modal do teste e no de primeiro acesso ao painel. A placa acende letra a letra com o nome digitado,
    a porta de aço sobe com o que já foi preenchido (`erguida`, 0 a 1) e o dia amanhece atrás.
 
    O céu é o mesmo da página (`cidade.js`), e a fachada é a mesma da rua das vitrines.
    ──────────────────────────────────────────────────────────────────────────── */
-export function Loja({ visivel, hora, nome, endereco, erguida, caixas }) {
+export function Loja({ visivel, hora, nome, endereco, erguida, caixas, frase = <>14 dias grátis,<br />sem cartão.</>, porta }) {
   const { podeQuadroAQuadro } = useEfeitos();
   const ceu = useRef(null);
   const cidade = useRef(null);
@@ -37,10 +37,10 @@ export function Loja({ visivel, hora, nome, endereco, erguida, caixas }) {
   return (
     <div className="lm-cena" style={{ "--dia": hora - MADRUGADA, "--erguida": erguida }}>
       <canvas ref={ceu} aria-hidden="true" />
-      <p>14 dias grátis,<br />sem cartão.</p>
+      <p>{frase}</p>
       <div className={`lm-loja${nome ? " is-acesa" : ""}`} aria-hidden="true">
         <Fachada nome={nome || "Sua imobiliária"} letras={Boolean(nome)} endereco={endereco}>
-          <Interior />
+          <Interior porta={porta} />
           <div className="lm-aco" />
         </Fachada>
         <span className="lm-calcada" />

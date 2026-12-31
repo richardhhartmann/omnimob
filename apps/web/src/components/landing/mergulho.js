@@ -77,7 +77,8 @@ export function mergulhar(tl, q, cidade, celular) {
   }
 
   function medir() {
-    if (W && W !== cidade.tamanho.largura) entrada?.progress(1); // a abertura foi montada para a janela de antes
+    // A abertura foi montada para a janela de antes. Ainda à espera do voo, não: acabada ali, ninguém levaria o logo embora.
+    if (W && W !== cidade.tamanho.largura && !entrada?.paused()) entrada?.progress(1);
     ({ largura: W, altura: H } = cidade.tamanho);
     const m = mesa.getBoundingClientRect();
     k = m.width / mesa.offsetWidth; // o `--k` do CSS

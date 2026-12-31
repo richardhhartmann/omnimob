@@ -1,0 +1,156 @@
+/* O primeiro acesso ao painel (`BoasVindasModal.jsx` e os passos dele). A caixa, a loja e os campos são os do teste grátis
+   (`landing/modais.css`); aqui fica só o que este assistente tem a mais. */
+.bv-raiz { display: contents; }
+
+/* Os componentes do painel que aparecem aqui dentro (horário, domínio, lista de estados) leem estas variáveis. A folha é
+   sempre clara, seja qual for o tema do painel. */
+.lm--casa {
+  color-scheme: light;
+  --accent: var(--roxo); --accent-hover: #4a2bb0; --accent-tinta: #fff;
+  --text-main: var(--tinta); --text-muted: var(--suave); --border: rgb(23 19 42 / 0.4);
+  --tinta-42: var(--suave); --tinta-50: var(--suave); --tinta-55: var(--suave); --tinta-60: var(--suave); --tinta-72: var(--tinta); --tinta-75: var(--tinta); --tinta-78: var(--tinta);
+  --linha-10: var(--linha); --linha-12: var(--linha); --linha-14: var(--linha); --linha-16: var(--linha); --linha-28: var(--roxo);
+  --sup-04: transparent; --sup-05: var(--papel); --sup-06: rgb(95 59 210 / 0.05); --sup-08: rgb(95 59 210 / 0.08); --sup-09: rgb(95 59 210 / 0.08);
+  --campo-fundo: var(--papel); --campo-borda: var(--linha); --campo-placeholder: var(--suave);
+  --menu-fundo: #fff; --menu-cor: var(--tinta); --menu-borda: var(--linha); --menu-realce: rgb(95 59 210 / 0.08); --menu-sombra: 0 18px 40px rgb(23 19 42 / 0.22);
+  --fonte-painel: "Schibsted Grotesk";
+}
+.lm--casa[open] { translate: none; } /* com `translate`, a lista de estados e o confete (`position: fixed`) ficariam presos e cortados na caixa */
+.lm--casa h2 { overflow-wrap: anywhere; }
+.lm--casa .lm-corpo { scrollbar-color: rgb(23 19 42 / 0.28) transparent; }
+.lm--casa .lm-corpo > * { flex: none; }
+/* Aqui os passos rolam, então o "Passo 2 de 6" tem linha própria, em vez de flutuar por cima dos campos. */
+.lm--casa .lm-lado { display: flex; flex-direction: column; }
+.lm--casa .lm-passo { flex: 1; min-height: 0; height: auto; }
+@media (min-width: 900px) {
+  .lm--casa .lm-qual { position: static; margin: 1.7em 3.2em 0; }
+  .lm--casa .lm-qual::after { content: ""; display: block; height: 4px; margin-top: 0.7em; border-radius: 2px; background: linear-gradient(90deg, var(--latao) calc(var(--feito) * 100%), var(--linha) 0); }
+  .lm--casa .lm-qual + .lm-passo .lm-corpo { padding-top: 1.7em; }
+}
+.lm--casa b { font-weight: 650; }
+.lm-pe--fim { justify-content: flex-end; }
+
+/* A espera pela resposta de `/me/trial`. Sem animação de entrada: ela existe para impedir o clique apressado. */
+.bv-veu { position: fixed; inset: 0; z-index: 9997; display: grid; place-items: center; background: rgb(11 10 18 / 0.8); font-family: "Schibsted Grotesk", system-ui, sans-serif; }
+.bv-espera { display: flex; align-items: center; gap: 12px; color: #fff; font-size: 17px; font-weight: 600; }
+.bv-espera__giro { width: 18px; height: 18px; border: 2px solid rgb(255 255 255 / 0.25); border-top-color: #d4af37; border-radius: 50%; animation: bv-giro 0.7s linear infinite; }
+@keyframes bv-giro { to { rotate: 1turn; } }
+
+/* ── As boas-vindas ── */
+.bv-lista { display: grid; gap: 0.6em; }
+.bv-lista li { display: flex; gap: 0.65em; }
+.bv-lista svg { flex: none; margin-top: 0.18em; color: var(--latao-fundo); }
+.bv-prazo { padding: 0.8em 1em; border-radius: 0.6em; background: #fbf3dc; }
+.bv-prazo b { font-size: 1.35em; font-weight: 700; letter-spacing: -0.02em; }
+
+/* Quem acabou de assinar ganha confete: sobe do rodapé, gira e cai apagando. */
+.bv-confete { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.bv-confete span { position: absolute; bottom: -60px; animation: bv-confete 2.7s cubic-bezier(0.15, 0.72, 0.4, 1) var(--atraso) both; }
+@keyframes bv-confete {
+  0% { opacity: 0; transform: rotate(0deg) scale(0.4); }
+  9%, 72% { opacity: 1; }
+  46% { transform: translate(calc(var(--dx) * 0.65), calc(var(--alto) * -1)) rotate(var(--giro)); }
+  100% { opacity: 0; transform: translate(var(--dx), 14vh) rotate(calc(var(--giro) * 1.9)) scale(0.82); }
+}
+
+/* ── A ficha ── */
+.pi-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1em 1em; }
+.pi-largo { grid-column: 1 / -1; }
+.lm--casa .lm-campo { min-width: 0; }
+.lm--casa .lm-campo > span b { color: #b3261e; }
+.lm--casa .lm-campo small { display: block; margin-top: 0.35em; color: var(--suave); font-size: 0.88em; }
+.lp .lm--casa .is-faltando > input { border-color: rgb(179 38 30 / 0.55); }
+.lp .lm--casa .lm-campo input:disabled { opacity: 0.6; }
+.lp .lm--casa .pi-logo .lp-botao { flex: none; }
+.pi-logo, .lm--casa .pi-cor { display: flex; align-items: center; gap: 0.6em; margin: 0; font-weight: 400; }
+.pi-logo__previa { display: grid; place-items: center; flex: none; width: 3.1em; height: 3.1em; border: 1.5px solid var(--linha); border-radius: 0.6em; overflow: hidden; background: var(--papel); font-weight: 700; }
+.pi-logo__previa img { width: 100%; height: 100%; object-fit: contain; }
+.pi-logo__enviado { flex: 1; display: inline-flex; align-items: center; gap: 0.4em; color: #1b6e45; font-weight: 600; }
+.lm--casa .pi-logo input { flex: 1; min-width: 0; }
+.pi-cor__amostra { position: relative; flex: none; width: 3.1em; height: 3.1em; border: 1.5px solid var(--linha); border-radius: 0.6em; }
+.lp .lm--casa .pi-cor__amostra input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+.pi-cor__amostra:focus-within { outline: 3px solid var(--roxo); outline-offset: 2px; }
+.lm--casa .pi-cor__hex { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+
+.lm--casa .hat__dia { min-width: 3.4em; padding: 0.55em 0.7em; border-radius: 0.6em; font: inherit; font-size: 0.94em; font-weight: 600; }
+.lm--casa .hat__dia:hover { border-color: var(--roxo); }
+.lm--casa .hat__dia.is-ativo { border-color: var(--roxo); background: var(--roxo); color: #fff; }
+.lm--casa :is(.hat__modo, .hat__linha em, .hat__vazio) { font-size: 0.94em; }
+.lp .lm--casa .hat__modo input { height: 18px; padding: 0; border-color: var(--border); border-radius: 5px; background: transparent; }
+.lp .lm--casa .hat__linha input { width: auto; }
+.lm--casa .hat__rotulo { min-width: 9em; font-size: 1em; }
+
+.lp .lm--casa .sel-menu input { flex: none; border: 1.5px solid var(--linha); background: var(--papel); color: inherit; box-shadow: none; }
+.lp .lm--casa .sel-menu input:focus { outline: none; border-color: var(--roxo); }
+
+/* ── Os catálogos ── a caixa de verdade fica escondida, mas alcançável pelo teclado: o foco desenha no cartão. */
+.cat-lista { display: grid; gap: 0.8em; }
+.cat-item { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1em; padding: 1.1em 1.2em; border: 1.5px solid var(--linha); border-radius: 0.8em; cursor: pointer; transition: border-color 0.2s, background-color 0.2s; }
+.cat-item:hover { border-color: var(--roxo); }
+.cat-item.is-ligado { border-color: var(--roxo); background: rgb(95 59 210 / 0.05); }
+.cat-item:has(:focus-visible) { outline: 3px solid var(--roxo); outline-offset: 2px; }
+.lp .lm--casa .cat-item__entrada { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.cat-item__disco { display: grid; place-items: center; width: 2.8em; height: 2.8em; border-radius: 0.7em; background: var(--lilas); color: var(--roxo); }
+.cat-item__texto { display: grid; gap: 0.5em; min-width: 0; }
+.cat-item__topo { display: flex; align-items: center; justify-content: space-between; gap: 0.8em; }
+.cat-item__rotulo { font-size: 1.12em; font-weight: 700; letter-spacing: -0.015em; }
+.cat-item__resumo { font-size: 0.94em; }
+.cat-item__trilho { flex: none; width: 2.6em; height: 1.5em; padding: 0.18em; border-radius: 1em; background: rgb(23 19 42 / 0.25); transition: background-color 0.2s; }
+.cat-item__bola { display: block; width: 1.14em; height: 1.14em; border-radius: 50%; background: #fff; transition: translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.is-ligado .cat-item__trilho { background: var(--roxo); }
+.is-ligado .cat-item__bola { translate: 1.1em; }
+.cat-item__chips { display: flex; flex-wrap: wrap; gap: 0.35em; }
+.cat-chip { padding: 0.2em 0.65em; border-radius: 0.4em; background: rgb(23 19 42 / 0.07); font-size: 0.86em; white-space: nowrap; }
+.cat-chip--mais { background: none; color: var(--suave); }
+.cat-item__nota { display: flex; align-items: center; gap: 0.4em; color: var(--suave); font-size: 0.88em; }
+.cat-item__nota svg { flex: none; color: var(--roxo); }
+
+/* ── O modelo da vitrine ── `stretch`: a prévia ocupa a largura do cartão, e centralizada ela encolhia a zero. */
+.mod-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8em; }
+.lp .lm--casa .mod-cartao { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0.35em; padding: 0.6em 0.6em 0.8em; border: 1.5px solid var(--linha); border-radius: 0.8em; background: #fff; color: inherit; font: inherit; text-align: left; transition: border-color 0.2s, box-shadow 0.2s; }
+.lp .lm--casa .mod-cartao:hover { border-color: var(--roxo); transform: none; }
+.lp .lm--casa .mod-cartao.is-ativo { border-color: var(--roxo); box-shadow: 0 0 0 2px var(--roxo); }
+.mod-cartao .previa-modelo { width: 100%; box-sizing: border-box; }
+.mod-cartao strong { margin-top: 0.3em; font-size: 1.06em; font-weight: 700; letter-spacing: -0.015em; }
+.mod-cartao em { color: var(--suave); font-size: 0.88em; line-height: 1.35; }
+.mod-vazio { display: grid; place-items: center; height: 170px; border: 1.5px dashed rgb(23 19 42 / 0.3); border-radius: 8px; color: var(--suave); font-size: 28px; }
+
+/* ── O endereço ── `DominioVitrine` é o das Configurações: aqui ele só troca o claro sobre escuro por tinta. */
+.lp .lm--casa .dv { font-size: 1em; }
+.lp .lm--casa .dv-opcao { align-items: flex-start; border: 1.5px solid var(--linha); border-radius: 0.8em; background: #fff; font: inherit; }
+.lp .lm--casa .dv-opcao:hover { border-color: var(--roxo); transform: none; }
+.lp .lm--casa .dv-opcao.is-ativa { border-color: var(--roxo); background: rgb(95 59 210 / 0.05); }
+.lm--casa .dv-opcao__titulo { flex-wrap: wrap; font-size: 1.06em; }
+.lm--casa .dv-opcao__end { color: var(--roxo); font-family: inherit; font-size: 1em; font-weight: 600; overflow-wrap: anywhere; }
+.lm--casa :is(.dv-opcao__nota, .dv-texto, .dv-ajuda, .dv-rotulo, .dv-aviso, .dv-erro) { font-size: 0.94em; }
+.lm--casa .dv-tag { background: #fbf3dc; color: #6b5012; font-size: 0.8em; letter-spacing: 0; text-transform: none; }
+.lm--casa .dv-status--ativo { color: #1b6e45; }
+.lm--casa :is(.dv-status--pendente, .dv-aviso) { color: #6b5012; }
+.lm--casa .dv-erro { color: #b3261e; }
+.lm--casa .dv-tr:not(.dv-tr--cab) { background: var(--papel); }
+.lp .lm--casa .dv-btn { width: auto; font: inherit; font-size: 0.94em; font-weight: 600; }
+.lp .lm--casa .dv-btn--principal { border-color: var(--roxo); background: var(--roxo); color: #fff; }
+.lp .lm--casa .dv-campo { width: auto; font: inherit; }
+.lp .lm--casa .dv-copiar { width: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bv-confete { display: none; }
+  .bv-espera__giro { animation-duration: 2.4s; }
+}
+
+/* ── No celular ── a faixa da loja encolhe quando há o que preencher. */
+@media (max-width: 899px) {
+  .lm--casa { --de: 286; --faixa: min(calc(136 * var(--m)), 18dvh); }
+  .lm--casa.lm--boas-vindas { --de: 262; --faixa: min(calc(262 * var(--m)), 30dvh); }
+  .lm--casa.lm--dados { --de: 624; --faixa: calc(136 * var(--m)); }
+  .lm--casa .lm-cena > p { display: none; } /* cairia em cima da placa */
+  .pi-grade { grid-template-columns: minmax(0, 1fr); }
+  .lp .lm--casa .hat__linha input { flex: 1; }
+  .lm--casa .hat__rotulo { width: 100%; }
+  .lm--casa .hat__dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .lp .lm--casa .hat__dia { min-width: 0; min-height: 44px; padding: 0; }
+  .lm--casa.lm--dados .lm-pe { flex-wrap: wrap; }
+  .lp .lm--casa.lm--dados .lm-pe .lp-botao { flex: 1; }
+  .lp .lm--casa.lm--dados .lm-pe .lp-botao:last-child { order: -1; flex: 1 0 100%; }
+}
+@media (max-width: 480px) { .mod-grade { grid-template-columns: minmax(0, 1fr); } }

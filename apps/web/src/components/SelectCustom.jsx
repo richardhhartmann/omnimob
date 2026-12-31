@@ -21,7 +21,8 @@ import { createPortal } from "react-dom";
    não estético: `.glass-panel` usa `backdrop-filter`, que cria um stacking
    context — dentro dele nenhum z-index consegue passar por cima dos cards
    vizinhos, e `overflow` de containers cortaria a lista. No portal ela escapa
-   de ambos. A posição é recalculada em scroll/resize.
+   de ambos. A posição é recalculada em scroll/resize. Dentro de um `<dialog>`
+   aberto o portal é o próprio: ele fica acima da página inteira, <body> incluso.
    ──────────────────────────────────────────────────────────────────────────── */
 
 const MUTED = "var(--text-muted, #94a3b8)";
@@ -322,7 +323,7 @@ export function SelectCustom({
           })}
           </ul>
         </div>,
-        document.body,
+        rootRef.current.closest("dialog[open]") ?? document.body,
       )}
     </div>
   );
