@@ -14,7 +14,8 @@ export function loadShowcaseFonts() {
   const link = document.createElement("link");
   link.id = FONTS_LINK_ID;
   link.rel = "stylesheet";
-  link.href = `https://fonts.googleapis.com/css2?family=${SHOWCASE_FONT_FAMILIES.join("&family=")}&display=swap`;
+  // 400 e 700: os dois pesos que as sete têm (a Lato não tem 600, e um peso que falta derruba o pedido inteiro).
+  link.href = `https://fonts.googleapis.com/css2?${SHOWCASE_FONT_FAMILIES.map((f) => `family=${f}:wght@400;700`).join("&")}&display=swap`;
   document.head.appendChild(link);
 }
 
