@@ -5,7 +5,10 @@ import { MemoryRouter } from "react-router-dom";
 
 import { configVitrine } from "../src/puck/configVitrine.jsx";
 import { ComBanner } from "../src/puck/ComBanner.jsx";
-import { VitrineProvider } from "../src/components/showcase/contexto.jsx";
+import { VitrineProvider, imovelPassaNoFiltro, precoCurto, rotuloDoFiltro } from "../src/components/showcase/contexto.jsx";
+import { DESTINOS_DO_MENU } from "../src/components/showcase/menuDoCabecalho.js";
+import { ShowcaseWidget } from "../src/components/showcase/ShowcaseWidget.jsx";
+import { degrausDePreco } from "../src/components/showcase/widgets/PropertySearchWidget.jsx";
 import { FONTES_REAIS } from "../src/components/builder/data/fontesReais.js";
 import { WIDGET_LIBRARY } from "../src/components/builder/data/biblioteca.jsx";
 
@@ -157,4 +160,64 @@ test("o banner da seção apaga o fundo das peças de dentro", () => {
   );
   assert.ok(!/#ff0000|rgb\(255, ?0, ?0\)/.test(sob), "sob o banner, o fundo do widget devia sumir");
   assert.ok(/showcase-section-has-bg/.test(sob), "o invólucro do banner devia estar lá");
+});
+
+/* ── O que a landing mostra no editor, e o editor de verdade precisa ter ── */
+
+const semTela = (nome, props) => {
+  const { render: Peca, defaultProps } = configVitrine.components[nome];
+  return desenharNaVitrine(<Peca {...defaultProps} id="x" {...props} puck={{ isEditing: false }} />);
+};
+
+test("degradê do banner: toda peça oferece, só com imagem, e a página antiga não muda", async () => {
+  for (const [nome, peca] of PECAS) {
+    assert.ok(peca.fields.degrade, `${nome} não oferece o degradê`);
+    const campos = async (props) => Object.keys(await peca.resolveFields({ props }, { fields: peca.fields }));
+    assert.ok(!(await campos({})).some((c) => /degrade/i.test(c)), `${nome}: degradê sem imagem não faz nada`);
+    assert.ok(!(await campos({ backgroundImage: "https://x/a.jpg" })).includes("corDoDegrade"));
+    assert.ok((await campos({ backgroundImage: "https://x/a.jpg", degrade: "esquerda" })).includes("corDoDegrade"));
+  }
+  const imagem = { backgroundImage: "https://x/a.jpg" };
+  assert.doesNotMatch(semTela("BlocoTitulo", imagem), /degrade|--banner-lado/);
+  assert.match(semTela("BlocoTitulo", { ...imagem, degrade: "esquerda", backgroundColor: "#a01a5b" }), /puck-banner--degrade puck-banner--de-lado.*--banner-lado:90deg;--banner-cor:#a01a5b/);
+});
+
+test("título: ao centro não há classe, e o lado escolhido vai para a página", () => {
+  assert.doesNotMatch(semTela("BlocoTitulo", {}), /section--(esquerda|direita)/);
+  assert.match(semTela("BlocoTitulo", { alinhamento: "esquerda" }), /showcase-title-section--esquerda/);
+});
+
+test("cabeçalho: sem mexer, o menu de sempre; mexido, o que a pessoa escreveu", () => {
+  const antes = semTela("BlocoCabecalho", {});
+  for (const rotulo of ["Imóveis", "Destaques", "Sobre nós"]) assert.ok(antes.includes(rotulo));
+  const depois = semTela("BlocoCabecalho", { menu: [{ rotulo: "Alugar", destino: "alugar" }, { rotulo: "Equipe", destino: "equipe" }] });
+  assert.ok(!depois.includes("Sobre nós"));
+  assert.match(depois, /contrato=LOCACAO#destaques/);
+  assert.match(depois, /#equipe"/);
+  assert.ok(!semTela("BlocoCabecalho", { menu: [] }).includes("Imóveis"), "menu esvaziado fica vazio");
+});
+
+test("todo destino do menu existe na página", () => {
+  const pagina = [
+    semTela("BlocoDestaques", { highlights: [] }), semTela("BlocoImoveis", {}), semTela("BlocoRodape", {}),
+    ...WIDGET_LIBRARY.map((m) => desenharNaVitrine(<ShowcaseWidget widget={{ id: m.type, type: m.type, title: m.title, content: m.content }} />)),
+  ].join("");
+  for (const [nome, { ancora }] of Object.entries(DESTINOS_DO_MENU)) {
+    assert.ok(pagina.includes(`id="${ancora}"`), `${nome} leva a #${ancora}, que nenhuma peça tem`);
+  }
+});
+
+test("busca: quartos e preço cortam a grade, e quem não informou o preço não passa por barato", () => {
+  const casa = { bedrooms: 3, price: "980000.00", tipoContrato: "VENDA" };
+  assert.ok(imovelPassaNoFiltro(casa, { quartos: 3, precoAte: 1e6 }));
+  assert.ok(!imovelPassaNoFiltro(casa, { quartos: 4 }));
+  assert.ok(!imovelPassaNoFiltro(casa, { precoAte: 750000 }));
+  assert.ok(!imovelPassaNoFiltro({ price: "0" }, { precoAte: 1e6 }));
+  assert.ok(!imovelPassaNoFiltro({}, { quartos: 1 }));
+  assert.ok(imovelPassaNoFiltro({}, { contrato: "VENDA" }), "cadastro antigo, sem contrato, é venda");
+  assert.ok(!imovelPassaNoFiltro({}, { contrato: "LOCACAO" }));
+  assert.deepEqual(degrausDePreco(320000, 1200000), [400000, 500000, 750000, 1000000]);
+  assert.deepEqual(degrausDePreco(null, null), []);
+  assert.equal(rotuloDoFiltro({ contrato: "VENDA", quartos: 3, precoAte: 1e6 }), "Venda · 3 quartos ou mais · até R$ 1 milhão");
+  assert.deepEqual([1500, 750000, 1.5e6, 2e6].map(precoCurto), ["R$ 1.500", "R$ 750 mil", "R$ 1,5 milhão", "R$ 2 milhões"]);
 });

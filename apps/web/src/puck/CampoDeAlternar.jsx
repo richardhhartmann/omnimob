@@ -20,6 +20,15 @@ import {
   Devices,
   Desktop,
   DeviceMobile,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowDown,
+  Prohibit,
+  TextAlignLeft,
+  TextAlignCenter,
+  TextAlignRight,
+  RectangleDashed,
 } from "@phosphor-icons/react";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -107,6 +116,47 @@ export const campoOculto = campo(
     ? "Escondida da página. Continua aqui, na Estrutura, para você trazer de volta."
     : "Aparece na vitrine publicada."),
   false,
+);
+
+/** De que lado o banner nasce na cor cheia, até a foto aparecer (ver `ComBanner`). */
+export const campoDegrade = campo(
+  "Degradê sobre a foto",
+  [
+    { valor: "", rotulo: "Sem", Icone: Prohibit },
+    { valor: "esquerda", rotulo: "Esquerda", Icone: ArrowLeft },
+    { valor: "direita", rotulo: "Direita", Icone: ArrowRight },
+    { valor: "cima", rotulo: "Cima", Icone: ArrowUp },
+    { valor: "baixo", rotulo: "Baixo", Icone: ArrowDown },
+  ],
+  (v) => (v
+    ? "A cor começa cheia desse lado e some até a foto aparecer. O texto fica legível em cima dela."
+    : "A foto aparece inteira, sem cor por cima."),
+  "",
+);
+
+/** Para que lado o texto do bloco de título encosta. */
+export const campoAlinhamento = campo(
+  "Alinhamento do texto",
+  [
+    { valor: "esquerda", rotulo: "Esquerda", Icone: TextAlignLeft },
+    { valor: "centro", rotulo: "Centro", Icone: TextAlignCenter },
+    { valor: "direita", rotulo: "Direita", Icone: TextAlignRight },
+  ],
+  null,
+  "centro",
+);
+
+/** O botão de contato do cabeçalho: só o contorno, ou cheio na cor principal. */
+export const campoBotaoDoCabecalho = campo(
+  "Botão do cabeçalho",
+  [
+    { valor: "contorno", rotulo: "Contorno", Icone: RectangleDashed },
+    { valor: "cheio", rotulo: "Cheio", Icone: Rectangle },
+  ],
+  (v) => (v === "cheio"
+    ? "Na cor principal, desde o topo da página."
+    : "Só o contorno no topo. Fica cheio quando a página rola."),
+  "contorno",
 );
 
 /** Em que telas a peça aparece. Ausente ou vazio = em todas. */

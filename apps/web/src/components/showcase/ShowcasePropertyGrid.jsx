@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { mergeBlockWrapperStyle } from "../../utils/showcaseConfig";
 import { ShowcasePropertyCard } from "./ShowcasePropertyCard.jsx";
-import { imovelPassaNoFiltro, useFiltroDaVitrine } from "./contexto.jsx";
+import { imovelPassaNoFiltro, rotuloDoFiltro, useFiltroDaVitrine } from "./contexto.jsx";
 
 /* A grade de imóveis.
 
@@ -22,9 +22,7 @@ function Grade({ properties, tenantSlug, carouselIndexes, onProxima, onAnterior,
   /* O rótulo do filtro em vigor, para a pessoa saber por que a grade encolheu.
      Sem ele, clicar num bairro e ver três imóveis onde havia trinta lê como
      "o site quebrou" — o filtro é invisível e o resultado, não. */
-  const rotuloFiltro = filtro
-    ? [filtro.contrato, filtro.tipo, filtro.regiao].filter(Boolean).join(" · ")
-    : "";
+  const rotuloFiltro = rotuloDoFiltro(filtro);
 
   return (
     <div id="destaques" className="property-grid" style={estilo}>
@@ -38,7 +36,7 @@ function Grade({ properties, tenantSlug, carouselIndexes, onProxima, onAnterior,
         <div className="property-grid__filtro" style={{ gridColumn: "1 / -1" }}>
           <span>
             Mostrando <strong>{visiveis.length}</strong>
-            {visiveis.length === 1 ? " imóvel em " : " imóveis em "}
+            {visiveis.length === 1 ? " imóvel: " : " imóveis: "}
             <strong>{rotuloFiltro}</strong>
           </span>
           <button type="button" onClick={() => aplicarFiltro(null)}>

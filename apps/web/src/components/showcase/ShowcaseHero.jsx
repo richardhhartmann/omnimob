@@ -11,12 +11,14 @@ import { TEXTO_PADRAO } from "./tema.js";
    vezes, e o `padding: 0` era uma diferença real de espaçamento entre o que se
    editava e o que se publicava. */
 
-export function ShowcaseHero({ tenant, blockStyles }) {
+export function ShowcaseHero({ tenant, blockStyles, alinhamento }) {
   const cor = blockStyles?.title?.color;
+
+  const lado = alinhamento === "esquerda" || alinhamento === "direita" ? ` showcase-title-section--${alinhamento}` : "";
 
   return (
     <section
-      className={`showcase-title-section${cor ? " showcase-title-section--custom-text" : ""}`}
+      className={`showcase-title-section${cor ? " showcase-title-section--custom-text" : ""}${lado}`}
       style={mergeBlockWrapperStyle(blockStyles?.title)}
     >
       <ShowcaseTexto
