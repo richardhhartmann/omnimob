@@ -103,6 +103,8 @@ export const updateTenantConfiguracaoSchema = z.object({
      30 dias: abaixo disso todo lead nasce parado; acima, o alerta nunca dispara
      e a imobiliária acha que o recurso não existe. */
   leadParadoHoras: z.number().int().min(1).max(720).optional(),
+  // Autoriza a Omnimob a mostrar a vitrine em `/vitrines`.
+  aparecerNasVitrines: z.boolean().optional(),
   // Minutos sem uso até a sessão cair; nulo = nunca.
   inatividadeMin: z.union([z.literal(15), z.literal(30), z.literal(60), z.literal(120), z.literal(480)]).nullable().optional(),
   /* ── Omnimob Flow ─────────────────────────────────────────────────────────

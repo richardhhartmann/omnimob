@@ -322,6 +322,7 @@ const EMPTY = {
   fundadaEm: "", horarioAtendimento: [],
   // Horas até um lead aberto virar "parado". String pelo mesmo motivo de `fundadaEm`.
   leadParadoHoras: "48",
+  aparecerNasVitrines: false,
   inatividadeMin: null, // minutos sem uso até encerrar a sessão; nulo = nunca
 };
 
@@ -1342,6 +1343,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
           leadParadoHoras: t.leadParadoHoras == null ? "48" : String(t.leadParadoHoras),
           horarioAtendimento: Array.isArray(t.horarioAtendimento) ? t.horarioAtendimento : [],
           inatividadeMin: t.inatividadeMin ?? null,
+          aparecerNasVitrines: Boolean(t.aparecerNasVitrines),
         });
         setPlano(t.plano || "BASICO");
         loadedRef.current = true;
@@ -1686,6 +1688,24 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
               aoAtualizarTenant={(campos) =>
                 onSessionUpdate?.({ ...session, tenant: { ...session.tenant, ...campos } })}
             />
+            {/* Só quem administra a conta autoriza; o servidor cobra o mesmo. */}
+            {session?.usuario?.cargo?.verConfiguracoes ? (
+              <label style={{ display: "flex", alignItems: "flex-start", gap: "12px", marginTop: "14px", padding: "14px 16px", borderRadius: "12px", background: "var(--sup-02, rgba(255,255,255,0.02))", border: "1px solid var(--linha-08, rgba(255,255,255,0.08))", cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  className="sw"
+                  checked={form.aparecerNasVitrines}
+                  onChange={(e) => set("aparecerNasVitrines", e.target.checked)}
+                  style={{ marginTop: "2px" }}
+                />
+                <span style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
+                  <span style={{ fontSize: "13px", fontWeight: 600 }}>Aparecer na página de vitrines da Omnimob</span>
+                  <span style={{ fontSize: "12px", color: "var(--text-muted)", lineHeight: 1.5 }}>
+                    Autoriza a Omnimob a mostrar em omnimob.app/vitrines o nome, o logo, a cidade, uma foto de imóvel e o link da sua vitrine. Vale para quem tem plano contratado e pelo menos um imóvel ativo com foto. Você pode desligar quando quiser.
+                  </span>
+                </span>
+              </label>
+            ) : null}
           </Secao>
 
           {/* ── O cadastro por IA ────────────────────────────────────────────
