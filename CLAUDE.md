@@ -824,6 +824,7 @@ esbuild que já vem dentro do Vite, então nenhuma dependência nova entrou.
 | `test/planosDaLanding.test.js` | o preço da landing é o do Stripe; dez recursos à vista e nenhum se perde no resto |
 | `test/comissaoDaLanding.test.js` | a calculadora de comissão: as partes somam o total com qualquer número digitado |
 | `test/escritaDaLanding.test.jsx` | a escrita do logo no lugar do nome, com o texto inteiro para leitor de tela e busca |
+| `test/transicaoDePagina.test.js` | o sentido da viagem entre as páginas do site, e o painel e o login fora dela para quem tem sessão |
 | `test/medidasRegistradas.test.js` | nome de `@property` não se repete entre folhas: uma página desmontava a outra |
 
 ### Rotas principais (App.jsx)
@@ -1386,6 +1387,11 @@ que gruda na tela e uma linha do tempo do gsap montada por `useCena`
   páginas, posta pelo `vite.config.js` (`omnimobSplash.html.js`), para começar
   antes do código; o script `decide` é quem a deixa aparecer só na porta da
   frente da Omnimob, uma vez por aba. A segunda metade é o `omnimobSplash.js`.
+- **A troca entre as páginas do site é um elevador** (`utils/transicaoDePagina.js`, desenho em `base.css`),
+  sobre a View Transitions API. O App desenha a página MOSTRADA, e não a do endereço, até a próxima
+  se montar. Página nova do site entra em `PAGINAS_DO_SITE` (`App.jsx`), na ordem do menu; sem a API, com
+  `prefers-reduced-motion` ou em "Nenhuma", a troca é direta. Durante a viagem, as cenas de baixo da
+  landing esperam a vez (`naVez`, em `rolagem.js`).
 - **`@property` vale para a página inteira** e o CSS de uma rota fica carregado
   na seguinte: nome registrado não se repete em outra folha
   (`test/medidasRegistradas.test.js`).

@@ -768,6 +768,7 @@ export function emailRelatorioMensal({ imobiliaria, relatorio, base }) {
   const painel = `${String(base || "").replace(/\/+$/, "")}/`;
   const subject = `Omnimob · ${imobiliaria}: seu ${r.periodo.rotulo} em números`;
 
+  const conversao = r.conversao === null ? "" : `${r.conversao.toLocaleString("pt-BR")}%`;
   const sinal = (v) => (v > 0 ? `+${v}` : String(v));
   const compara =
     r.variacaoVisitas === null
@@ -781,7 +782,7 @@ export function emailRelatorioMensal({ imobiliaria, relatorio, base }) {
     `Leads recebidos:   ${r.leads}`,
     `Vendas no mês:     ${r.vendas}`,
     `Imóveis ativos:    ${r.imoveisAtivos}`,
-    r.conversao !== null ? `Conversão:         ${r.conversao}% das visitas viraram lead` : "",
+    conversao ? `Conversão:         ${conversao} das visitas viraram lead` : "",
     "",
     compara,
     "",
@@ -805,9 +806,7 @@ export function emailRelatorioMensal({ imobiliaria, relatorio, base }) {
           { rotulo: "Leads recebidos", valor: String(r.leads) },
           { rotulo: "Vendas no mês", valor: String(r.vendas) },
           { rotulo: "Imóveis ativos", valor: String(r.imoveisAtivos) },
-          r.conversao !== null
-            ? { rotulo: "Visitas que viraram lead", valor: `${r.conversao}%` }
-            : null,
+          conversao ? { rotulo: "Visitas que viraram lead", valor: conversao } : null,
         ].filter(Boolean),
       ),
       r.destaques.length
@@ -978,7 +977,8 @@ export function emailLeadNovo({ imobiliaria, nome, telefone, email, mensagem, im
       paragrafo(`Chegou um lead novo na ${forte(imobiliaria)}.`),
       dados(linhas),
       whatsapp ? botao("Chamar no WhatsApp", whatsapp) : "",
-      link ? botao("Ver os leads", link) : "",
+      // Um dourado só: sem WhatsApp, este é o principal.
+      link ? botao("Ver os leads", link, { vazado: Boolean(whatsapp) }) : "",
     ].join(""),
   });
 

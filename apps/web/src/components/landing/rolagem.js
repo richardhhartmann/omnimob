@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { trocando } from "../../utils/transicaoDePagina.js";
 import { useEfeitos } from "../Efeitos.jsx";
 import { criarCidade } from "./cidade.js";
 import { ensaiar } from "./ensaio.js";
@@ -71,19 +72,22 @@ function montarCena(secao, montar, cidade, celular) {
 
 /* ── A vez de cada cena ── Montar uma cena para a tela por um instante, até 0,3 s. Na primeira visita só a de cima se monta
    na hora: as outras vão uma a uma enquanto o logo da abertura acende, esperam enquanto ele voa e a cidade acorda, e acabam
-   depois. Quem clica ou tecla antes disso recebe todas: um link do menu precisa da página na altura certa. */
+   depois. Quem clica ou tecla antes disso recebe todas: um link do menu precisa da página na altura certa.
+   Quem vem de outra página do site também recebe a de cima na hora, e as outras durante a viagem (`transicaoDePagina.js`). */
 const fila = [];
 let andando = false;
+const viajando = () => Boolean(document.documentElement.dataset.andar);
 const tocou = () => { if (!document.querySelector('[data-chegando="marca"]')) while (fila.length) fila.shift()(); };
 function andar() {
-  const cabe = falta() > 300;
+  const cabe = viajando() || falta() > 300;
   if (cabe || !document.querySelector("[data-chegando]")) fila.shift()?.();
   andando = fila.length > 0;
   if (andando) setTimeout(andar, cabe ? 0 : 100);
 }
 /** Devolve quem desiste da vez. */
-function naVez(montar) {
-  if (!document.querySelector('[data-chegando="marca"]')) { montar(); return () => {}; }
+function naVez(secao, montar) {
+  const abaixo = viajando() && !window.location.hash && secao.offsetTop > window.innerHeight;
+  if (!abaixo && !document.querySelector('[data-chegando="marca"]')) { montar(); return () => {}; }
   fila.push(montar);
   if (!andando) { andando = true; requestAnimationFrame(() => setTimeout(andar)); } // `falta` só anda a cada quadro
   ["pointerdown", "keydown"].forEach((ev) => window.addEventListener(ev, tocou, true));
@@ -101,8 +105,8 @@ export function useCena(raiz, montar, ceu, criar = criarCidade) {
     const secao = raiz.current;
     const cidade = ceu && porCidade(secao, ceu, densidade, criar);
     daSecao.current = cidade;
-    const telas = gsap.matchMedia(raiz);
-    const desistir = podeQuadroAQuadro && naVez(() => {
+    const telas = gsap.matchMedia(secao);
+    const desistir = podeQuadroAQuadro && naVez(secao, () => {
       // No celular, a rua das vitrines não tem roteiro: ela se empurra com o dedo.
       telas.add({ grande: "(min-width: 900px)", ...(!secao.matches(".pp-avenida") && { celular: CELULAR }) }, ({ conditions: { celular } }) => {
         const copia = !celular && secao.cloneNode(true); // para o ensaio, antes de o roteiro esconder as peças
@@ -124,7 +128,13 @@ export function useCena(raiz, montar, ceu, criar = criarCidade) {
         return () => { if (cancelar) cancelar(); observador.disconnect(); desfazer(); };
       });
     });
-    return () => { if (desistir) desistir(); telas.revert(); cidade?.parar(); };
+    const desmontar = () => { telas.revert(); cidade?.parar(); };
+    return () => {
+      if (desistir) desistir();
+      // Na troca de página a seção vai embora: desfazer os estilos dela depois que saiu do documento não custa nada; antes, 1 s.
+      if (trocando()) setTimeout(desmontar);
+      else desmontar();
+    };
   }, [podeQuadroAQuadro]);
   // A máquina que se mostrou lenta perde nitidez, e não a cena: remontar tudo tiraria a página do lugar.
   useEffect(() => {

@@ -20,6 +20,7 @@ import { FLOW, HUB, modulosDoUsuario } from "./utils/modulos";
 import { AvisoDeInatividade } from "./components/AvisoDeInatividade.jsx";
 import { useInatividade } from "./utils/inatividade.js";
 import { podeVerAgenda } from "./utils/agenda.js";
+import { usePaginaMostrada } from "./utils/transicaoDePagina.js";
 
 /* ── Divisão por rota ────────────────────────────────────────────────────────
    Tudo vivia num pacote só: quem abria a landing baixava o formulário de
@@ -137,6 +138,11 @@ const NaoEncontradaPage = telaTardia(() =>
 const DemoPage = telaTardia(() =>
   import("./pages/DemoPage.jsx").then((m) => ({ default: m.DemoPage })));
 
+/* Os andares do site, na ordem do menu (ver `utils/transicaoDePagina.js`). Com
+   sessão, a raiz é o painel e o login redireciona: os dois ficam de fora. */
+const PAGINAS_DO_SITE = { "/vitrines": VitrinesPage, "/sobre": SobrePage, "/contato": ContatoPage, "/termos": TermosPage, "/privacidade": PrivacidadePage };
+const SITE_DO_VISITANTE = { "/": OmnimobLandingPage, ...PAGINAS_DO_SITE, "/login": LoginPage };
+
 /* Enquanto o pedaço desce. Fundo sólido e nada mais: a landing tem tela de
    entrada própria (o logo se montando), e um segundo indicador antes dela seria
    duas esperas encavaladas para o mesmo carregamento.
@@ -157,7 +163,8 @@ export default function App() {
     if (s?.token) setApiToken(s.token);
     return s;
   });
-  const location = useLocation();
+  const endereco = useLocation();
+  const location = usePaginaMostrada(endereco, session ? PAGINAS_DO_SITE : SITE_DO_VISITANTE);
   const navegar = useNavigate();
   const DEFAULT_PUBLIC_SHOWCASE = "/vitrine/imobiliaria-centro";
 
@@ -204,7 +211,7 @@ export default function App() {
   // Navegação SPA: ao trocar de rota, volta ao topo (salvo quando a URL traz
   // uma âncora #seção — aí a página de destino cuida de rolar até ela).
   useEffect(() => {
-    if (!location.hash) window.scrollTo(0, 0);
+    if (!location.hash) window.scrollTo({ top: 0, behavior: "instant" });
   }, [location.pathname, location.hash]);
 
   /* Entrada do painel logo depois do login.
@@ -353,7 +360,7 @@ export default function App() {
 
   /* A landing é o que aparece na raiz para quem não tem sessão — ver a rota de
      fallback lá embaixo. Não é "a rota /": logado, a raiz é o Dashboard. */
-  const naLanding = !session && location.pathname === "/";
+  const naLanding = !session && endereco.pathname === "/";
 
   function handleLogin(nextSession) {
     saveSession(nextSession);

@@ -103,15 +103,18 @@ const lerEsperas = () => esperas;
  * e a promessa rejeita (é o caso que o `LimiteDeErro` trata). Sem o `finally`,
  * a barra ficaria correndo para sempre por cima da tela de erro.
  *
+ * `baixar` adianta o pedaço sem mostrar a tela (ver `utils/transicaoDePagina.js`).
+ *
  * O `lazy` chama a fábrica UMA vez e guarda o módulo. Então a espera acontece
  * na primeira visita à tela, e as seguintes são instantâneas — que é
  * exatamente o que se quer indicar.
  */
 export function telaTardia(carregar) {
-  return lazy(() => {
+  const baixar = () => {
     abrirEspera();
     return carregar().finally(fecharEspera);
-  });
+  };
+  return Object.assign(lazy(baixar), { baixar });
 }
 
 /**
