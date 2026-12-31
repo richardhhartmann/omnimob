@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ShowcaseLink, ShowcaseLinkExterno, useVitrine } from "./contexto.jsx";
+import { ShowcaseLink, ShowcaseLinkExterno, useFiltroDaVitrine, useVitrine } from "./contexto.jsx";
+import { DESTINOS_DO_MENU, MENU_PADRAO } from "./menuDoCabecalho.js";
 import { BREAKPOINT_MOBILE } from "./tema.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -38,8 +39,9 @@ import { BREAKPOINT_MOBILE } from "./tema.js";
    `false` fixo, e o celular recebia o menu de computador espremido — o mesmo
    que a prévia "Celular" mostrava. */
 
-export function ShowcaseHeader({ tenant, tenantSlug, blockStyles, isMobileViewport, whatsappHref }) {
+export function ShowcaseHeader({ tenant, tenantSlug, blockStyles, isMobileViewport, whatsappHref, menu, botao, botaoEstilo }) {
   const { modo } = useVitrine();
+  const { aplicarFiltro } = useFiltroDaVitrine();
   const noEditor = modo === "editor";
   const [rolado, setRolado] = useState(false);
   const raiz = useRef(null);
@@ -68,7 +70,13 @@ export function ShowcaseHeader({ tenant, tenantSlug, blockStyles, isMobileViewpo
   }, [noEditor]);
 
   const bs = blockStyles?.header || {};
-  const primary = tenant?.primaryColor || "#6366f1";
+  /* A cor da PÁGINA, e não a do cadastro: trocar a "Cor principal" no editor
+     repintava tudo menos o cabeçalho. As duas variáveis são de `estiloDoTema`. */
+  const primary = "var(--accent)";
+  const sombra = (pct) => `color-mix(in srgb, ${primary} ${pct}%, transparent)`;
+  const cheio = rolado || botaoEstilo === "cheio";
+  const textoDoBotao = String(botao || "").trim();
+  const itens = Array.isArray(menu) ? menu : MENU_PADRAO;
   const nome = tenant?.name || tenantSlug?.toUpperCase() || "Omnimob";
   const inicial = nome.charAt(0).toUpperCase();
 
@@ -87,7 +95,7 @@ export function ShowcaseHeader({ tenant, tenantSlug, blockStyles, isMobileViewpo
       className="brand-logo-exclusive"
       style={{
         width: tamanho, height: tamanho,
-        background: tenant?.logoUrl ? "transparent" : `linear-gradient(135deg, ${tenant?.secondaryColor || primary}, ${primary})`,
+        background: tenant?.logoUrl ? "transparent" : `linear-gradient(135deg, var(--tenant-secondary), ${primary})`,
         boxShadow: tenant?.logoUrl ? "none" : undefined,
         transition: "all 0.4s ease",
       }}
@@ -113,9 +121,9 @@ export function ShowcaseHeader({ tenant, tenantSlug, blockStyles, isMobileViewpo
           {whatsappHref ? (
             <ShowcaseLinkExterno
               href={whatsappHref}
-              style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0, background: primary, color: "#fff", padding: "10px 16px", borderRadius: "100px", fontWeight: "600", fontSize: "13px", textDecoration: "none", boxShadow: `0 4px 12px ${primary}55` }}
+              style={{ display: "flex", alignItems: "center", gap: "6px", flexShrink: 0, background: primary, color: "#fff", padding: "10px 16px", borderRadius: "100px", fontWeight: "600", fontSize: "13px", textDecoration: "none", boxShadow: `0 4px 12px ${sombra(33)}` }}
             >
-              Contato
+              {textoDoBotao || "Contato"}
             </ShowcaseLinkExterno>
           ) : null}
         </div>
@@ -137,16 +145,22 @@ export function ShowcaseHeader({ tenant, tenantSlug, blockStyles, isMobileViewpo
         </ShowcaseLink>
 
         <nav style={{ display: "flex", alignItems: "center", gap: "36px" }}>
-          {[["Imóveis", "#destaques"], ["Destaques", "#destaques"], ["Sobre nós", "#footer"]].map(([rotulo, ancora]) => (
+          {itens.map(({ rotulo, destino }, i) => {
+            const { ancora, contrato } = DESTINOS_DO_MENU[destino] || DESTINOS_DO_MENU.imoveis;
+            return (
             <ShowcaseLink
-              key={rotulo}
-              para={`/vitrine/${tenantSlug}${ancora}`}
+              key={i}
+              /* O contrato vai também no endereço: clicado na ficha de um
+                 imóvel, é a vitrine que abre já filtrada. */
+              para={`/vitrine/${tenantSlug}${contrato ? `?contrato=${contrato}` : ""}#${ancora}`}
+              onClick={contrato ? () => aplicarFiltro({ contrato }) : undefined}
               className="luxury-nav-link"
               style={{ color: cor, textDecoration: "none", fontSize: "14px", fontWeight: "500", transition: "color 0.3s ease" }}
             >
               {rotulo}
             </ShowcaseLink>
-          ))}
+            );
+          })}
         </nav>
 
         <div style={{ minWidth: "180px", display: "flex", justifyContent: "flex-end" }}>
@@ -155,18 +169,18 @@ export function ShowcaseHeader({ tenant, tenantSlug, blockStyles, isMobileViewpo
               href={whatsappHref}
               style={{
                 display: "flex", alignItems: "center", gap: "8px",
-                background: rolado ? primary : "transparent",
-                border: `1px solid ${rolado ? "transparent" : (cor || "currentColor")}`,
-                color: rolado ? "#fff" : (cor || "currentColor"),
+                background: cheio ? primary : "transparent",
+                border: `1px solid ${cheio ? "transparent" : (cor || "currentColor")}`,
+                color: cheio ? "#fff" : (cor || "currentColor"),
                 padding: "12px 28px", borderRadius: "100px", fontWeight: "600", fontSize: "14px",
                 textDecoration: "none", transition: "all 0.3s ease",
-                boxShadow: rolado ? `0 8px 24px ${primary}66` : "none",
+                boxShadow: rolado ? `0 8px 24px ${sombra(40)}` : "none",
               }}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
               </svg>
-              Consultoria
+              {textoDoBotao || "Consultoria"}
             </ShowcaseLinkExterno>
           ) : null}
         </div>

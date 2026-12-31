@@ -524,6 +524,7 @@ model Tenant {
   relatoriosAgendados RelatorioAgendado[]
   lancamentos     Lancamento[]
   compromissos    Compromisso[]
+  emailsAutomaticos EmailAutomatico[]
 
   /** Minutos sem uso até a sessão cair. Nulo = só o prazo de sete dias. */
   inatividadeMin Int? @map("tnt_inatividade_min")
@@ -2934,4 +2935,19 @@ model Compromisso {
   @@index([tenantId, inicio])
   @@index([usuarioId, inicio])
   @@map("tb_compromisso")
+}
+
+/// O e-mail automático que já saiu, para não sair duas vezes. A `chave` diz qual
+/// foi (`teste-acabando:2027-01-10`). Apagada depois de 120 dias.
+model EmailAutomatico {
+  id       String   @id @default(cuid())
+  tenantId String
+  chave    String
+  criadoEm DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, chave])
+  @@index([criadoEm])
+  @@map("tb_email_automatico")
 }

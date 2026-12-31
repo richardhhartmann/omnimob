@@ -1,4 +1,5 @@
 import { mergeBlockWrapperStyle } from "../../utils/showcaseConfig";
+import { ancoraDoWidget } from "./menuDoCabecalho.js";
 import { useFaixaDoWidget } from "./useFaixaDoWidget";
 import { CtaWidget } from "./widgets/CtaWidget.jsx";
 import { FaqWidget } from "./widgets/FaqWidget.jsx";
@@ -50,6 +51,7 @@ export function ShowcaseWidget({ widget }) {
   return (
     <article
       ref={ref}
+      id={ancoraDoWidget(widget.type)}
       className="widget-card"
       /* `data-faixa` para o CSS (grades, gaps, tamanhos) e a prop `faixa` para
          quem precisa mudar o CONTEÚDO — quantos corretores mostrar, quantas

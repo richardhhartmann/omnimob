@@ -19,7 +19,7 @@ export function ShowcaseFooter({ tenant, config, blockStyles, whatsappHref }) {
   const nome = tenant?.name || "";
 
   return (
-    <footer className="showcase-footer" style={mergeBlockWrapperStyle(blockStyles?.footer)}>
+    <footer id="footer" className="showcase-footer" style={mergeBlockWrapperStyle(blockStyles?.footer)}>
       <div className="showcase-footer-grid">
         <div className="footer-col">
           <ShowcaseTexto as="h4" campo="footerTitle" umaLinha html={config.footerTitle} style={{ color: cor || "inherit" }} />

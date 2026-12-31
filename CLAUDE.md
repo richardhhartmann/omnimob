@@ -304,6 +304,7 @@ de função pura os pegaria. Cada arquivo cria imobiliárias descartáveis com s
 | `test/enderecoPublico.test.js` | o endereço oculto some do PAYLOAD, não só da tela. Verifica o texto cru da resposta, o CEP junto, e o feed seguindo a mesma marcação |
 | `test/pagamentos.test.js` | o histórico de A não aparece para B, e o mesmo pagamento chegando três vezes é UMA linha. Os dois defeitos são silenciosos: um vaza, o outro faz o cliente achar que foi cobrado três vezes |
 | `test/avisoDeLead.test.js` | o e-mail de lead novo: vai para a imobiliária e para o responsável, nunca para os da B; o lead de portal sem imóvel também avisa; o texto do visitante sai escapado |
+| `test/emails.test.js` | os e-mails automáticos: todo modelo monta sem buraco e escapa o texto do cliente; o agendado sai uma vez; o link do teste entra direto |
 | `test/leadsParados.test.js` | a régua de "lead parado" — recém-chegado não é parado, ganho nunca é, e o evento usado para medir não vaza na resposta. **Não toca no banco** |
 | `test/funilLeads.test.js` | lead parado, motivo de perda e funil de atendimento na junção rota + query: A não conta os esquecidos da B; perder sem motivo é 400; a ordem da vitrine (destaque → posição → mais novo) |
 | `test/avisoVencimento.test.js` | quem recebe aviso de vencimento e quando — os dois lados do silêncio: avisar de menos deixa a conta cair calada, avisar demais parece defeito de cobrança. **Não toca no banco** |
@@ -440,6 +441,16 @@ invisíveis porque com um cliente só o sintoma não aparece.
 - `avisoDeLeadPorEmail.js` — **o e-mail de lead novo**, na hora, para a imobiliária e para
   o responsável. Sai de `emitir("lead.criado")`, por onde passa todo lead (vitrine,
   portal e API); o lead de portal sem imóvel reconhecido também avisa
+- `avisosPorEmail.js` — os e-mails que saem NA HORA de um acontecimento:
+  pagamento recebido ou recusado, cancelamento, senha alterada, lead repassado e
+  compromisso marcado. `emailsAgendados.js` — os que saem pelo RELÓGIO (de 30 em
+  30 min, sem variável para ligar): teste acabando, primeiro imóvel, último
+  aviso, agenda do dia e contas da semana. A trava dos dois é `enviarUmaVez`: a
+  chave entra em `EmailAutomatico` ANTES do envio, e a segunda instância não
+  repete. O desenho é o da landing (`emailLayout.js`), e
+  `node test/exemplosDeEmail.js <pasta>` grava uma folha de cada modelo.
+  O e-mail do teste grátis entra direto: o link leva o token do "esqueci a
+  senha" (`&convite=1`), válido até o teste acabar, e cai na tela de senha nova
 - `leadsParados.js` — **lead aberto em que ninguém encosta há X horas**
   (`Tenant.leadParadoHoras`, padrão 48). "Encostar" é EVENTO no histórico —
   nota, estágio, responsável —, e não `updatedAt`: o próprio aviso grava no
@@ -731,6 +742,7 @@ Modelos principais:
 | `SessaoUsuario` | A sessão do painel pelo `jti`, registrada no primeiro uso (`services/sessoes.js`) |
 | `InteresseComercial` | Quem pediu contato comercial pela landing, com o resultado do e-mail (`envio`) e a marcação de atendido. Da Omnimob, sem `tenantId` |
 | `Novidade` / `NovidadeVisto` | A apresentação da semana (chave = a terça, `AAAA-MM-DD`; `RASCUNHO` → `PUBLICADO`) e cada vez que alguém a abriu. Sem `tenantId` na `Novidade` de propósito: é da Omnimob, e o corte é por pessoa em `services/novidades.js` |
+| `EmailAutomatico` | O e-mail automático que já saiu, pela chave. É o que impede o segundo envio |
 | `Lancamento` | A conta a pagar ou a receber. `grupo` junta as parcelas |
 | `Compromisso` | A agenda: visita, reunião ou vistoria, com responsável, cliente e imóvel |
 | `MetaCorretor` | A meta de venda do mês, uma por corretor |
@@ -1085,6 +1097,17 @@ monitor mesmo com a página travada), `largura` (%), `espacoInterno`,
 vence o da página. Os modelos (`BUILDER_TEMPLATES`) trazem esses valores como
 identidade própria (o "Luxo" é largo e arejado; o "Compacta", justo e sem
 zebra).
+
+**O que a landing mostra no editor existe no editor.** O degradê do banner
+(`degrade` + `corDoDegrade`, em toda peça com imagem; `ComBanner.jsx`) leva a cor
+cheia de um lado até a foto; com ele o cartão do widget perde o vidro. O título
+tem `alinhamento`; as cores da peça podem seguir a página (`var(--accent)` e
+`var(--tenant-secondary)` gravados no lugar do hex); o cabeçalho tem `menu`,
+`botao` e `botaoEstilo` (`showcase/menuDoCabecalho.js`: cada destino é o `id` de
+uma peça, e "Comprar"/"Alugar" filtram a grade, também vindo da ficha de um
+imóvel por `?contrato=`); e a busca filtra por quartos e preço. Tudo nasce no
+valor antigo: página publicada não muda sozinha. O cabeçalho pinta com
+`--accent`, e não com `tenant.primaryColor`.
 
 **Rascunho e publicação (31/10/2026):** o autosave (`puck/autosave.js`, um
 segundo de silêncio) grava um RASCUNHO em `/api/editor-vitrine/rascunho`, e só
@@ -1446,7 +1469,7 @@ subindo a cada passo. Se ele aparece ou não é `utils/recepcao.js`. Por ser um
   CI), mas quem roda todo dia é um repositório PRIVADO ainda a criar — este é
   público. Ver [`docs/BACKUP.md`](docs/BACKUP.md)
 - Isolamento por schema/banco-por-tenant (seam pronto em `tenantRegistry.js`)
-- **Lembrete da agenda** por e-mail ou aviso, e o pedido de visita da vitrine
+- **Lembrete da agenda** minutos antes (por e-mail sai o resumo da manhã), e o pedido de visita da vitrine
   virando compromisso sozinho (hoje alguém clica em "Agendar")
 - Coordenadas (lat/lng) e busca por raio — hoje endereço é texto
 - Exclusão lógica (`deletedAt`) e retenção/anonimização (LGPD)

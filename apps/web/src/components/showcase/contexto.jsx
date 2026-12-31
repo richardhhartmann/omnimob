@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { tipoContratoLabel } from "../../utils/tiposContrato";
 
 /* ────────────────────────────────────────────────────────────────────────────
    O contrato entre a vitrine e quem a está desenhando.
@@ -30,8 +31,9 @@ const ContextoDaVitrine = createContext(null);
  * @param aoEditar   (campo, html) => void — só no editor
  * @param tenantSlug para montar as rotas internas da vitrine
  * @param dados      o bloco de dados REAIS da imobiliária (ver abaixo)
+ * @param filtroInicial o filtro com que a página abre ("Alugar" clicado na ficha de um imóvel)
  */
-export function VitrineProvider({ modo = "public", aoEditar, tenantSlug, dados, children }) {
+export function VitrineProvider({ modo = "public", aoEditar, tenantSlug, dados, filtroInicial, children }) {
   /* ── O filtro que os widgets aplicam à grade ──────────────────────────────
      Mora aqui, e não em cada página, porque quem ESCREVE nele (a busca, os
      chips de região) e quem LÊ (a grade de imóveis) são peças irmãs, a vários
@@ -43,7 +45,7 @@ export function VitrineProvider({ modo = "public", aoEditar, tenantSlug, dados, 
      para desfazer isso é exatamente o tipo de armadilha que o construtor não
      pode ter. Diferença de COMPORTAMENTO, no único arquivo que tem o direito
      de ter uma. */
-  const [filtro, setFiltro] = useState(null);
+  const [filtro, setFiltro] = useState(filtroInicial || null);
   const ehEditor = modo === "editor";
 
   /* Memo porque este valor desce para dezenas de peças: um objeto novo a cada
@@ -64,7 +66,7 @@ export function VitrineProvider({ modo = "public", aoEditar, tenantSlug, dados, 
 }
 
 /* ── O filtro da vitrine ─────────────────────────────────────────────────────
-   `{ regiao?, tipo?, contrato? }` — ou `null` para "mostrando tudo".
+   `{ regiao?, tipo?, contrato?, quartos?, precoAte? }` — ou `null` para "mostrando tudo".
 
    Filtrar acontece NA PÁGINA, sem ida ao servidor: a vitrine já carregou o
    acervo inteiro para desenhar a grade, e uma requisição por clique de chip
@@ -85,8 +87,34 @@ export function imovelPassaNoFiltro(imovel, filtro) {
      Comparar só com o bairro faria o chip de uma cidade inteira não achar nada. */
   if (filtro.regiao && !igual(imovel.neighborhood, filtro.regiao) && !igual(imovel.city, filtro.regiao)) return false;
   if (filtro.tipo && !igual(imovel.tipoImovel?.descricao || imovel.propertyType, filtro.tipo)) return false;
-  if (filtro.contrato && !igual(imovel.tipoContrato, filtro.contrato)) return false;
+  /* Sem tipo de contrato (cadastro antigo) é venda, como no feed dos portais e na ficha. */
+  if (filtro.contrato && !igual(imovel.tipoContrato || "VENDA", filtro.contrato)) return false;
+  if (filtro.quartos && !(Number(imovel.bedrooms) >= filtro.quartos)) return false;
+  /* Preço zero é "não informado", e não "de graça". */
+  if (filtro.precoAte && !(Number(imovel.price) > 0 && Number(imovel.price) <= filtro.precoAte)) return false;
   return true;
+}
+
+export const rotuloDeQuartos = (n) => `${n} ${n === 1 ? "quarto" : "quartos"} ou mais`;
+
+/** 1000000 vira "R$ 1 milhão"; 750000, "R$ 750 mil". */
+export function precoCurto(valor) {
+  const em = (n) => (valor / n).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  if (valor >= 1e6) return `R$ ${em(1e6)} ${valor < 2e6 ? "milhão" : "milhões"}`;
+  if (valor >= 1e4) return `R$ ${em(1e3)} mil`;
+  return `R$ ${valor.toLocaleString("pt-BR")}`;
+}
+
+/** O filtro em vigor, por extenso: "Venda · Casa · Pinheiros · até R$ 1 milhão". */
+export function rotuloDoFiltro(filtro) {
+  if (!filtro) return "";
+  return [
+    filtro.contrato && tipoContratoLabel(filtro.contrato, filtro.contrato),
+    filtro.tipo,
+    filtro.regiao,
+    filtro.quartos && rotuloDeQuartos(filtro.quartos),
+    filtro.precoAte && `até ${precoCurto(filtro.precoAte)}`,
+  ].filter(Boolean).join(" · ");
 }
 
 export function useVitrine() {

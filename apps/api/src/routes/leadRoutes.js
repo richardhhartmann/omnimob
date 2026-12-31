@@ -7,6 +7,7 @@ import { requirePlanoIA } from "../middlewares/planoMiddleware.js";
 import { analisarLead, isAiEnabled } from "../services/aiService.js";
 import { filtroDeParados, marcarParados, HORAS_PADRAO } from "../services/leadsParados.js";
 import { ESTAGIOS, filtroDeLeads, funilDeAtendimento } from "../services/leads.js";
+import { avisarLeadRepassado } from "../services/avisosPorEmail.js";
 
 const MOTIVO_PERDA_MAX = 120;
 
@@ -263,6 +264,9 @@ leadRouter.patch("/:id", async (req, res) => {
         eventos: { orderBy: { createdAt: "desc" } },
       },
     });
+    if (data.responsavelId && data.responsavelId !== req.authUserId) {
+      avisarLeadRepassado({ lead: atualizado, responsavelId: data.responsavelId, quem: autor(req).usuarioNome || "Alguém da equipe" });
+    }
 
     return res.json(atualizado);
   } catch (erro) {

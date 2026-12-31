@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import { normalizeShowcaseConfig } from "../utils/showcaseConfig";
 import { ShowcaseHeader } from "../components/showcase/ShowcaseHeader.jsx";
+import { cabecalhoDoEditor } from "../components/showcase/menuDoCabecalho.js";
 import { ShowcaseFooter } from "../components/showcase/ShowcaseFooter.jsx";
 import { CreditoOmnimob } from "../components/showcase/CreditoOmnimob.jsx";
 import { ShowcasePropertyCard } from "../components/showcase/ShowcasePropertyCard.jsx";
@@ -133,6 +134,7 @@ export function RegiaoPage({ slugFixo }) {
             isMobileViewport={isMobileViewport}
             whatsappHref={headerWhatsappHref}
             isLightMode={isLightMode}
+            {...cabecalhoDoEditor(showcaseConfig)}
           />
         </div>
 

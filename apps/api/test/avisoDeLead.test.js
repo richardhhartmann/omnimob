@@ -38,7 +38,7 @@ test("quem recebe o aviso de lead novo", async (t) => {
     for (const dados of [{ id: lead.id }, { leadId: lead.id }]) {
       const m = await montarAvisoDeLead(a.tenant.id, dados);
       assert.deepEqual(m.to.sort(), [a.tenant.email, a.usuario.email].sort());
-      assert.equal(m.subject, "Lead novo: Ana — Casa azul");
+      assert.equal(m.subject, "Lead novo: Ana, Casa azul");
     }
   });
 
@@ -70,6 +70,6 @@ test("quem recebe o aviso de lead novo", async (t) => {
     });
     assert.equal(r.status, 200, JSON.stringify(r.json));
     for (let i = 0; i < 50 && !avisos.some((m) => m.includes("Lead novo: Carla")); i += 1) await new Promise((ok) => setTimeout(ok, 100));
-    assert.ok(avisos.some((m) => m.includes(a.tenant.email) && m.includes("Lead novo: Carla — Casa azul")), avisos.join("\n"));
+    assert.ok(avisos.some((m) => m.includes(a.tenant.email) && m.includes("Lead novo: Carla, Casa azul")), avisos.join("\n"));
   });
 });

@@ -762,6 +762,15 @@ button:disabled {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* O menu do cabeçalho para antes da peça, e não com ela embaixo da barra fixa. */
+.showcase-body :is(#destaques, #diferenciais, #footer, .widget-card) { scroll-margin-top: 96px; }
+
+/* `campoAlinhamento`, no bloco de título. Ao centro não há classe nenhuma. */
+.showcase-title-section--esquerda { text-align: left; }
+.showcase-title-section--direita { text-align: right; }
+.showcase-title-section.showcase-title-section--esquerda p { margin-left: 0; }
+.showcase-title-section.showcase-title-section--direita p { margin-right: 0; }
+
 .showcase-title-section h2 {
   font-size: 56px;
   margin-bottom: 20px;
@@ -13543,9 +13552,27 @@ html[data-tema-painel="claro"] .puck-conflito strong { color: #450a0a; }
   cursor: pointer;
 }
 
+.puck-campo-cor__acoes { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.puck-campo-cor__acoes .puck-campo-cor__limpar { font-size: 12px; }
+
 .puck-campo-cor__limpar:hover {
   color: var(--ed-text);
 }
+
+/* ── O menu do cabeçalho (`CampoDoMenu`) ── */
+.puck-itens { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.puck-itens li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px; gap: 6px; }
+.puck-itens :is(input, select) {
+  width: 100%; min-width: 0; height: 32px; padding: 0 8px;
+  border: 1px solid var(--ed-line-strong); border-radius: 7px;
+  background: transparent; color: var(--ed-text); font: inherit; font-size: 12px;
+}
+.puck-itens option { color: #0f172a; background: #fff; }
+.puck-itens button {
+  display: grid; place-items: center; width: 28px; height: 32px; padding: 0;
+  border: 0; border-radius: 7px; background: none; color: var(--ed-muted);
+}
+.puck-itens button:hover { background: color-mix(in srgb, currentColor 12%, transparent); color: var(--ed-text); }
 
 /* O esqueleto de carregamento e o mesmo do editor classico, e ele se dimensiona
    pela .editor-workspace. Dentro da caixa do Puck nao ha essa casca, entao a
@@ -14239,6 +14266,39 @@ html[data-tema-painel="claro"] .puck-menu__lista {
   background-position: var(--banner-x, 50%) var(--banner-y, 50%);
   transform: rotate(var(--banner-giro, 0deg)) scale(var(--banner-escala, 1));
   transform-origin: center;
+}
+
+/* O degradê da cor sólida para a foto (`estiloDoDegrade`). A cor vem por
+   cima do escurecimento: escurecer é ajuste da FOTO, e não da cor. */
+.puck-banner--degrade::after {
+  background:
+    linear-gradient(var(--banner-lado), var(--banner-cor) 10%, var(--banner-fim, transparent) 96%),
+    rgba(0, 0, 0, var(--showcase-bg-overlay, 0));
+}
+/* Com o degradê quem segura a leitura é a cor, e não o vidro do cartão: ele
+   embaçava justamente a foto escolhida. O texto da peça segue a cor do banner. */
+.puck-banner--degrade > .widget-card {
+  background: none !important;
+  color: inherit !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.puck-banner--degrade:has(> .widget-card) { border-radius: var(--peca-raio, 20px); }
+.puck-banner--degrade > :is(.widget-card, .showcase-title-section) { --text-main: currentColor; --text-muted: currentColor; }
+.puck-banner--degrade > .widget-card h3,
+.puck-banner--degrade > .showcase-title-section :is(h2, p) { color: inherit !important; }
+.puck-banner--degrade > .widget-card :is(select, input) { background: #fff; color: #0f172a; }
+/* O título nasceu sem fundo, e o respiro dele era só embaixo: com cor ou de
+   lado, a letra colava na borda da foto. */
+.puck-banner--degrade > .showcase-title-section,
+.puck-banner > :is(.showcase-title-section--esquerda, .showcase-title-section--direita) {
+  margin-bottom: 0;
+  padding: clamp(36px, 6vw, 88px) clamp(20px, 4vw, 56px);
+}
+@media (max-width: 767px) {
+  .puck-banner--de-lado { --banner-fim: color-mix(in srgb, var(--banner-cor) 52%, transparent); }
 }
 
 /* ── O campo da imagem do banner (`CampoImagemDoBanner`) ── */

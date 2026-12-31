@@ -1,5 +1,6 @@
 import { prisma } from "../db.js";
 import { creditarPlanoDoPagamento } from "./impulsos.js";
+import { avisarPagamento } from "./avisosPorEmail.js";
 
 /**
  * ─── O histórico de pagamento ────────────────────────────────────────────────
@@ -85,6 +86,7 @@ export async function registrarPagamento(dados) {
        existir — três recargas diferentes divergiriam. A recarga é idempotente
        por pagamento e nunca lança (ver `services/impulsos.js`). */
     await creditarPlanoDoPagamento(pagamento);
+    avisarPagamento(pagamento); // disparado e esquecido: um comprovante por pagamento
     return pagamento;
   } catch (erro) {
     /* Ver o cabeçalho: anotar não pode derrubar o pagamento. Fica o rastro no

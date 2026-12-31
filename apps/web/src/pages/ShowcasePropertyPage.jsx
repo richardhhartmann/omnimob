@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../api";
 import { classesDaZebra, normalizeShowcaseConfig } from "../utils/showcaseConfig";
 import { ShowcaseHeader } from "../components/showcase/ShowcaseHeader.jsx";
+import { cabecalhoDoEditor } from "../components/showcase/menuDoCabecalho.js";
 import { ShowcaseFooter } from "../components/showcase/ShowcaseFooter.jsx";
 import { CreditoOmnimob } from "../components/showcase/CreditoOmnimob.jsx";
 import { classeDeAparencia, estiloDoTema, linkWhatsApp } from "../components/showcase/tema.js";
@@ -296,7 +297,7 @@ export function ShowcasePropertyPage({ slugFixo, isolada = false }) {
      recalculadas aqui, em `ShowcasePage` e no editor. */
   const showcaseConfig = normalizeShowcaseConfig(tenant?.showcaseConfig);
   const isLightMode = showcaseConfig.appearanceMode === "light";
-  const primaryColor = tenant?.primaryColor || "#6366f1";
+  const primaryColor = "var(--accent)";
   const themeStyle = estiloDoTema(tenant, showcaseConfig);
 
   const headerWhatsappHref = linkWhatsApp({ ...tenant, name: tenant?.name || tenantSlug });
@@ -547,6 +548,7 @@ export function ShowcasePropertyPage({ slugFixo, isolada = false }) {
           isMobileViewport={isMobileViewport}
           whatsappHref={headerWhatsappHref}
           isLightMode={isLightMode}
+          {...cabecalhoDoEditor(showcaseConfig)}
         />
       </div>
       )}
@@ -852,7 +854,7 @@ export function ShowcasePropertyPage({ slugFixo, isolada = false }) {
                   </button>
                 )}
 
-                <button type="button" onClick={handleInterest} disabled={sendingInterest} style={{ padding: "13px", borderRadius: "12px", background: primaryColor, color: "#fff", fontWeight: "700", fontSize: "14px", border: "none", cursor: "pointer", boxShadow: `0 4px 18px ${primaryColor}44`, transition: "opacity 0.2s", opacity: sendingInterest ? 0.7 : 1 }}>
+                <button type="button" onClick={handleInterest} disabled={sendingInterest} style={{ padding: "13px", borderRadius: "12px", background: primaryColor, color: "#fff", fontWeight: "700", fontSize: "14px", border: "none", cursor: "pointer", boxShadow: `0 4px 18px color-mix(in srgb, ${primaryColor} 27%, transparent)`, transition: "opacity 0.2s", opacity: sendingInterest ? 0.7 : 1 }}>
                   {sendingInterest ? "Enviando..." : visitaAberta ? "Pedir visita" : ligacao ? "Pedir ligação" : "Quero mais informações"}
                 </button>
                 <p className="prop-aside__quem">

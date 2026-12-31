@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ShowcaseTexto, usaFonteReal, useDadosDaVitrine, useFiltroDaVitrine, useVitrine } from "../contexto.jsx";
+import { ShowcaseTexto, precoCurto, rotuloDeQuartos, usaFonteReal, useDadosDaVitrine, useFiltroDaVitrine, useVitrine } from "../contexto.jsx";
 import { DADOS_BUSCA_PADRAO, lerDadosWidget, montarWhatsappUrl, numeroWhatsAppDaVitrine, somenteTexto } from "./widgetData.js";
 import { TituloDoWidget } from "../TituloDoWidget.jsx";
 import { ListaEditavel } from "./ListaEditavel.jsx";
@@ -42,6 +42,17 @@ const ROTULO_CONTRATO = {
   PERMUTA: "Permutar",
   BUILT_TO_SUIT: "Built to suit",
 };
+
+/* Os degraus de "Preço até". O aluguel e a venda moram na mesma escada; os que
+   ficam abaixo do imóvel mais barato ou acima do mais caro não separam nada. */
+const DEGRAUS_DE_PRECO = [
+  1000, 1500, 2000, 3000, 5000, 10000, 20000,
+  200000, 300000, 400000, 500000, 750000, 1e6, 1.5e6, 2e6, 3e6, 5e6, 1e7,
+];
+
+export function degrausDePreco(min, max) {
+  return DEGRAUS_DE_PRECO.filter((d) => d >= Number(min || Infinity) && d < Number(max || 0));
+}
 
 function opcoesValidas(valor, fallback) {
   return Array.isArray(valor) && valor.filter(Boolean).length ? valor.filter(Boolean) : fallback;
@@ -86,9 +97,20 @@ export function PropertySearchWidget({ widget }) {
       ]
     : opcoesValidas(manual.localizacoes, DADOS_BUSCA_PADRAO.localizacoes).map((l) => ({ valor: l, rotulo: l }));
 
+  /* Só com a fonte real: à mão, o formulário vira uma conversa de WhatsApp. */
+  const quartosDoAcervo = real
+    ? Array.from({ length: Math.min(5, Number(filtrosReais.quartosMax) || 0) }, (_, i) => i + 1)
+      .map((n) => ({ valor: String(n), rotulo: rotuloDeQuartos(n) }))
+    : [];
+  const precos = real
+    ? degrausDePreco(filtrosReais.precoMin, filtrosReais.precoMax).map((p) => ({ valor: String(p), rotulo: `Até ${precoCurto(p)}` }))
+    : [];
+
   const [negocio, setNegocio] = useState(QUALQUER);
   const [tipo, setTipo] = useState(QUALQUER);
   const [regiao, setRegiao] = useState(QUALQUER);
+  const [quartos, setQuartos] = useState(QUALQUER);
+  const [precoAte, setPrecoAte] = useState(QUALQUER);
 
   function enviar(event) {
     event.preventDefault();
@@ -102,6 +124,8 @@ export function PropertySearchWidget({ widget }) {
       if (negocio) criterios.contrato = negocio;
       if (tipo) criterios.tipo = tipo;
       if (regiao) criterios.regiao = regiao;
+      if (quartos) criterios.quartos = Number(quartos);
+      if (precoAte) criterios.precoAte = Number(precoAte);
       aplicarFiltro(Object.keys(criterios).length ? criterios : null);
       /* Leva o olho até o resultado. Sem isto, quem busca a partir de um widget
          no fim da página clica e não vê nada acontecer — a grade filtrou lá em
@@ -135,6 +159,8 @@ export function PropertySearchWidget({ widget }) {
       lista: manual.localizacoes || DADOS_BUSCA_PADRAO.localizacoes,
       editar: (lista) => aoEditar(`widget|${widget.id}|dados|localizacoes`, lista),
     },
+    { rotulo: "Quartos", vazio: "Qualquer número", opcoes: quartosDoAcervo, valor: quartos, aoTrocar: setQuartos },
+    { rotulo: "Preço", vazio: "Qualquer preço", opcoes: precos, valor: precoAte, aoTrocar: setPrecoAte },
   ];
 
   return (

@@ -92,19 +92,48 @@ export function variaveisDoEnquadramento(e) {
   };
 }
 
+/* ── O DEGRADÊ DA COR SÓLIDA PARA A FOTO ─────────────────────────────────────
+
+   A cor nasce cheia de um lado e some até a foto aparecer do outro: é o que
+   deixa um título legível em cima de qualquer imagem. `degrade` diz de que lado
+   está a cor. Sem cor própria, é a "Cor de fundo" da peça, que com banner não
+   aparecia em lugar nenhum; sem ela também, a cor principal da página. */
+const LADO_DO_DEGRADE = { esquerda: "90deg", direita: "270deg", cima: "180deg", baixo: "0deg" };
+
+/* Sem "Cor do texto" escolhida, o texto fica claro ou escuro conforme a cor
+   cheia. A cor da página (variável) não tem valor aqui, e conta como escura. */
+function textoSobre(cor) {
+  const [, r, g, b] = /^#(..)(..)(..)$/.exec(cor) || [];
+  return r && parseInt(r, 16) * 0.299 + parseInt(g, 16) * 0.587 + parseInt(b, 16) * 0.114 > 160 ? "#0f172a" : "#ffffff";
+}
+
+/** O estilo do degradê: vazio quando não há degradê. */
+export function estiloDoDegrade(estilo) {
+  const lado = Object.hasOwn(LADO_DO_DEGRADE, estilo?.degrade || "") ? LADO_DO_DEGRADE[estilo.degrade] : "";
+  if (!lado) return {};
+  const cor = estilo.corDoDegrade || estilo.backgroundColor || "var(--accent)";
+  return { "--banner-lado": lado, "--banner-cor": cor, color: estilo.color || textoSobre(cor) };
+}
+
 export function ComBanner({ estilo, children }) {
   const temImagem = blockHasBackgroundImage(estilo);
   const enquadramento = estilo?.enquadramento;
   const superficie = useMemo(
-    () => (temImagem ? { ...sectionSurfaceStyle(estilo), ...variaveisDoEnquadramento(enquadramento) } : null),
+    () => (temImagem ? { ...sectionSurfaceStyle(estilo), ...variaveisDoEnquadramento(enquadramento), ...estiloDoDegrade(estilo) } : null),
     [temImagem, estilo, enquadramento],
   );
 
   if (!temImagem) return children;
 
+  /* De lado, a foto ganha um véu da cor no celular: numa tela estreita o texto
+     passa da metade da peça e chegaria à parte sem cor. */
+  const degrade = superficie["--banner-lado"]
+    ? ` puck-banner--degrade${/^(esquerda|direita)$/.test(estilo.degrade) ? " puck-banner--de-lado" : ""}`
+    : "";
+
   return (
     <ContextoDeBanner.Provider value>
-      <div className="showcase-section-has-bg puck-banner" style={superficie}>
+      <div className={`showcase-section-has-bg puck-banner${degrade}`} style={superficie}>
         {children}
       </div>
     </ContextoDeBanner.Provider>

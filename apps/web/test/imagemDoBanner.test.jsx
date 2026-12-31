@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizarEnquadramento, variaveisDoEnquadramento, ENQUADRAMENTO_NEUTRO } from "../src/puck/ComBanner.jsx";
+import { normalizarEnquadramento, estiloDoDegrade, variaveisDoEnquadramento, ENQUADRAMENTO_NEUTRO } from "../src/puck/ComBanner.jsx";
 import { fotosDosImoveis } from "../src/puck/CampoImagemDoBanner.jsx";
 import { BANCO_DE_FOTOS } from "../src/puck/bancoDeFotos.js";
 
@@ -50,4 +50,15 @@ test("banco de fotos: só a CDN do Unsplash, com miniatura do mesmo id", () => {
     assert.equal(f.miniatura, f.url.replace("w=1920", "w=480"));
   }
   assert.equal(new Set(todas.map((f) => f.id)).size, todas.length, "foto repetida no banco");
+});
+
+test("degradê: sem lado escolhido não há variável; a cor cai no fundo da peça e depois na cor principal", () => {
+  for (const degrade of [undefined, "", "constructor", "torto"]) {
+    assert.deepEqual(estiloDoDegrade({ degrade, corDoDegrade: "#fff" }), {});
+  }
+  assert.deepEqual(estiloDoDegrade({ degrade: "esquerda", corDoDegrade: "#a01a5b", backgroundColor: "#111" }), { "--banner-lado": "90deg", "--banner-cor": "#a01a5b", color: "#ffffff" });
+  assert.equal(estiloDoDegrade({ degrade: "cima", corDoDegrade: "#f5efe0" }).color, "#0f172a", "cor clara pede texto escuro");
+  assert.equal(estiloDoDegrade({ degrade: "cima", corDoDegrade: "#f5efe0", color: "#123456" }).color, "#123456");
+  assert.equal(estiloDoDegrade({ degrade: "baixo", backgroundColor: "#111" })["--banner-cor"], "#111");
+  assert.equal(estiloDoDegrade({ degrade: "cima" })["--banner-cor"], "var(--accent)");
 });

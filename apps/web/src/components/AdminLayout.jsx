@@ -1400,15 +1400,9 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
               vira uma pílula do tamanho do próprio recado, centrada na faixa
               que já existe — a mesma informação, sem uma linha nova na página.
 
-              Centro de verdade: `position: absolute` mais `left/right: 0` e
-              `margin: auto` na pílula. Como item do flex ela seria empurrada
-              pelo grupo da esquerda (que tem `--s-aberta` de largura) e pela
-              busca da direita, e o "meio" cairia diferente conforme a barra
-              estivesse aberta ou fechada. Absoluta, ela ignora os dois.
-
-              O `pointer-events` volta só na pílula: a faixa de posicionamento
-              atravessa a barra inteira e engoliria o clique do hambúrguer e o
-              da busca se recebesse ponteiro. */}
+              É um item da fila, entre a trilha e a busca, e o "meio" é o do
+              espaço que sobra entre as duas. Já foi absoluta, centrada na tela
+              sem olhar para os vizinhos, e cobria a trilha. */}
           <div className="ds-topbar__conta">
             <FaixaDeConta tenantSlug={session?.tenant?.slug} />
           </div>
@@ -2257,24 +2251,20 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
   .ds-topbar__trilha { display: none; }
 }
 
-/* ── A PILULA DA CONTA, NO CENTRO DA FAIXA ────────────────────────────────
+/* ── A PILULA DA CONTA, ENTRE A TRILHA E A BUSCA ──────────────────────────
    O invólucro só posiciona; quem desenha continua sendo a .fc-faixa, na folha
-   do proprio FaixaDeConta. Ele atravessa a barra de ponta a ponta para o
-   margin:auto ter contra o que centralizar, e por isso NAO recebe ponteiro:
-   se recebesse, engoliria o clique do hamburguer e o da busca, que ficam por
-   baixo dele nas pontas.
+   do proprio FaixaDeConta. Ele ocupa o que sobra entre a trilha e a busca
+   (base zero: quem cede primeiro e o recado, nunca o caminho), e a pilula se
+   ajusta a ESSE espaco, e nao a tela: por isso as regras de container embaixo.
 
-   max-width em vez de largura: o recado encolhe com a tela em vez de passar
-   por cima da busca. Abaixo de 900px ela sai — ali a faixa ja esta apertada
-   entre o hamburguer e a busca, e uma pilula de 200px cortada no meio nao
-   informa nada. Quem precisa da situacao da conta continua tendo o modal.
+   Abaixo de 900px ela sai: a faixa ja esta apertada entre o hamburguer e a
+   busca. Quem precisa da situacao da conta continua tendo o modal.
    (Sem crases nestes comentarios: template literal.) */
 .ds-topbar__conta {
-  position: absolute; left: 0; right: 0; margin: 0 auto;
-  width: max-content; max-width: min(560px, calc(100% - var(--s-aberta) - 260px));
-  pointer-events: none;
+  flex: 1 1 0; min-width: 0; margin: 0 16px;
+  display: flex; justify-content: center;
+  container-type: inline-size;
 }
-.ds-topbar__conta > * { pointer-events: auto; }
 
 /* A tarja vira pilula: cantos redondos, sem borda de baixo (ela nao separa mais
    nada — nao ha conteudo embaixo dela), e o respiro apertado para caber na
@@ -2286,9 +2276,15 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
   padding-right: 38px;
   box-shadow: 0 1px 2px rgba(0,0,0,0.10), inset 0 0 0 1px rgba(255,255,255,0.07);
   white-space: nowrap;
+  min-width: 0; max-width: 560px;
 }
-.ds-topbar__conta .fc-sub { overflow: hidden; text-overflow: ellipsis; }
+/* Faltando espaco, encolhe a continuacao; o titulo, so depois dela. */
+.ds-topbar__conta :is(.fc-titulo, .fc-sub) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ds-topbar__conta .fc-sub { flex-shrink: 999; }
 .ds-topbar__conta .fc-fechar { right: 8px; }
+@container (max-width: 460px) { .ds-topbar__conta .fc-sub { display: none; } }
+@container (max-width: 390px) { .ds-topbar__conta .fc-acao { display: none; } }
+@container (max-width: 270px) { .ds-topbar__conta .fc-faixa { display: none; } }
 
 @media (max-width: 900px) {
   .ds-topbar__conta { display: none; }

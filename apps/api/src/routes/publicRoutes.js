@@ -32,6 +32,7 @@ import {
   verificarSlug,
   MOTIVO_SLUG,
 } from "../services/trialService.js";
+import { assinarTokenRecuperacao } from "./authRoutes.js";
 
 const { PropertyStatus, MetricEventType } = prismaPkg;
 
@@ -646,12 +647,17 @@ publicRouter.post("/trial/confirmar", trialLimiter, async (req, res) => {
     const validade = expiraEm.toLocaleDateString("pt-BR");
     const base = baseDoApp(req) || "";
 
+    /* O botão do e-mail entra sozinho: é o link de uso único do convite, que vale
+       enquanto o teste valer e morre quando a pessoa escolhe a senha. */
+    const usuario = await prisma.usuario.findUnique({ where: { login }, select: { id: true, senha: true } });
+    const token = assinarTokenRecuperacao(usuario, { validade: Math.max(3600, Math.floor((expiraEm - Date.now()) / 1000)) });
+
     const acesso = emailTrialNoAr({
+      linkDeEntrada: `${base}/redefinir-senha?token=${encodeURIComponent(token)}&convite=1`,
       imobiliaria: convite.imobiliaria,
       login,
       senha,
       slug: tenant.slug,
-      imoveis,
       validade,
       base,
       urlVitrine: enderecoDaVitrine(tenant, base),

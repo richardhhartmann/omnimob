@@ -4,6 +4,7 @@ import { prisma } from "../db.js";
 import { requireAuth } from "../middlewares/authMiddleware.js";
 import { requireTenant } from "../middlewares/tenantMiddleware.js";
 import { requirePermissao } from "../middlewares/permissaoMiddleware.js";
+import { avisarCompromisso } from "../services/avisosPorEmail.js";
 
 /* A agenda da equipe. Cada um vê e mexe nos seus; quem gerencia a equipe
    (`verPainelGestor`) vê e marca para todos. */
@@ -71,7 +72,9 @@ agendaRouter.post("/", async (req, res) => {
   try {
     const dados = await preparar(req, res);
     if (!dados) return undefined;
-    return res.status(201).json(await prisma.compromisso.create({ data: { ...dados, tenantId: req.tenant.id }, include: INCLUDE }));
+    const novo = await prisma.compromisso.create({ data: { ...dados, tenantId: req.tenant.id }, include: INCLUDE });
+    if (novo.usuarioId !== req.authUserId) avisarCompromisso({ compromisso: novo, quem: req.authUserNome || "Alguém da equipe" });
+    return res.status(201).json(novo);
   } catch (erro) { return falhou(res, erro, "Erro ao marcar o compromisso."); }
 });
 
@@ -81,7 +84,9 @@ agendaRouter.put("/:id", async (req, res) => {
     if (!meu) return res.status(404).json({ error: "Compromisso não encontrado." });
     const dados = await preparar(req, res, meu);
     if (!dados) return undefined;
-    return res.json(await prisma.compromisso.update({ where: { id: meu.id }, data: dados, include: INCLUDE }));
+    const salvo = await prisma.compromisso.update({ where: { id: meu.id }, data: dados, include: INCLUDE });
+    if (salvo.usuarioId !== meu.usuarioId && salvo.usuarioId !== req.authUserId) avisarCompromisso({ compromisso: salvo, quem: req.authUserNome || "Alguém da equipe" });
+    return res.json(salvo);
   } catch (erro) { return falhou(res, erro, "Erro ao salvar o compromisso."); }
 });
 

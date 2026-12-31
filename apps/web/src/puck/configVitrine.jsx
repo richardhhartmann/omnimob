@@ -15,11 +15,12 @@ import { ProvedorDaPagina, usarPagina } from "./contextoDaPagina.jsx";
 import { PonteDeEdicao } from "./PonteDeEdicao.jsx";
 import { EnsaioDaPeca } from "./ensaioDaPeca.jsx";
 import { campoDeCor } from "./CampoDeCor.jsx";
-import { campoAparelho, campoCabecalhoFixo, campoEstiloDaZebra, campoFonteDoConteudo, campoLarguraDaPagina, campoLarguraDaPeca, campoOculto, campoTema, campoTravado, campoZebrado } from "./CampoDeAlternar.jsx";
+import { campoAlinhamento, campoAparelho, campoBotaoDoCabecalho, campoCabecalhoFixo, campoDegrade, campoEstiloDaZebra, campoFonteDoConteudo, campoLarguraDaPagina, campoLarguraDaPeca, campoOculto, campoTema, campoTravado, campoZebrado } from "./CampoDeAlternar.jsx";
 import { campoArredondamento, campoArredondamentoDaSecao, campoBrilho, campoEscurecer, campoEspacoExterno, campoEspacoInterno, campoLargura, campoLarguraGlobal } from "./CampoDeslizante.jsx";
 import { ComBanner, useSobBanner } from "./ComBanner.jsx";
 import { campoEnquadramento, campoImagemDoBanner } from "./CampoImagemDoBanner.jsx";
 import { campoLogotipo } from "./CampoDoLogotipo.jsx";
+import { campoMenu } from "./CampoDoMenu.jsx";
 import { contarTipo } from "./agrupar.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -175,8 +176,8 @@ function SecaoEmColunas({ colunas, conteudo: Conteudo }) {
 /* Os dois campos de cor que todo bloco fixo tem. Ficam aqui porque repetir o
    par em quatro lugares é como as duas metades divergem. */
 const CAMPOS_DE_COR = {
-  backgroundColor: campoDeCor("Cor de fundo", "#0f172a"),
-  color: campoDeCor("Cor do texto", "#e6e8ee"),
+  backgroundColor: campoDeCor("Cor de fundo", "#0f172a", { daPagina: true }),
+  color: campoDeCor("Cor do texto", "#e6e8ee", { daPagina: true }),
 };
 
 /* ── O BANNER, QUE VOLTOU DO EDITOR CLÁSSICO ───────────────────────────────
@@ -199,6 +200,8 @@ const CAMPOS_DE_BANNER = {
   enquadramento: campoEnquadramento,
   backgroundOverlay: campoEscurecer,
   backgroundBrightness: campoBrilho,
+  degrade: campoDegrade,
+  corDoDegrade: campoDeCor("Cor do degradê (vazio = cor de fundo ou principal)", "#0f172a", { daPagina: true }),
 };
 
 /* ── OCULTAR E TRAVAR, QUE O EDITOR ANTIGO TINHA ────────────────────────────
@@ -267,6 +270,9 @@ function bannerDe(props) {
     backgroundBrightness: props.backgroundBrightness,
     /* Zoom, giro e posição da foto — ver `ComBanner`. */
     enquadramento: props.enquadramento,
+    degrade: props.degrade,
+    corDoDegrade: props.corDoDegrade,
+    backgroundColor: props.backgroundColor,
     color: props.color,
   };
 }
@@ -404,8 +410,9 @@ function PecaDaVitrine({ desenhar, rotulo, props, semRaio = false }) {
    `resolveFields` roda a cada mudança de prop, então o par aparece no mesmo
    gesto em que a URL é colada. */
 function semAjustesDeBannerVazio(campos, dados) {
-  if (dados?.props?.backgroundImage) return campos;
-  const { backgroundOverlay, backgroundBrightness, enquadramento, ...resto } = campos;
+  const { corDoDegrade, ...semCor } = campos;
+  if (dados?.props?.backgroundImage) return dados.props.degrade ? campos : semCor;
+  const { backgroundOverlay, backgroundBrightness, enquadramento, degrade, ...resto } = semCor;
   return resto;
 }
 
@@ -685,7 +692,7 @@ export const configVitrine = {
         );
       }
       return (
-        <VitrineProvider modo="public" tenantSlug={meta.tenantSlug} dados={meta.dadosDaVitrine || null}>
+        <VitrineProvider modo="public" tenantSlug={meta.tenantSlug} dados={meta.dadosDaVitrine || null} filtroInicial={meta.filtroInicial}>
           {miolo}
         </VitrineProvider>
       );
@@ -734,7 +741,13 @@ export const configVitrine = {
 
     BlocoCabecalho: comAfordancias({
       label: "Cabeçalho da vitrine",
-      fields: { ...CAMPOS_DE_COR, ...CAMPOS_DE_BANNER },
+      fields: {
+        ...CAMPOS_DE_COR,
+        ...CAMPOS_DE_BANNER,
+        menu: campoMenu,
+        botao: { type: "text", label: "Texto do botão (vazio = Consultoria)" },
+        botaoEstilo: campoBotaoDoCabecalho,
+      },
       render: (props) => {
         const { tenant, tenantSlug, whatsappHref } = usarPagina();
         const blockStyles = useEstiloDoBloco("header", props);
@@ -748,6 +761,9 @@ export const configVitrine = {
                da prévia no editor). Havia um `false` fixo aqui, e o celular
                recebia o menu de computador espremido. Ver `ShowcaseHeader`. */
             whatsappHref={whatsappHref}
+            menu={props.menu}
+            botao={props.botao}
+            botaoEstilo={props.botaoEstilo}
           />
         );
       },
@@ -755,11 +771,11 @@ export const configVitrine = {
 
     BlocoTitulo: comAfordancias({
       label: "Título da página",
-      fields: { ...CAMPOS_DE_COR, ...CAMPOS_DE_BANNER },
+      fields: { alinhamento: campoAlinhamento, ...CAMPOS_DE_COR, ...CAMPOS_DE_BANNER },
       render: (props) => {
         const { tenant } = usarPagina();
         const blockStyles = useEstiloDoBloco("title", props);
-        return <ShowcaseHero tenant={tenant} blockStyles={blockStyles} />;
+        return <ShowcaseHero tenant={tenant} blockStyles={blockStyles} alinhamento={props.alinhamento} />;
       },
     }, { rotulo: "Título da página", unico: true }),
 

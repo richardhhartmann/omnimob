@@ -72,7 +72,7 @@ export function ShowcaseHighlights({ config, blockStyles }) {
   const { backgroundColor: fundoDoBloco, ...restoDoBloco } = doBloco;
 
   return (
-    <section className="showcase-highlights" style={restoDoBloco}>
+    <section id="diferenciais" className="showcase-highlights" style={restoDoBloco}>
       {config.highlights.map((item, index) => {
         const hs = config.highlightStyles[index] || { backgroundColor: "", color: "" };
         const cor = hs.color ? { color: hs.color } : undefined;

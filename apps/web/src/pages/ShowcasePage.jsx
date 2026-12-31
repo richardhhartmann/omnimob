@@ -126,7 +126,10 @@ export function ShowcasePage({ slugFixo }) {
     if (!payload || !location.hash) return;
     const el = document.getElementById(location.hash.slice(1));
     if (el) requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth" }));
-  }, [payload, location.hash]);
+    // `key`: clicar de novo no mesmo item do menu precisa rolar de novo.
+  }, [payload, location.hash, location.key]);
+
+  const contratoNoEndereco = new URLSearchParams(location.search).get("contrato");
 
   const tenant = payload?.tenant || {};
   const properties = payload?.properties || [];
@@ -211,6 +214,7 @@ export function ShowcasePage({ slugFixo }) {
                 metadata={{
                   tenantSlug,
                   dadosDaVitrine: payload?.vitrine || null,
+                  filtroInicial: contratoNoEndereco && { contrato: contratoNoEndereco },
                   pagina: {
                     tenant: vitrineTenant,
                     tenantSlug,

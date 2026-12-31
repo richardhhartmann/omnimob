@@ -1,15 +1,17 @@
 import {
   layoutEmail,
-  eyebrow,
+  etiqueta,
   titulo,
   paragrafo,
   forte,
   botao,
   aviso,
+  citacao,
   dados,
   itens,
   linkDeReserva,
   divisor,
+  nota,
   esc,
   CORES_EMAIL as COR,
 } from "./emailLayout.js";
@@ -58,7 +60,7 @@ function vitrineTexto(args) {
 
 export function emailInteresseComercial({ imobiliaria, email, telefone, plano, temWhatsapp }) {
   const planoTexto = plano ? NOME_PLANO[plano] : "não escolheu (quer conversar)";
-  const subject = `Omnimob · novo interesse — ${imobiliaria}${plano ? ` (${NOME_PLANO[plano]})` : ""}`;
+  const subject = `Omnimob · novo interesse: ${imobiliaria}${plano ? ` (${NOME_PLANO[plano]})` : ""}`;
 
   const body = [
     "Novo interesse pela Omnimob vindo da landing.",
@@ -72,9 +74,9 @@ export function emailInteresseComercial({ imobiliaria, email, telefone, plano, t
   ].join("\n");
 
   const html = layoutEmail({
-    preheader: `${imobiliaria} pediu contato — plano ${planoTexto}.`,
+    preheader: `${imobiliaria} pediu contato, plano ${planoTexto}.`,
     conteudo: [
-      eyebrow("● NOVO INTERESSE"),
+      etiqueta("Novo interesse"),
       titulo("Alguém quer falar com a Omnimob"),
       paragrafo(`Veio do formulário da landing. Responder este e-mail já cai direto no interessado.`),
       dados([
@@ -85,11 +87,9 @@ export function emailInteresseComercial({ imobiliaria, email, telefone, plano, t
       ]),
       botao("Responder agora", `mailto:${email}`),
       divisor(),
-      paragrafo(
-        `<span style="color:${COR.apagado};font-size:13px;">Recebido em ${esc(
+      nota(`Recebido em ${esc(
           new Date().toLocaleString("pt-BR"),
-        )}.</span>`,
-      ),
+        )}.`),
     ].join(""),
     rodape: "Aviso interno da plataforma Omnimob.",
   });
@@ -114,17 +114,17 @@ export function emailConviteTrial({ imobiliaria, link }) {
   const html = layoutEmail({
     preheader: `Um clique e o ambiente da ${imobiliaria} entra no ar.`,
     conteudo: [
-      eyebrow("● FALTA UM PASSO"),
+      etiqueta("Falta um passo"),
       titulo("Confirme seu e-mail"),
       paragrafo(
         `Assim que você abrir o link abaixo, criamos o ambiente da ${forte(
           imobiliaria,
-        )} na hora — com o painel liberado e a vitrine pública já no ar.`,
+        )} na hora, com o painel liberado e a vitrine pública já no ar.`,
       ),
       botao("Liberar meu teste", link),
       linkDeReserva(link),
       aviso(
-        `Este link vale por <strong style="color:${COR.forte};">30 minutos</strong>. Se não foi você quem pediu, é só ignorar — nada será criado.`,
+        `Este link vale por ${forte("30 minutos")}. Se não foi você quem pediu, é só ignorar. Nada será criado.`,
       ),
     ].join(""),
   });
@@ -134,58 +134,59 @@ export function emailConviteTrial({ imobiliaria, link }) {
 
 // ─── 3. Ambiente no ar (credenciais) ─────────────────────────────────────────
 
-// `imoveis` continua na assinatura porque as rotas ainda o passam; o ambiente
-// nasce vazio, então o texto não promete mais nada cadastrado lá dentro.
-export function emailTrialNoAr({ imobiliaria, login, senha, slug, validade, base, urlVitrine }) {
+/* O botão entra pela pessoa: `linkDeEntrada` é o link de uso único do convite
+   (`assinarTokenRecuperacao`), que abre a tela de criar a senha e, salva a senha,
+   já devolve a sessão. O usuário e a senha temporária ficam para quem abrir de
+   outro aparelho antes disso. */
+export function emailTrialNoAr({ imobiliaria, login, senha, slug, validade, base, urlVitrine, linkDeEntrada }) {
   const urlPainel = `${base}/login`;
+  const entrar = linkDeEntrada || urlPainel;
   const urlDaVitrine = vitrineUrl({ urlVitrine, base, slug });
   const subject = "Seu teste da Omnimob está no ar";
 
   const body = [
     `O ambiente da ${imobiliaria} já está funcionando.`,
     "",
-    `Acesse:  ${urlPainel}`,
+    "Abra o link abaixo para entrar. Não precisa digitar usuário nem senha: é só escolher a sua senha nova.",
+    entrar,
+    "",
+    `Se preferir, entre em ${urlPainel} com:`,
     `Usuário: ${login}`,
-    `Senha:   ${senha}`,
+    `Senha temporária: ${senha}`,
     "",
     `Sua vitrine pública: ${urlDaVitrine}`,
     "",
-    `O ambiente está limpo, esperando os seus imóveis — o primeiro cadastro leva poucos minutos.`,
-    `O teste vale até ${validade} — e nada se perde se você fechar plano antes.`,
+    "O ambiente está limpo, esperando os seus imóveis. O primeiro cadastro leva poucos minutos.",
+    `O teste vale até ${validade}, e nada se perde se você contratar um plano antes.`,
   ].join("\n");
 
   const html = layoutEmail({
-    preheader: `Usuário, senha e vitrine da ${imobiliaria} — tudo pronto.`,
+    cena: "manha",
+    preheader: `Entre com um clique e escolha a sua senha. A vitrine da ${imobiliaria} já está no ar.`,
     conteudo: [
-      eyebrow("● TUDO PRONTO", COR.menta),
+      etiqueta("Tudo pronto"),
       titulo("Seu ambiente está no ar"),
       paragrafo(
-        `Criamos a ${forte(imobiliaria)} do zero, com a vitrine já no ar. Ela está esperando os seus imóveis — nada de anúncio de mentira para você apagar depois.`,
+        `Criamos a ${forte(imobiliaria)} do zero, com a vitrine já no ar. Agora ela espera os seus imóveis.`,
       ),
+      botao("Entrar no painel", entrar),
+      paragrafo("O botão já entra por você: é só escolher a sua senha nova. Ele funciona uma vez."),
+      divisor(),
+      paragrafo("Se for entrar por outro aparelho antes disso, use estes dados. A senha é temporária e deixa de valer quando você escolher a sua."),
       dados([
         { rotulo: "Usuário", valor: login, mono: true },
-        { rotulo: "Senha", valor: senha, mono: true },
+        { rotulo: "Senha temporária", valor: senha, mono: true },
         { rotulo: "Vitrine", valor: vitrineTexto({ urlVitrine, base, slug }), mono: true },
       ]),
-      botao("Entrar no painel", urlPainel),
-      aviso(
-        `Guarde esta senha: ela é temporária e você pode trocá-la a qualquer momento dentro do painel.`,
-      ),
-      divisor(),
-      paragrafo(`Por onde começar:`),
+      paragrafo(forte("Por onde começar")),
       itens([
         "Cadastre o primeiro imóvel com fotos, valor e endereço",
         "Abra a vitrine e veja como ele aparece para o cliente",
         "Arraste os blocos no editor para deixar a página com a sua cara",
       ]),
-      botao("Ver minha vitrine", urlDaVitrine, { tom: "escuro" }),
-      aviso(
-        `O teste vale até <strong style="color:${COR.forte};">${esc(
-          validade,
-        )}</strong>. Se fechar plano antes disso, nada do que você montou se perde.`,
-        COR.dourado,
-      ),
-    ].join(""),
+      botao("Ver minha vitrine", urlDaVitrine, { vazado: true }),
+      aviso(`O teste vale até ${forte(validade)}. Se você contratar um plano antes disso, nada do que montou se perde.`),
+    ],
     rodape: "Dúvida? É só responder este e-mail.",
   });
 
@@ -207,7 +208,7 @@ const FORMATO_MIGRACAO = {
   planilha: "tem planilha/CSV",
   exportacao: "consegue exportar do sistema atual",
   api: "o sistema atual tem API",
-  nao_sei: "não sabe como exportar — precisa de ajuda",
+  nao_sei: "não sabe como exportar, precisa de ajuda",
 };
 
 export function emailAvisoNovoTrial({
@@ -219,8 +220,8 @@ export function emailAvisoNovoTrial({
      contato tem urgência e roteiro próprios. */
   const jaOpera = perfil === "existente";
   const subject = jaOpera
-    ? `Omnimob · teste com MIGRAÇÃO — ${imobiliaria}`
-    : `Omnimob · novo teste grátis — ${imobiliaria}`;
+    ? `Omnimob · teste com MIGRAÇÃO: ${imobiliaria}`
+    : `Omnimob · novo teste grátis: ${imobiliaria}`;
 
   // `itensTexto` e não `itens`: este módulo importa um helper `itens()` do
   // layout, e a variável local o esconderia dentro desta função.
@@ -248,9 +249,9 @@ export function emailAvisoNovoTrial({
     `Perfil:      ${jaOpera ? "já tem imobiliária (quer migrar)" : "está abrindo agora"}`,
     ...(planoDesejado ? [`Plano de interesse: ${planoDesejado}`] : []),
     ...(linhasMigracao.length
-      ? ["", "— Migração —", ...linhasMigracao.map((l) => `${l.rotulo}: ${l.valor}`)]
+      ? ["", "Migração:", ...linhasMigracao.map((l) => `${l.rotulo}: ${l.valor}`)]
       : jaOpera
-        ? ["", "— Migração —", "Pulou o questionário. Vale perguntar no contato."]
+        ? ["", "Migração:", "Pulou o questionário. Vale perguntar no contato."]
         : []),
   ].join("\n");
 
@@ -259,12 +260,12 @@ export function emailAvisoNovoTrial({
       ? `${imobiliaria} já opera e quer trazer a base. Vence em ${validade}.`
       : `${imobiliaria} está testando a plataforma. Vence em ${validade}.`,
     conteudo: [
-      eyebrow(jaOpera ? "● TESTE COM MIGRAÇÃO" : "● NOVO TESTE GRÁTIS", jaOpera ? COR.dourado : COR.menta),
+      etiqueta(jaOpera ? "Teste com migração" : "Novo teste grátis"),
       titulo(jaOpera ? "Imobiliária em operação quer migrar" : "Lead quente: alguém entrou na plataforma"),
       paragrafo(
         jaOpera
           ? "Confirmou o e-mail, o ambiente está rodando e ela tem uma base em outro sistema. "
-            + "<strong>A promessa feita na landing foi que um especialista responde para combinar a importação</strong> — "
+            + "A promessa feita na landing foi que um especialista responde para combinar a importação: "
             + "esse retorno precisa sair antes do teste vencer."
           : "Confirmou o e-mail e já está com o ambiente rodando. Vale um contato antes do teste vencer.",
       ),
@@ -277,18 +278,13 @@ export function emailAvisoNovoTrial({
         ...(planoDesejado ? [{ rotulo: "Interesse", valor: planoDesejado }] : []),
       ]),
       ...(linhasMigracao.length
-        ? [divisor(), eyebrow("● O QUE ELA TEM HOJE", COR.dourado), dados(linhasMigracao)]
+        ? [divisor(), etiqueta("O que ela tem hoje"), dados(linhasMigracao)]
         : jaOpera
-          ? [divisor(), paragrafo(
-              `<span style="color:${COR.apagado};font-size:13px;">Pulou o questionário de migração — `
-              + "levante isso no primeiro contato.</span>",
-            )]
+          ? [divisor(), nota("Pulou o questionário de migração. Levante isso no primeiro contato.")]
           : []),
       botao("Ver a vitrine dele", vitrineUrl({ urlVitrine, base, slug })),
       divisor(),
-      paragrafo(
-        `<span style="color:${COR.apagado};font-size:13px;">Responder este e-mail cai direto no interessado.</span>`,
-      ),
+      nota(`Responder este e-mail cai direto no interessado.`),
     ].join(""),
     rodape: "Aviso interno da plataforma Omnimob.",
   });
@@ -305,7 +301,7 @@ export function emailAssinaturaConfirmada({
      mensagem de sempre em vez de uma linha vazia. */
   modulos = null,
 }) {
-  const subject = `Assinatura confirmada — bem-vindo à Omnimob, ${imobiliaria}`;
+  const subject = `Assinatura confirmada, bem-vindo à Omnimob, ${imobiliaria}`;
 
   const mantidos = [
     inventario.imoveis ? `${inventario.imoveis} imóveis` : null,
@@ -350,22 +346,24 @@ export function emailAssinaturaConfirmada({
     `Painel:  ${base}/login`,
     `Vitrine: ${vitrineUrl({ urlVitrine, base, slug })}`,
     "",
-    "A cobrança é mensal e automática. Para cancelar ou trocar o cartão, é só responder este e-mail.",
+    "A cobrança é automática. Para cancelar ou trocar o cartão, é só responder este e-mail.",
   ]
     .filter((l) => l !== "")
     .join("\n");
 
   const html = layoutEmail({
+    cena: "manha",
     preheader: `Plano ${plano} ativo. Nada do que você montou se perdeu.`,
     conteudo: [
-      eyebrow("● ASSINATURA CONFIRMADA", COR.menta),
-      titulo("Bem-vindo à Omnimob de verdade"),
+      etiqueta("Assinatura confirmada"),
+      titulo("A casa agora é sua"),
       paragrafo(
         `A ${forte(imobiliaria)} deixou de ser um teste. Tudo que você montou continua exatamente onde estava.`,
       ),
       dados(
         [
           { rotulo: "Plano", valor: plano },
+          temFlow ? { rotulo: "Módulos", valor: "Omnimob e Omniflow" } : null,
           { rotulo: "Valor", valor: valorRotulo },
           proximaCobranca ? { rotulo: "Próxima cobrança", valor: proximaCobranca } : null,
         ].filter(Boolean),
@@ -376,8 +374,7 @@ export function emailAssinaturaConfirmada({
       recursos.length ? paragrafo("O que este plano libera:") + itens(recursos) : "",
       botao("Ir para o painel", `${base}/login`),
       aviso(
-        "A cobrança é mensal e automática. Para cancelar ou trocar o cartão, é só responder este e-mail.",
-        COR.menta,
+        "A cobrança é automática. Para cancelar ou trocar o cartão, é só responder este e-mail.",
       ),
     ].join(""),
     rodape: "Obrigado por confiar na Omnimob.",
@@ -398,8 +395,8 @@ export function emailTrialExpirado({ imobiliaria, slug, diasAteRemover, base, ur
      credibilidade justo quando precisa dela para trazer o cliente de volta. */
   const oQueAcabou = eraTeste ? "O período de teste" : "A assinatura";
   const subject = eraTeste
-    ? `O teste da ${imobiliaria} venceu — ainda dá para recuperar`
-    : `A assinatura da ${imobiliaria} venceu — ainda dá para recuperar`;
+    ? `O teste da ${imobiliaria} venceu, mas ainda dá para recuperar`
+    : `A assinatura da ${imobiliaria} venceu, mas ainda dá para recuperar`;
 
   const body = [
     `${oQueAcabou} da ${imobiliaria} chegou ao fim e o ambiente foi desativado.`,
@@ -410,24 +407,25 @@ export function emailTrialExpirado({ imobiliaria, slug, diasAteRemover, base, ur
     "Se você assinar um plano dentro desse prazo, tudo volta exatamente como estava.",
     "",
     `Para reativar, entre com seu login de sempre: ${base}/login`,
-    "Quem responde pela conta cai direto na tela de assinatura — o painel continua fechado até o pagamento passar.",
+    "Quem responde pela conta cai direto na tela de assinatura: o painel continua fechado até o pagamento passar.",
     "",
     "Depois desse prazo o ambiente é removido e não há como recuperar.",
     "Se precisar de mais tempo ou quiser conversar sobre o plano, é só responder este e-mail.",
   ].join("\n");
 
   const html = layoutEmail({
+    cena: "entardecer",
     preheader: `Seus dados ficam guardados por ${diasAteRemover} dias. Dá para recuperar.`,
     conteudo: [
-      eyebrow(eraTeste ? "● TESTE ENCERRADO" : "● ACESSO SUSPENSO", "#f59e0b"),
-      titulo(eraTeste ? "Seu teste venceu — mas nada foi apagado" : "Sua assinatura venceu — mas nada foi apagado"),
+      etiqueta(eraTeste ? "Teste encerrado" : "Acesso suspenso"),
+      titulo(eraTeste ? "Seu teste venceu, mas nada foi apagado" : "Sua assinatura venceu, mas nada foi apagado"),
       paragrafo(
         `${oQueAcabou} da ${forte(imobiliaria)} chegou ao fim e o ambiente foi desativado. ` +
           "Ninguém da sua equipe consegue entrar no painel enquanto isso.",
       ),
       aviso(
-        `Imóveis, fotos, leads e a vitrine continuam guardados por mais <strong style="color:${COR.forte};">${diasAteRemover} dias</strong>. Assinando dentro desse prazo, tudo volta exatamente como estava.`,
-        "#f59e0b",
+        `Imóveis, fotos, leads e a vitrine continuam guardados por mais ${forte(`${diasAteRemover} dias`)}. Assinando dentro desse prazo, tudo volta exatamente como estava.`,
+        { atencao: true },
       ),
       /* O botão manda para o LOGIN, e isso já foi um beco sem saída: a conta
          vencida perdia o painel, o pagamento morava no painel, e o login
@@ -436,15 +434,11 @@ export function emailTrialExpirado({ imobiliaria, slug, diasAteRemover, base, ur
          e `authMiddleware`. Sem isso este botão levaria a pessoa a uma porta
          trancada, que é o pior lugar para terminar um e-mail de recuperação. */
       botao("Assinar e recuperar meu ambiente", `${base}/login`),
-      paragrafo(
-        `<span style="color:${COR.apagado};font-size:13px;">Use seu login de sempre. Quem responde pela conta cai direto na tela de assinatura; o resto do painel continua fechado até o pagamento passar.</span>`,
-      ),
+      nota(`Use seu login de sempre. Quem responde pela conta cai direto na tela de assinatura; o resto do painel continua fechado até o pagamento passar.`),
       divisor(),
-      paragrafo(
-        `<span style="color:${COR.apagado};font-size:13px;">Passado esse prazo o ambiente é removido, e aí não há como recuperar. Precisa de mais tempo? Responda este e-mail que a gente resolve.</span>`,
-      ),
+      nota(`Passado esse prazo o ambiente é removido, e aí não há como recuperar. Precisa de mais tempo? Responda este e-mail que a gente resolve.`),
     ].join(""),
-    rodape: `Vitrine: ${esc(vitrineUrl({ urlVitrine, base, slug }))}`,
+    rodape: `Vitrine: ${vitrineUrl({ urlVitrine, base, slug })}`,
   });
 
   return { subject, body, html };
@@ -478,7 +472,7 @@ export function emailPesquisaTrial({
     ? `Omnimob · ${imobiliaria} está com dificuldade no teste`
     : escolha === "ESTENDER"
       ? `Omnimob · ${imobiliaria} pediu mais prazo de teste`
-      : `Omnimob · resposta da pesquisa — ${imobiliaria}`;
+      : `Omnimob · resposta da pesquisa: ${imobiliaria}`;
 
   const linhas = [
     { rotulo: "Imobiliária", valor: imobiliaria },
@@ -496,7 +490,7 @@ export function emailPesquisaTrial({
       : "Resposta da pesquisa que aparece durante o teste.",
     "",
     ...linhas.map((l) => `${l.rotulo}: ${l.valor}`),
-    ...(comentario ? ["", "— O que ela escreveu —", comentario] : []),
+    ...(comentario ? ["", "O que ela escreveu:", comentario] : []),
     "",
     dificuldade
       ? "Vale um contato hoje: dificuldade não relatada vira teste que vence em silêncio."
@@ -508,7 +502,7 @@ export function emailPesquisaTrial({
       ? `${imobiliaria} travou em alguma parte do teste.`
       : `${imobiliaria} respondeu a pesquisa do teste.`,
     conteudo: [
-      eyebrow(dificuldade ? "● DIFICULDADE NO TESTE" : "● PESQUISA DO TESTE", dificuldade ? "#f59e0b" : COR.menta),
+      etiqueta(dificuldade ? "Dificuldade no teste" : "Pesquisa do teste"),
       titulo(
         dificuldade
           ? "Alguém está travando durante o teste"
@@ -519,18 +513,16 @@ export function emailPesquisaTrial({
       paragrafo(
         dificuldade
           ? `A ${forte(imobiliaria)} disse, dentro do painel, que está com dificuldade. `
-            + "O teste continua correndo — o contato precisa sair antes do vencimento."
+            + "O teste continua correndo: o contato precisa sair antes do vencimento."
           : `A ${forte(imobiliaria)} respondeu a pesquisa que aparece durante o teste.`,
       ),
       dados(linhas),
       ...(comentario
-        ? [divisor(), eyebrow("● O QUE ELA ESCREVEU", COR.dourado), aviso(esc(comentario), dificuldade ? "#f59e0b" : COR.dourado)]
+        ? [divisor(), etiqueta("O que ela escreveu"), citacao(comentario)]
         : []),
       ...(base ? [botao("Abrir o painel super-admin", `${String(base).replace(/\/+$/, "")}/admin`)] : []),
       divisor(),
-      paragrafo(
-        `<span style="color:${COR.apagado};font-size:13px;">Aviso automático — sai só quando há dificuldade, comentário escrito ou pedido de mais prazo.</span>`,
-      ),
+      nota(`Aviso automático: sai só quando há dificuldade, comentário escrito ou pedido de mais prazo.`),
     ].join(""),
     rodape: "Aviso interno da plataforma Omnimob.",
   });
@@ -556,13 +548,13 @@ export function emailRecuperarSenha({ nome, link, imobiliaria }) {
     link,
     "",
     "O link vale por 1 hora e só pode ser usado uma vez.",
-    "Se não foi você quem pediu, ignore esta mensagem — sua senha continua a mesma.",
+    "Se não foi você quem pediu, ignore esta mensagem. Sua senha continua a mesma.",
   ].join("\n");
 
   const html = layoutEmail({
     preheader: "Escolha uma nova senha para o seu acesso.",
     conteudo: [
-      eyebrow("● REDEFINIR SENHA"),
+      etiqueta("Redefinir senha"),
       titulo("Escolha uma nova senha"),
       paragrafo(
         `Olá, ${forte(nome)}. Recebemos um pedido para redefinir a senha do seu acesso${
@@ -572,8 +564,8 @@ export function emailRecuperarSenha({ nome, link, imobiliaria }) {
       botao("Criar nova senha", link),
       linkDeReserva(link),
       aviso(
-        `Este link vale por <strong style="color:${COR.forte};">1 hora</strong> e só funciona uma vez. ` +
-          "Se não foi você quem pediu, é só ignorar — sua senha continua a mesma.",
+        `Este link vale por ${forte("1 hora")} e só funciona uma vez. ` +
+          "Se não foi você quem pediu, é só ignorar. Sua senha continua a mesma.",
       ),
     ].join(""),
   });
@@ -610,17 +602,17 @@ export function emailConviteUsuario({ nome, link, convidadoPor, imobiliaria, car
   const html = layoutEmail({
     preheader: `Crie a sua senha para entrar no painel da ${imobiliaria}.`,
     conteudo: [
-      eyebrow("● SEU ACESSO"),
+      etiqueta("Seu acesso"),
       titulo("Você foi convidado"),
       paragrafo(
-        `Olá, ${forte(nome)}. ${forte(esc(convidadoPor))} criou um acesso para você no painel da ${forte(esc(imobiliaria))}${
-          cargo ? `, com o cargo ${forte(esc(cargo))}` : ""
+        `Olá, ${forte(nome)}. ${forte(convidadoPor)} criou um acesso para você no painel da ${forte(imobiliaria)}${
+          cargo ? `, com o cargo ${forte(cargo)}` : ""
         }.`,
       ),
       botao("Criar minha senha", link),
       linkDeReserva(link),
       aviso(
-        `Este link vale por <strong style="color:${COR.forte};">24 horas</strong> e só funciona uma vez. ` +
+        `Este link vale por ${forte("24 horas")} e só funciona uma vez. ` +
           "Se você não esperava este convite, é só ignorar.",
       ),
     ].join(""),
@@ -647,17 +639,17 @@ export function emailConviteSuperAdmin({ nome, link, convidadoPor, cargo }) {
   const html = layoutEmail({
     preheader: "Defina a sua senha para entrar no painel da plataforma.",
     conteudo: [
-      eyebrow("● PAINEL DA PLATAFORMA"),
+      etiqueta("Painel da plataforma"),
       titulo("Você foi convidado"),
       paragrafo(
-        `Olá, ${forte(nome)}. ${forte(esc(convidadoPor))} criou um acesso para você no painel da plataforma Omnimob${
-          cargo ? `, com o cargo ${forte(esc(cargo))}` : ""
+        `Olá, ${forte(nome)}. ${forte(convidadoPor)} criou um acesso para você no painel da plataforma Omnimob${
+          cargo ? `, com o cargo ${forte(cargo)}` : ""
         }.`,
       ),
       botao("Definir minha senha", link),
       linkDeReserva(link),
       aviso(
-        `Este link vale por <strong style="color:${COR.forte};">24 horas</strong> e só funciona uma vez. ` +
+        `Este link vale por ${forte("24 horas")} e só funciona uma vez. ` +
           "Se você não esperava este convite, é só ignorar.",
       ),
     ].join(""),
@@ -692,17 +684,17 @@ export function emailRespostaChamado({ nome, imobiliaria, numero, titulo: assunt
   const html = layoutEmail({
     preheader: `${autor} respondeu: ${String(texto).slice(0, 90)}`,
     conteudo: [
-      eyebrow(`● CHAMADO #${numero}`),
+      etiqueta(`Chamado #${numero}`),
       titulo(assunto),
       paragrafo(
-        `Olá, ${forte(nome)}. ${forte(esc(autor))}, do suporte da Omnimob, respondeu${
-          imobiliaria ? ` o chamado da ${forte(esc(imobiliaria))}` : ""
+        `Olá, ${forte(nome)}. ${forte(autor)}, do suporte da Omnimob, respondeu${
+          imobiliaria ? ` o chamado da ${forte(imobiliaria)}` : ""
         }:`,
       ),
-      `<blockquote style="margin:0 0 20px;padding:14px 18px;border-left:3px solid ${COR.acento};background:${COR.superficie2};color:${COR.forte};font-size:14px;line-height:1.7;white-space:pre-wrap;">${esc(texto)}</blockquote>`,
+      citacao(texto),
       botao("Abrir a conversa", link),
       linkDeReserva(link),
-      aviso("Responda pelo painel, e não a este e-mail — é lá que o suporte lê."),
+      aviso("Responda pelo painel, e não a este e-mail: é lá que o suporte lê."),
     ].join(""),
   });
 
@@ -725,7 +717,7 @@ const CATEGORIA_CHAMADO = {
 
 export function emailChamadoInterno({ numero, titulo: assunto, descricao, categoria, abertoPor, interno = true, imobiliaria, rota, prints = [], link }) {
   const tipo = interno ? "Chamado interno" : "Chamado";
-  const subject = `[Omnimob · ${tipo}] #${numero} — ${String(assunto).slice(0, 90)} (${imobiliaria})`;
+  const subject = `[Omnimob · ${tipo}] #${numero}: ${String(assunto).slice(0, 90)} (${imobiliaria})`;
   const linhas = [
     { rotulo: "Aberto por", valor: abertoPor || "equipe" },
     { rotulo: "Cliente", valor: imobiliaria },
@@ -748,12 +740,12 @@ export function emailChamadoInterno({ numero, titulo: assunto, descricao, catego
   const html = layoutEmail({
     preheader: `${abertoPor || "A equipe"} abriu um ${tipo.toLowerCase()}: ${String(descricao).slice(0, 90)}`,
     conteudo: [
-      eyebrow(`● ${tipo.toUpperCase()} #${numero}`),
+      etiqueta(`${tipo} #${numero}`),
       titulo(assunto),
       dados(linhas),
-      `<blockquote style="margin:0 0 20px;padding:14px 18px;border-left:3px solid ${COR.acento};background:${COR.superficie2};color:${COR.forte};font-size:14px;line-height:1.7;white-space:pre-wrap;">${esc(descricao)}</blockquote>`,
+      citacao(descricao),
       prints.length
-        ? paragrafo(prints.map((u, i) => `<a href="${esc(u)}" style="color:${COR.acento};">Imagem ${i + 1}</a>`).join(" &middot; "))
+        ? paragrafo(prints.map((u, i) => `<a href="${esc(u)}" style="color:${COR.roxo};">Imagem ${i + 1}</a>`).join(" &middot; "))
         : "",
       botao("Responder no painel", link),
     ].join(""),
@@ -783,7 +775,7 @@ export function emailRelatorioMensal({ imobiliaria, relatorio, base }) {
       : `${sinal(r.variacaoVisitas)}% de visitas em relação ao mês anterior.`;
 
   const body = [
-    `${imobiliaria} — ${r.periodo.rotulo}`,
+    `${imobiliaria}, ${r.periodo.rotulo}`,
     "",
     `Visitas à vitrine: ${r.visitas}`,
     `Leads recebidos:   ${r.leads}`,
@@ -794,7 +786,7 @@ export function emailRelatorioMensal({ imobiliaria, relatorio, base }) {
     compara,
     "",
     r.destaques.length ? "Imóveis mais vistos:" : "",
-    ...r.destaques.map((d, i) => `  ${i + 1}. ${d.title}${d.local ? ` (${d.local})` : ""} — ${d.visitas} visitas`),
+    ...r.destaques.map((d, i) => `  ${i + 1}. ${d.title}${d.local ? ` (${d.local})` : ""}: ${d.visitas} visitas`),
     "",
     `Painel: ${painel}`,
   ]
@@ -804,8 +796,8 @@ export function emailRelatorioMensal({ imobiliaria, relatorio, base }) {
   const html = layoutEmail({
     preheader: `${r.visitas} visitas e ${r.leads} leads em ${r.periodo.rotulo}.`,
     conteudo: [
-      eyebrow("● RELATÓRIO MENSAL"),
-      titulo(`${esc(imobiliaria)} em ${esc(r.periodo.rotulo)}`),
+      etiqueta("Relatório mensal"),
+      titulo(`${imobiliaria} em ${r.periodo.rotulo}`),
       paragrafo(compara),
       dados(
         [
@@ -823,7 +815,7 @@ export function emailRelatorioMensal({ imobiliaria, relatorio, base }) {
           paragrafo(forte("Imóveis mais vistos no mês")) +
           itens(
             r.destaques.map(
-              (d) => `${esc(d.title)}${d.local ? ` — ${esc(d.local)}` : ""}  ·  ${d.visitas} visitas`,
+              (d) => `${d.title}${d.local ? `, ${d.local}` : ""}: ${d.visitas} visitas`,
             ),
           )
         : "",
@@ -863,7 +855,7 @@ export function emailRelatorioMensal({ imobiliaria, relatorio, base }) {
  */
 export function emailVencimentoProximo({ imobiliaria, dias, vence, plano, renovaSozinho = false, base = "" }) {
   const raiz = String(base || "").replace(/\/+$/, "");
-  const quando = dias <= 1 ? "amanhã" : `em ${dias} dias`;
+  const quando = dias <= 0 ? "hoje" : dias === 1 ? "amanhã" : `em ${dias} dias`;
   /* O FUSO é obrigatório aqui. Sem ele a data sai no fuso do SERVIDOR, que em
      produção é UTC — e um vencimento às 21h de Brasília seria impresso como o
      dia seguinte, contradizendo a contagem de dias que decidiu mandar este
@@ -881,14 +873,12 @@ export function emailVencimentoProximo({ imobiliaria, dias, vence, plano, renova
 
   const subject = renovaSozinho
     ? `A assinatura da ${imobiliaria} renova ${quando}`
-    : dias <= 1
-      ? `O plano da ${imobiliaria} vence amanhã`
-      : `O plano da ${imobiliaria} vence ${quando}`;
+    : `O plano da ${imobiliaria} vence ${quando}`;
 
   const acao = renovaSozinho
     ? [
         "Não precisa fazer nada: a cobrança é automática, no cartão cadastrado.",
-        "Se o cartão mudou de número ou está perto de expirar, vale conferir antes — é o motivo mais comum de uma renovação falhar.",
+        "Se o cartão mudou de número ou está perto de expirar, vale conferir antes: é o motivo mais comum de uma renovação falhar.",
       ]
     : [
         "Seu pagamento é por Pix, e o Pix não renova sozinho: é preciso entrar no painel e gerar um novo código.",
@@ -902,25 +892,26 @@ export function emailVencimentoProximo({ imobiliaria, dias, vence, plano, renova
     "",
     raiz ? `Cobrança: ${raiz}${CAMINHO_COBRANCA}` : "",
     "",
-    "Se algo mudou por aí — plano, forma de pagamento, dados da nota — é só responder este e-mail.",
+    "Se algo mudou por aí (plano, forma de pagamento, dados da nota), é só responder este e-mail.",
   ]
     .filter((l) => l !== undefined)
     .join("\n");
 
   const html = layoutEmail({
+    cena: "entardecer",
     preheader: renovaSozinho
       ? `Renovação automática ${quando}. Só confira o cartão.`
       : `Vence ${quando}. O Pix não renova sozinho.`,
     conteudo: [
-      eyebrow(renovaSozinho ? "● RENOVAÇÃO PRÓXIMA" : "● VENCIMENTO PRÓXIMO", COR.dourado),
+      etiqueta(renovaSozinho ? "Renovação próxima" : "Vencimento próximo"),
       titulo(
         renovaSozinho
-          ? `Sua assinatura renova ${esc(quando)}`
-          : `Seu plano vence ${esc(quando)}`,
+          ? `Sua assinatura renova ${quando}`
+          : `Seu plano vence ${quando}`,
       ),
       paragrafo(
         `O plano ${nomePlano ? `${forte(nomePlano)} ` : ""}da ${forte(imobiliaria)} vence ` +
-          `${esc(quando)}${data ? ` — ${esc(data)}` : ""}.`,
+          `${esc(quando)}${data ? `, ${esc(data)}` : ""}.`,
       ),
       renovaSozinho
         ? aviso(
@@ -928,8 +919,9 @@ export function emailVencimentoProximo({ imobiliaria, dias, vence, plano, renova
               "Só vale conferir se ele não mudou de número nem está perto de expirar.",
           )
         : aviso(
-            "Seu pagamento é por <strong>Pix</strong>, e ele <strong>não renova sozinho</strong>. " +
-              "Entre no painel e gere um novo código — leva menos de um minuto, e o acesso segue sem interrupção.",
+            "Seu pagamento é por Pix, e o Pix não renova sozinho. " +
+              "Entre no painel e gere um novo código. Leva menos de um minuto, e o acesso segue sem interrupção.",
+            { atencao: true },
           ),
       raiz
         ? botao(
@@ -938,7 +930,7 @@ export function emailVencimentoProximo({ imobiliaria, dias, vence, plano, renova
           )
         : "",
       paragrafo(
-        "Se algo mudou por aí — plano, forma de pagamento, dados da nota — é só responder este e-mail.",
+        "Se algo mudou por aí (plano, forma de pagamento, dados da nota), é só responder este e-mail.",
       ),
       raiz ? linkDeReserva(`${raiz}${CAMINHO_COBRANCA}`) : "",
     ],
@@ -954,7 +946,7 @@ export function emailLeadNovo({ imobiliaria, nome, telefone, email, mensagem, im
   const raiz = String(base || "").replace(/\/+$/, "");
   const link = raiz ? `${raiz}/relatorios?ver=leads` : "";
   const quem = String(nome || "").replace(/\s+/g, " ").trim().slice(0, 80) || "Alguém";
-  const subject = `Lead novo: ${quem}${imovel ? ` — ${imovel.replace(/\s+/g, " ").slice(0, 80)}` : ""}`;
+  const subject = `Lead novo: ${quem}${imovel ? `, ${imovel.replace(/\s+/g, " ").slice(0, 80)}` : ""}`;
 
   // DDD + número, com ou sem o 55 na frente; outro formato fica sem o botão.
   const digitos = String(telefone || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
@@ -981,7 +973,7 @@ export function emailLeadNovo({ imobiliaria, nome, telefone, email, mensagem, im
   const html = layoutEmail({
     preheader: `${quem} quer falar com a ${imobiliaria}.`,
     conteudo: [
-      eyebrow("● LEAD NOVO"),
+      etiqueta("Lead novo"),
       titulo("Tem alguém esperando o seu contato"),
       paragrafo(`Chegou um lead novo na ${forte(imobiliaria)}.`),
       dados(linhas),
@@ -1007,15 +999,15 @@ export function emailLeadsParados({ imobiliaria, horas, leads, base = "" }) {
   const prazo = horas >= 48 && horas % 24 === 0 ? `${horas / 24} dias` : `${horas} horas`;
 
   const subject = n === 1
-    ? `1 lead sem atendimento há mais de ${prazo} — ${imobiliaria}`
-    : `${n} leads sem atendimento há mais de ${prazo} — ${imobiliaria}`;
+    ? `1 lead sem atendimento há mais de ${prazo}, ${imobiliaria}`
+    : `${n} leads sem atendimento há mais de ${prazo}, ${imobiliaria}`;
 
   const descreve = (l) => {
     const desde = l.horas >= 48 ? `há ${Math.floor(l.horas / 24)} dias` : `há ${l.horas}h`;
     return [
       l.nome,
       l.contato ? `(${l.contato})` : "",
-      l.imovel ? `— ${l.imovel}` : "",
+      l.imovel ? `· ${l.imovel}` : "",
       l.responsavel ? `· ${l.responsavel}` : "· sem responsável",
       `· parado ${desde}`,
     ].filter(Boolean).join(" ");
@@ -1035,9 +1027,10 @@ export function emailLeadsParados({ imobiliaria, horas, leads, base = "" }) {
     .join("\n");
 
   const html = layoutEmail({
+    cena: "entardecer",
     preheader: `${n} ${plural} há mais de ${prazo}.`,
     conteudo: [
-      eyebrow("● LEADS PARADOS", COR.dourado),
+      etiqueta("Leads parados"),
       titulo(n === 1 ? "Um lead está esperando" : `${n} leads estão esperando`),
       paragrafo(
         `Na ${forte(imobiliaria)}, ninguém registrou contato, nota nem mudança de estágio ` +
@@ -1076,7 +1069,7 @@ export function emailRelatorioAgendado({ nome, imobiliaria, relatorio, periodo, 
   const link = base ? `${base.replace(/\/+$/, "")}/relatorios` : "";
   const vazio = "Nada aconteceu neste período.";
   const mais = sobra > 0 ? `Mais ${sobra.toLocaleString("pt-BR")} linha(s) no painel.` : "";
-  const cel = (t, tag) => `<${tag} align="left" style="padding:7px 9px;border-bottom:1px solid ${COR.linha};font-family:Arial,sans-serif;font-size:12px;color:${tag === "th" ? COR.apagado : COR.forte};">${esc(t)}</${tag}>`;
+  const cel = (t, tag) => `<${tag} align="left" style="padding:7px 9px;border-bottom:1px solid ${COR.linha};font-family:Arial,sans-serif;font-size:13px;color:${tag === "th" ? COR.apagado : COR.forte};">${esc(t)}</${tag}>`;
   const tabela = `<div style="overflow-x:auto;margin:0 0 20px;"><table cellpadding="0" cellspacing="0" border="0" width="100%"><tr>${colunas.map((c) => cel(c.titulo, "th")).join("")}</tr>${mostradas.map((l) => `<tr>${l.map((v) => cel(v, "td")).join("")}</tr>`).join("")}</table></div>`;
   return {
     subject: `${relatorio.titulo}: ${quando} (${imobiliaria})`,
@@ -1084,25 +1077,25 @@ export function emailRelatorioAgendado({ nome, imobiliaria, relatorio, periodo, 
     html: layoutEmail({
       preheader: `${linhas.length} linha(s), ${quando}.`,
       conteudo: [
-        eyebrow("● RELATÓRIO AGENDADO", COR.dourado), titulo(relatorio.titulo),
+        etiqueta("Relatório agendado"), titulo(relatorio.titulo),
         paragrafo(`Olá, ${esc(nome)}. Estes são os dados da ${forte(imobiliaria)} de ${forte(quando)}.`),
         mostradas.length ? tabela : paragrafo(vazio),
         mais ? paragrafo(mais) : "",
         link ? botao("Abrir no painel", link) : "",
-        paragrafo("Para parar de receber, cancele em Relatórios."),
+        nota("Para parar de receber, cancele em Relatórios."),
       ],
     }),
   };
 }
 
 export function emailNovidades({ nome, titulo: tituloDaSemana, versao, itens: lista, link }) {
-  const subject = `${tituloDaSemana} — o que mudou na Omnimob`;
+  const subject = `${tituloDaSemana}: o que mudou na Omnimob`;
   const body = [
     `Olá, ${nome}.`,
     "",
     `${tituloDaSemana}${versao ? ` (versão ${versao})` : ""}:`,
     "",
-    ...lista.map((i) => `• ${i.titulo} — ${i.onde}`),
+    ...lista.map((i) => `• ${i.titulo}: ${i.onde}`),
     "",
     `Veja a apresentação com o passo a passo de cada uma: ${link}`,
   ].join("\n");
@@ -1110,14 +1103,332 @@ export function emailNovidades({ nome, titulo: tituloDaSemana, versao, itens: li
   const html = layoutEmail({
     preheader: `${lista.length} ${lista.length === 1 ? "novidade" : "novidades"} no seu painel.`,
     conteudo: [
-      eyebrow(`● NOVIDADES${versao ? ` · VERSÃO ${esc(versao)}` : ""}`),
+      etiqueta(`Novidades${versao ? ` · versão ${versao}` : ""}`),
       titulo(tituloDaSemana),
       paragrafo(`Olá, ${forte(nome)}. Isto é o que mudou no painel para você:`),
-      dados(lista.map((i) => ({ rotulo: i.rotulo, valor: `${i.titulo} — ${i.onde}` }))),
+      dados(lista.map((i) => ({ rotulo: i.rotulo, valor: `${i.titulo}: ${i.onde}` }))),
       botao("Ver a apresentação", link),
       linkDeReserva(link),
     ],
   });
 
   return { subject, body, html };
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Os avisos automáticos. Quem decide a hora: `emailsAgendados.js` (o que depende
+   do relógio) e `avisosPorEmail.js` (o que acontece na hora de um evento).
+   ════════════════════════════════════════════════════════════════════════════ */
+
+const FUSO = "America/Sao_Paulo";
+const semBarra = (base) => String(base || "").replace(/\/+$/, "");
+const reais = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const dataPorExtenso = (d) => new Date(d).toLocaleDateString("pt-BR", { timeZone: FUSO, day: "2-digit", month: "long", year: "numeric" });
+const horaDe = (d) => new Date(d).toLocaleTimeString("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" });
+const emQuantosDias = (dias) => (dias <= 0 ? "hoje" : dias === 1 ? "amanhã" : `em ${dias} dias`);
+
+/* Assunto de e-mail é uma linha só, e estes trazem texto digitado por alguém. */
+const umaLinha = (texto, max = 80) => String(texto || "").replace(/\s+/g, " ").trim().slice(0, max);
+
+/** O corpo em texto puro: parágrafos, os pares e, no fim, o link. */
+const emTexto = (...partes) => partes.flat().filter((p) => p !== null && p !== undefined && p !== false).join("\n");
+const pares = (linhas) => linhas.map((l) => `${l.rotulo}: ${l.valor}`);
+
+/** Três dias antes de o teste acabar. Um só: o painel já mostra a contagem. */
+export function emailTesteAcabando({ imobiliaria, dias, vence, imoveis = 0, diasGuardados, base = "" }) {
+  const quando = emQuantosDias(dias);
+  const link = `${semBarra(base)}/configuracoes?ver=cobranca`;
+  const montado = imoveis ? `${imoveis === 1 ? "O imóvel que você cadastrou continua" : `Os ${imoveis} imóveis que você cadastrou continuam`} no lugar, com a vitrine e os contatos.` : "Tudo que você montou continua no lugar.";
+  const depois = `Se preferir não contratar, não há nada a cancelar. O acesso fecha na data, e guardamos os seus dados por mais ${diasGuardados} dias.`;
+  return {
+    subject: `O teste da ${umaLinha(imobiliaria)} termina ${quando}`,
+    body: emTexto(`O teste da ${imobiliaria} termina ${quando} (${dataPorExtenso(vence)}).`, "", `Para continuar, escolha um plano. ${montado}`, link, "", depois),
+    html: layoutEmail({
+      cena: "entardecer",
+      preheader: "Escolha um plano para continuar de onde parou.",
+      conteudo: [
+        etiqueta("Fim do teste"),
+        titulo(`Seu teste termina ${quando}`),
+        paragrafo(`O teste da ${forte(imobiliaria)} vai até ${forte(dataPorExtenso(vence))}. Para continuar, é só escolher um plano. ${montado}`),
+        botao("Ver os planos", link),
+        aviso(esc(depois)),
+      ],
+    }),
+  };
+}
+
+/** Dois dias de teste e nenhum imóvel: quem travou no começo não volta sozinho. */
+export function emailPrimeiroImovel({ imobiliaria, base = "", urlVitrine }) {
+  const link = `${semBarra(base)}/imoveis/novo`;
+  const passos = ["Título, preço e endereço", "As fotos, do celular ou do computador", "Salvar como ativo: ele aparece na vitrine na hora"];
+  return {
+    subject: `Falta o primeiro imóvel da ${umaLinha(imobiliaria)}`,
+    body: emTexto(`A vitrine da ${imobiliaria} já está no ar, mas ainda vazia.`, "", "Para o primeiro anúncio, você só precisa de:", ...passos.map((p) => `- ${p}`), "", `Cadastrar: ${link}`, urlVitrine ? `Sua vitrine: ${urlVitrine}` : null, "", "Já tem os imóveis em outro sistema? Dá para importar tudo de uma vez, em Imóveis."),
+    html: layoutEmail({
+      cena: "manha",
+      preheader: "A sua vitrine está no ar, esperando o primeiro anúncio.",
+      conteudo: [
+        etiqueta("Primeiros passos"),
+        titulo("Vamos pôr o primeiro imóvel na vitrine?"),
+        paragrafo(`A vitrine da ${forte(imobiliaria)} já está no ar, mas ainda vazia. Para o primeiro anúncio, você só precisa de:`),
+        itens(passos),
+        botao("Cadastrar um imóvel", link),
+        urlVitrine ? botao("Ver minha vitrine", urlVitrine, { vazado: true }) : "",
+        nota("Já tem os imóveis em outro sistema? Dá para importar tudo de uma vez, em Imóveis."),
+      ],
+    }),
+  };
+}
+
+/** A última semana antes de a faxina apagar a conta. Depois disto não há volta. */
+export function emailUltimoAviso({ imobiliaria, dias, removidoEm, base = "" }) {
+  const link = `${semBarra(base)}/login`;
+  const data = dataPorExtenso(removidoEm);
+  return {
+    subject: `Último aviso: os dados da ${umaLinha(imobiliaria)} serão apagados ${emQuantosDias(dias)}`,
+    body: emTexto(`O acesso da ${imobiliaria} está suspenso, e os dados serão apagados a partir de ${data}.`, "", "Isso inclui imóveis, fotos, clientes, contatos e a vitrine. Depois de apagados, não há como recuperar.", "", `Para manter tudo, entre com o seu login de sempre e escolha um plano: ${link}`, "", "Se não quiser continuar, não precisa fazer nada. Este é o último aviso."),
+    html: layoutEmail({
+      cena: "entardecer",
+      preheader: `A partir de ${data}, não há como recuperar.`,
+      conteudo: [
+        etiqueta("Último aviso"),
+        titulo(`Seus dados serão apagados ${emQuantosDias(dias)}`),
+        paragrafo(`O acesso da ${forte(imobiliaria)} está suspenso. A partir de ${forte(data)}, apagamos imóveis, fotos, clientes, contatos e a vitrine.`),
+        aviso("Depois de apagados, não há como recuperar.", { atencao: true }),
+        botao("Manter meus dados", link),
+        nota("Entre com o seu login de sempre e escolha um plano: tudo volta como estava. Se não quiser continuar, não precisa fazer nada."),
+      ],
+    }),
+  };
+}
+
+const TIPO_DE_COMPROMISSO = { VISITA: "Visita", REUNIAO: "Reunião", VISTORIA: "Vistoria", OUTRO: "Compromisso" };
+const comQuem = (c) => [c.cliente?.nome || c.lead?.name, c.property?.title, c.property?.address].filter(Boolean).join(", ");
+
+/** De manhã, para quem tem compromisso no dia. */
+export function emailAgendaDoDia({ nome, imobiliaria, compromissos, base = "" }) {
+  const link = `${semBarra(base)}/agenda`;
+  const n = compromissos.length;
+  const linhas = compromissos.map((c) => ({
+    rotulo: `${horaDe(c.inicio)} às ${horaDe(c.fim)}`,
+    valor: [`${TIPO_DE_COMPROMISSO[c.tipo] || "Compromisso"}: ${c.titulo}`, comQuem(c)].filter(Boolean).join(". "),
+  }));
+  const resumo = n === 1 ? "1 compromisso hoje" : `${n} compromissos hoje`;
+  return {
+    subject: `${resumo}, a partir das ${horaDe(compromissos[0].inicio)}`,
+    body: emTexto(`Bom dia, ${nome}. Você tem ${resumo} na ${imobiliaria}:`, "", ...pares(linhas), "", `Abrir a agenda: ${link}`),
+    html: layoutEmail({
+      cena: "manha",
+      preheader: linhas.map((l) => `${l.rotulo} ${l.valor}`).join(" · ").slice(0, 140),
+      conteudo: [
+        etiqueta("Agenda do dia"),
+        titulo(`Você tem ${resumo}`),
+        paragrafo(`Bom dia, ${forte(nome)}. Este é o seu dia na ${forte(imobiliaria)}:`),
+        dados(linhas),
+        botao("Abrir a agenda", link),
+      ],
+      rodape: "Você recebe este resumo só nos dias em que tem compromisso.",
+    }),
+  };
+}
+
+/** Alguém marcou um compromisso na agenda de OUTRA pessoa. */
+export function emailCompromissoMarcado({ nome, quem, compromisso: c, base = "" }) {
+  const link = `${semBarra(base)}/agenda`;
+  const dia = new Date(c.inicio).toLocaleDateString("pt-BR", { timeZone: FUSO, weekday: "long", day: "2-digit", month: "long" });
+  const linhas = [
+    { rotulo: "Quando", valor: `${dia}, das ${horaDe(c.inicio)} às ${horaDe(c.fim)}` },
+    { rotulo: "O quê", valor: `${TIPO_DE_COMPROMISSO[c.tipo] || "Compromisso"}: ${c.titulo}` },
+    { rotulo: "Com", valor: c.cliente?.nome || c.lead?.name },
+    { rotulo: "Imóvel", valor: [c.property?.title, c.property?.address].filter(Boolean).join(", ") },
+    { rotulo: "Observação", valor: c.observacao },
+  ].filter((l) => l.valor);
+  return {
+    subject: `Na sua agenda: ${umaLinha(c.titulo)}, ${dia}`,
+    body: emTexto(`Olá, ${nome}. ${quem} marcou um compromisso para você:`, "", ...pares(linhas), "", `Abrir a agenda: ${link}`),
+    html: layoutEmail({
+      preheader: `${dia}, às ${horaDe(c.inicio)}.`,
+      conteudo: [
+        etiqueta("Agenda"),
+        titulo("Marcaram um compromisso para você"),
+        paragrafo(`Olá, ${forte(nome)}. ${forte(quem)} colocou este compromisso na sua agenda:`),
+        dados(linhas),
+        botao("Abrir a agenda", link),
+      ],
+    }),
+  };
+}
+
+const CONTAS_NO_EMAIL = 15;
+
+/** Segunda de manhã: o que está vencido e o que vence até domingo. */
+export function emailContasDaSemana({ imobiliaria, contas, hoje, totais, base = "" }) {
+  const link = `${semBarra(base)}/financeiro`;
+  const diaMes = (d) => new Date(d).toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "2-digit" });
+  const vencidas = contas.filter((c) => c.vencimento.toISOString().slice(0, 10) < hoje).length;
+  const linhas = contas.slice(0, CONTAS_NO_EMAIL).map((c) => ({
+    rotulo: `${c.vencimento.toISOString().slice(0, 10) < hoje ? "Venceu" : "Vence"} ${diaMes(c.vencimento)}`,
+    valor: `${c.tipo === "PAGAR" ? "Pagar" : "Receber"} ${reais(c.valor)}: ${c.descricao}`,
+  }));
+  const sobra = contas.length - linhas.length;
+  const mais = sobra > 0 ? `E mais ${sobra} no painel.` : null;
+  const resumo = [{ rotulo: "A pagar", valor: reais(totais.PAGAR) }, { rotulo: "A receber", valor: reais(totais.RECEBER) }];
+  const atraso = vencidas ? (vencidas === 1 ? "1 conta já venceu." : `${vencidas} contas já venceram.`) : null;
+  return {
+    subject: `Contas da semana: ${reais(totais.PAGAR)} a pagar, ${reais(totais.RECEBER)} a receber`,
+    body: emTexto(`As contas em aberto da ${imobiliaria} até domingo:`, "", ...pares(resumo), atraso, "", ...pares(linhas), mais, "", `Abrir o financeiro: ${link}`),
+    html: layoutEmail({
+      cena: "manha",
+      preheader: atraso || "O que vence até domingo.",
+      conteudo: [
+        etiqueta("Financeiro"),
+        titulo("As contas desta semana"),
+        paragrafo(`O que está em aberto na ${forte(imobiliaria)} até domingo:`),
+        dados(resumo),
+        atraso ? aviso(forte(atraso), { atencao: true }) : "",
+        dados(linhas),
+        mais ? nota(mais) : "",
+        botao("Abrir o financeiro", link),
+      ],
+      rodape: "Vai para quem cuida do financeiro, nas segundas em que há conta em aberto.",
+    }),
+  };
+}
+
+const MEIO_DE_PAGAMENTO = { pix: "Pix", boleto: "Boleto", cartao: "Cartão" };
+
+/** O comprovante de cada pagamento do plano. */
+export function emailPagamentoRecebido({ imobiliaria, valor, meio, plano, periodo, cobreAte, reciboUrl, base = "" }) {
+  const link = `${semBarra(base)}${CAMINHO_COBRANCA}`;
+  const linhas = [
+    { rotulo: "Valor", valor: reais(valor) },
+    { rotulo: "Forma", valor: MEIO_DE_PAGAMENTO[meio] },
+    { rotulo: "Plano", valor: plano ? `${NOME_PLANO[plano] || plano}${periodo ? `, ${periodo === "anual" ? "anual" : "mensal"}` : ""}` : null },
+    { rotulo: "Pago até", valor: cobreAte ? dataPorExtenso(cobreAte) : null },
+  ].filter((l) => l.valor);
+  return {
+    subject: `Pagamento recebido: ${reais(valor)} (${umaLinha(imobiliaria)})`,
+    body: emTexto(`Recebemos o pagamento da ${imobiliaria}. Obrigado!`, "", ...pares(linhas), "", reciboUrl ? `Recibo: ${reciboUrl}` : null, `Todos os pagamentos: ${link}`),
+    html: layoutEmail({
+      cena: "manha",
+      preheader: `${reais(valor)}. O plano está em dia.`,
+      conteudo: [
+        etiqueta("Pagamento"),
+        titulo("Recebemos o seu pagamento"),
+        paragrafo(`O plano da ${forte(imobiliaria)} está em dia. Obrigado!`),
+        dados(linhas),
+        reciboUrl ? botao("Ver o recibo", reciboUrl) : "",
+        botao("Ver todos os pagamentos", link, { vazado: Boolean(reciboUrl) }),
+      ],
+    }),
+  };
+}
+
+/** A cobrança automática foi recusada. */
+export function emailPagamentoRecusado({ imobiliaria, valor, base = "" }) {
+  const link = `${semBarra(base)}${CAMINHO_COBRANCA}`;
+  const quanto = Number(valor) > 0 ? ` de ${reais(valor)}` : "";
+  return {
+    subject: `A cobrança do plano da ${umaLinha(imobiliaria)} não passou`,
+    body: emTexto(`Tentamos fazer a cobrança${quanto} do plano da ${imobiliaria}, e ela foi recusada.`, "", "O mais comum é cartão vencido, trocado ou sem limite. Vale conferir com o banco.", "", `Resolva em Cobrança e pagamentos: ${link}`, "", "Sem o pagamento, o acesso ao painel pode ser suspenso. Se você já resolveu, desconsidere."),
+    html: layoutEmail({
+      cena: "entardecer",
+      preheader: "Vale conferir o cartão para o acesso não parar.",
+      conteudo: [
+        etiqueta("Pagamento"),
+        titulo("A cobrança do seu plano não passou"),
+        paragrafo(`Tentamos fazer a cobrança${esc(quanto)} do plano da ${forte(imobiliaria)}, e ela foi recusada. O mais comum é cartão vencido, trocado ou sem limite.`),
+        botao("Resolver o pagamento", link),
+        aviso("Sem o pagamento, o acesso ao painel pode ser suspenso. Se você já resolveu, desconsidere este e-mail.", { atencao: true }),
+      ],
+    }),
+  };
+}
+
+/** Quem cancelou precisa disto por escrito. */
+export function emailCancelamento({ imobiliaria, validoAte, base = "" }) {
+  const data = validoAte ? dataPorExtenso(validoAte) : "o fim do período já pago";
+  const link = `${semBarra(base)}/suporte`;
+  return {
+    subject: `Assinatura cancelada: ${umaLinha(imobiliaria)}`,
+    body: emTexto(`O cancelamento da assinatura da ${imobiliaria} está confirmado. Não haverá novas cobranças.`, "", `Você continua usando tudo até ${data}. Depois disso, o painel e a vitrine saem do ar.`, "", "Antes dessa data, vale baixar uma cópia dos seus dados em Configurações.", "", `Mudou de ideia, ou não foi você? Fale com a gente: ${link}`),
+    html: layoutEmail({
+      cena: "entardecer",
+      preheader: `Você usa tudo até ${data}, sem novas cobranças.`,
+      conteudo: [
+        etiqueta("Assinatura"),
+        titulo("Cancelamento confirmado"),
+        paragrafo(`A assinatura da ${forte(imobiliaria)} foi cancelada, e não haverá novas cobranças. Você continua usando tudo até ${forte(data)}.`),
+        aviso("Depois disso, o painel e a vitrine saem do ar. Antes dessa data, vale baixar uma cópia dos seus dados em Configurações.", { atencao: true }),
+        botao("Falar com a gente", link, { vazado: true }),
+        nota("Mudou de ideia, ou não foi você quem cancelou? Abra um chamado."),
+      ],
+    }),
+  };
+}
+
+/** Aviso de segurança: a senha mudou. */
+export function emailSenhaAlterada({ nome, imobiliaria, quando = new Date(), base = "" }) {
+  const link = `${semBarra(base)}/recuperar-senha`;
+  const em = `${dataPorExtenso(quando)}, às ${horaDe(quando)}`;
+  return {
+    subject: "A sua senha da Omnimob foi alterada",
+    body: emTexto(`Olá, ${nome}.`, "", `A senha do seu acesso${imobiliaria ? ` na ${imobiliaria}` : ""} foi alterada em ${em}.`, "", "Se foi você, não precisa fazer nada.", `Se não foi, escolha outra senha agora: ${link}`, "Avise também o administrador da sua imobiliária."),
+    html: layoutEmail({
+      preheader: "Se foi você, não precisa fazer nada.",
+      conteudo: [
+        etiqueta("Segurança"),
+        titulo("A sua senha foi alterada"),
+        paragrafo(`Olá, ${forte(nome)}. A senha do seu acesso${imobiliaria ? ` na ${forte(imobiliaria)}` : ""} foi alterada em ${forte(em)}. Se foi você, não precisa fazer nada.`),
+        aviso("Se não foi você, escolha outra senha agora e avise o administrador da sua imobiliária.", { atencao: true }),
+        botao("Não fui eu", link, { vazado: true }),
+      ],
+    }),
+  };
+}
+
+/** Um lead que já existia mudou de dono. */
+export function emailLeadRepassado({ nome, quem, lead, imovel, base = "" }) {
+  const link = `${semBarra(base)}/relatorios?ver=leads`;
+  const deQuem = umaLinha(lead.name) || "Um contato";
+  const linhas = [
+    { rotulo: "Nome", valor: lead.name },
+    { rotulo: "Telefone", valor: lead.phone, mono: true },
+    { rotulo: "E-mail", valor: lead.email, mono: true },
+    { rotulo: "Imóvel", valor: imovel },
+    { rotulo: "Mensagem", valor: lead.message },
+  ].filter((l) => l.valor);
+  return {
+    subject: `Agora é com você: ${deQuem}${imovel ? `, ${umaLinha(imovel)}` : ""}`,
+    body: emTexto(`Olá, ${nome}. ${quem} passou um lead para você:`, "", ...pares(linhas), "", `Ver os leads: ${link}`),
+    html: layoutEmail({
+      preheader: `${quem} passou este contato para você.`,
+      conteudo: [
+        etiqueta("Lead"),
+        titulo("Este lead agora é seu"),
+        paragrafo(`Olá, ${forte(nome)}. ${forte(quem)} passou este contato para você:`),
+        dados(linhas),
+        botao("Ver os leads", link),
+      ],
+    }),
+  };
+}
+
+/** O aviso técnico de `avisoDeErro.js`, para a equipe. */
+export function emailErro({ origem, mensagem, linhas, pilha }) {
+  const onde = origem === "navegador" ? "no navegador" : "no servidor";
+  return {
+    subject: `[Omnimob] Erro ${onde}: ${umaLinha(mensagem)}`,
+    body: emTexto(...pares(linhas), "", mensagem, "", pilha),
+    html: layoutEmail({
+      preheader: umaLinha(mensagem, 140),
+      conteudo: [
+        etiqueta(`Erro ${onde}`),
+        titulo(umaLinha(mensagem, 160) || "Erro sem mensagem"),
+        dados(linhas),
+        `<pre style="margin:0 0 22px;padding:16px 18px;border-radius:12px;background:${COR.superficie2};color:${COR.forte};font-family:Consolas,Menlo,monospace;font-size:12px;line-height:1.55;white-space:pre-wrap;word-break:break-word;">${esc(pilha)}</pre>`,
+      ],
+      rodape: "Aviso interno da plataforma Omnimob.",
+    }),
+  };
 }

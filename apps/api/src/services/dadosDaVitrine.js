@@ -221,6 +221,7 @@ async function acervoDaVitrine(tenantId) {
       city: true,
       neighborhood: true,
       price: true,
+      bedrooms: true,
       tipoContrato: true,
       tipoImovel: { select: { descricao: true } },
     },
@@ -232,6 +233,7 @@ async function acervoDaVitrine(tenantId) {
   const contratos = new Set();
   let precoMin = null;
   let precoMax = null;
+  let quartosMax = 0;
 
   for (const imovel of imoveis) {
     const cidade = String(imovel.city || "").trim();
@@ -248,6 +250,8 @@ async function acervoDaVitrine(tenantId) {
     if (cidade) cidades.add(cidade);
     if (imovel.tipoImovel?.descricao) tipos.add(imovel.tipoImovel.descricao);
     if (imovel.tipoContrato) contratos.add(imovel.tipoContrato);
+
+    quartosMax = Math.max(quartosMax, imovel.bedrooms || 0);
 
     const preco = Number(imovel.price);
     if (Number.isFinite(preco) && preco > 0) {
@@ -278,6 +282,7 @@ async function acervoDaVitrine(tenantId) {
       contratos: [...contratos],
       precoMin,
       precoMax,
+      quartosMax,
     },
   };
 }
