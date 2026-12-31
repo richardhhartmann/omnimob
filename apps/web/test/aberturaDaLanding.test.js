@@ -3,14 +3,17 @@ import test from "node:test";
 import { decide } from "../src/components/landing/omnimobSplash.html.js";
 
 /* A abertura cobre a tela inteira e vai no HTML de TODAS as páginas: fora da porta da frente da Omnimob ela não pode aparecer. */
-function abre(endereco, { guardado = {}, serve = true } = {}) {
+function abre(endereco, { guardado = {}, serve = true, relogio = [] } = {}) {
   const { pathname, hash, search, hostname } = new URL(endereco);
-  const splash = { hidden: true, classList: { add() {} } };
+  const splash = { hidden: true, classList: { add() {} }, remove() { this.hidden = true; } };
   const guarda = { getItem: (k) => guardado[k] ?? null, setItem: (k, v) => { guardado[k] = v; } };
-  new Function("location", "sessionStorage", "localStorage", "matchMedia", "document", decide)(
-    { pathname, hash, search, hostname }, guarda, guarda, () => ({ matches: serve }), { getElementById: () => splash },
+  new Function("location", "sessionStorage", "localStorage", "matchMedia", "document", "setTimeout", decide)(
+    { pathname, hash, search, hostname }, guarda, guarda, () => ({ matches: serve }), { getElementById: () => splash }, (fazer) => relogio.push(fazer),
   );
-  return !splash.hidden;
+  const abriu = !splash.hidden;
+  relogio.forEach((fazer) => fazer());
+  assert.equal(splash.hidden, true, "o relógio leva a abertura embora mesmo que a página nunca carregue");
+  return abriu;
 }
 
 test("aparece na entrada, e uma vez só por aba", () => {

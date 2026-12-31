@@ -5,6 +5,7 @@
 export const splashNaTela = () => document.querySelector("#splash:not([hidden])");
 
 const PAUSA = 200; // o logo inteiro, parado um instante antes de voar
+const LIMITE = 6000; // a montagem leva 3 s: passado o dobro, algo a segurou, e o logo parte como estiver
 
 /** Quanto falta, em ms, para o logo poder partir. */
 export function falta() {
@@ -20,10 +21,12 @@ export function quandoPronto(fazer) {
   let desde = performance.now();
   let antes = desde;
   let calma = desde;
+  let inicio;
   let pedido = requestAnimationFrame(function ver(agora) {
     if (agora - antes > 40) calma = agora;
     antes = agora;
-    if (falta() > 0) desde = agora;
+    inicio ??= agora; // o primeiro quadro, e não a chamada: numa aba em segundo plano eles param
+    if (falta() > 0 && agora - inicio < LIMITE) desde = agora;
     else if (agora - calma > 50 || agora - desde > 500) { fazer(); return; }
     pedido = requestAnimationFrame(ver);
   });

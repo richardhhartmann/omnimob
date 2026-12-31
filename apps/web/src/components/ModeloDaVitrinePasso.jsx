@@ -42,7 +42,7 @@ export function configDoModelo(atual, modelo) {
   return { ...semPuck, ...modelo.config, modeloEscolhido: modelo.id };
 }
 
-export function ModeloDaVitrinePasso({ tenantSlug, configAtual, aoConcluir, aoAtualizarTenant }) {
+export function ModeloDaVitrinePasso({ tenantSlug, configAtual, aoConcluir, aoAtualizarTenant, voltar, children }) {
   const [escolhido, setEscolhido] = useState(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
@@ -70,7 +70,9 @@ export function ModeloDaVitrinePasso({ tenantSlug, configAtual, aoConcluir, aoAt
   }
 
   return (
-    <div className="mod-corpo">
+    <>
+    <div className="lm-corpo">
+      {children}
       <div className="mod-grade" role="radiogroup" aria-label="Modelo da vitrine">
         {modelos.map((m) => {
           const ativo = escolhido === m.id;
@@ -98,21 +100,21 @@ export function ModeloDaVitrinePasso({ tenantSlug, configAtual, aoConcluir, aoAt
 
       {/* O caminho de volta, dito antes de a pessoa decidir: a escolha não é
           para sempre, e saber disso é o que tira o medo de escolher. */}
-      <p className="mod-caminho">
+      <p className="lm-nota">
         Dá para trocar de modelo e mudar cada peça quando quiser: no painel, abra
         <strong> Vitrine › Editar página</strong>. Lá também está a lista completa de modelos.
       </p>
 
-      {erro ? <p className="mod-erro">{erro}</p> : null}
+      {erro ? <p className="lm-erro" role="alert">{erro}</p> : null}
+    </div>
 
-      {/* O rodapé é o do assistente (`.bv-acoes` + `.bv-botao`, em
-          BoasVindasModal). Sem cartão marcado o botão fica desligado, com o
-          motivo no `title`; o rótulo não muda, para ser o mesmo dos outros
-          passos. */}
-      <div className="bv-acoes">
+      {/* Sem cartão marcado o botão fica desligado, com o motivo no `title`; o
+          rótulo não muda, para ser o mesmo dos outros passos. */}
+      <div className="lm-pe">
+        {voltar}
         <button
           type="button"
-          className="bv-botao"
+          className="lp-botao"
           onClick={aplicar}
           disabled={!escolhido || salvando}
           title={escolhido ? undefined : "Escolha um modelo para continuar"}
@@ -120,33 +122,6 @@ export function ModeloDaVitrinePasso({ tenantSlug, configAtual, aoConcluir, aoAt
           {salvando ? "Aplicando…" : "Continuar"}
         </button>
       </div>
-    </div>
+    </>
   );
 }
-
-export const MODELO_CSS = `
-.mod-corpo { display: flex; flex-direction: column; gap: 14px; text-align: left; }
-.mod-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-height: 50vh; overflow-y: auto; padding: 2px; }
-/* align-items: stretch explícito: o cartão é um botão, e a regra global de
-   botão centraliza os filhos. A prévia não tem largura própria (ela ocupa a
-   do pai, como na gaveta do editor) e, centralizada, encolhia a ZERO — o
-   cartão mostrava só a borda do quadro, um fio vertical no meio. */
-.mod-cartao {
-  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
-  gap: 6px; text-align: left; width: 100%;
-  padding: 8px; border-radius: 12px; cursor: pointer;
-  background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); color: inherit;
-  box-shadow: none; transform: none; transition: border-color 0.15s, background 0.15s;
-}
-.mod-cartao:hover { background: rgba(255,255,255,0.06); box-shadow: none; transform: none; }
-.mod-cartao.is-ativo { border-color: #a78bfa; background: rgba(167,139,250,0.12); box-shadow: 0 0 0 2px rgba(167,139,250,0.35); }
-.mod-cartao .previa-modelo { width: 100%; box-sizing: border-box; }
-.mod-cartao strong { font-size: 13px; }
-.mod-cartao em { font-size: 11px; font-style: normal; color: var(--text-muted, #94a3b8); line-height: 1.4; }
-/* A mesma altura e a mesma largura da prévia dos outros cartões: o quadro
-   tracejado ocupa o cartão inteiro, e não só o "+" do meio. */
-.mod-vazio { width: 100%; height: 170px; box-sizing: border-box; border-radius: 8px; border: 1px dashed rgba(255,255,255,0.25); display: flex; align-items: center; justify-content: center; font-size: 26px; color: var(--text-muted, #94a3b8); }
-.mod-caminho { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--text-muted, #94a3b8); }
-.mod-erro { margin: 0; font-size: 12.5px; color: #fca5a5; }
-@media (max-width: 560px) { .mod-grade { grid-template-columns: 1fr; } }
-`;

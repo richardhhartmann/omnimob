@@ -1,14 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Check } from "@phosphor-icons/react";
 import { api } from "../api";
 import { getTrialStatusCompartilhado, esquecerTrialStatus } from "../utils/trialStatus";
 import { PLANOS } from "../utils/planos";
-import { IconeCheck, IconeEstrela } from "./Icones.jsx";
-import { PerfilInicialPasso, PERFIL_INICIAL_CSS } from "./PerfilInicialPasso.jsx";
-import { CatalogosPasso, CATALOGOS_CSS } from "./CatalogosPasso.jsx";
-import { ModeloDaVitrinePasso, MODELO_CSS } from "./ModeloDaVitrinePasso.jsx";
+import { enderecoVisivel } from "../utils/enderecoVitrine";
+import { fichaPreenchida as temFicha, recepcaoPendente } from "../utils/recepcao.js";
+import { PerfilInicialPasso } from "./PerfilInicialPasso.jsx";
+import { CatalogosPasso } from "./CatalogosPasso.jsx";
+import { ModeloDaVitrinePasso } from "./ModeloDaVitrinePasso.jsx";
 import { DominioVitrine } from "./DominioVitrine.jsx";
+import { HORARIO_ATENDIMENTO_CSS } from "./HorarioAtendimento.jsx";
+import { EfeitosProvider } from "./Efeitos.jsx";
+import { Loja } from "./landing/Loja.jsx";
+import { useDialogo } from "./landing/dialogo.js";
 import { lerDoTenant, gravarNoTenant, CHAVES } from "../utils/chaveDoTenant";
+import "./landing/base.css";
+import "./landing/modais.css";
+import "./boasVindas.css";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Boas-vindas de quem acabou de assinar, no primeiro acesso ao painel.
@@ -28,16 +37,25 @@ import { lerDoTenant, gravarNoTenant, CHAVES } from "../utils/chaveDoTenant";
    imobiliária, o endereço da vitrine e a importação da base para quem já tinha
    respondido tudo, e não havia como convencê-lo do contrário.
 
+   A marca é gravada no fim do assistente; quem parou no meio é caso de
+   `utils/recepcao.js`: ficha salva não se pede de novo.
+
+   ── A LOJA É A MESMA DO TESTE ──
+
+   O desenho é o do modal do teste grátis (`landing/modais.css`): lá a pessoa pôs
+   o nome na placa e a porta começou a subir; aqui ela termina de abrir, um pouco
+   a cada passo. É um `<dialog>` dentro de um `.lp`, de onde vêm as cores e a
+   letra: a folha é clara nos dois temas do painel.
+
    Continua havendo uma marca local, e ela é só um ATALHO: decide se o véu de
    espera aparece no primeiro quadro, nunca se o modal aparece. Ver `esperando`.
    ──────────────────────────────────────────────────────────────────────────── */
 
-// Duração da saída. Precisa bater com a das animações no CSS.
-const SAIDA_MS = 260;
+// Duração da saída. Precisa bater com a do `.lm`, em `landing/modais.css`.
+const SAIDA_MS = 280;
 
 /* Chuva de festa de quem acabou de assinar. Assinar é o momento mais alto da
-   relação com o produto e merece ser comemorado — o teste ganha o dourado
-   sóbrio, este ganha confete.
+   relação com o produto e merece ser comemorado.
 
    A lista é fixa, não sorteada: um sorteio mudaria o enquadramento a cada
    render (o modal re-renderiza ao fechar) e faria os emojis saltarem de lugar
@@ -66,25 +84,25 @@ function Confete({ forma, cor, tam }) {
 }
 
 const CONFETES = [
-  { forma: "fita", cor: "#a78bfa", x: 6,  dx: 90,   alto: 76, giro: 260,  ms: 0,    tam: 30 },
+  { forma: "fita", cor: "#d9d2ff", x: 6,  dx: 90,   alto: 76, giro: 260,  ms: 0,    tam: 30 },
   { forma: "fita", cor: "#d4af37", x: 17, dx: 40,   alto: 88, giro: -200, ms: 90,   tam: 26 },
-  { forma: "faisca", cor: "#e5c158", x: 27, dx: -30,  alto: 70, giro: 160,  ms: 220,  tam: 22 },
+  { forma: "faisca", cor: "#ffe7ad", x: 27, dx: -30,  alto: 70, giro: 160,  ms: 220,  tam: 22 },
   { forma: "estrela", cor: "#d4af37", x: 38, dx: 25,   alto: 94, giro: -300, ms: 40,   tam: 32 },
-  { forma: "circulo", cor: "#8b5cf6", x: 49, dx: -55,  alto: 82, giro: 120,  ms: 300,  tam: 27 },
-  { forma: "fita", cor: "#a78bfa", x: 60, dx: -80,  alto: 90, giro: -240, ms: 150,  tam: 29 },
-  { forma: "faisca", cor: "#a78bfa", x: 71, dx: 35,   alto: 66, giro: 340,  ms: 260,  tam: 23 },
+  { forma: "circulo", cor: "#8f73e6", x: 49, dx: -55,  alto: 82, giro: 120,  ms: 300,  tam: 27 },
+  { forma: "fita", cor: "#d9d2ff", x: 60, dx: -80,  alto: 90, giro: -240, ms: 150,  tam: 29 },
+  { forma: "faisca", cor: "#d9d2ff", x: 71, dx: 35,   alto: 66, giro: 340,  ms: 260,  tam: 23 },
   { forma: "fita", cor: "#d4af37", x: 82, dx: -45,  alto: 84, giro: 210,  ms: 60,   tam: 28 },
-  { forma: "estrela", cor: "#e5c158", x: 92, dx: -95,  alto: 72, giro: -170, ms: 190,  tam: 26 },
-  { forma: "faisca", cor: "#e5c158", x: 12, dx: 60,   alto: 62, giro: -280, ms: 340,  tam: 20 },
+  { forma: "estrela", cor: "#ffe7ad", x: 92, dx: -95,  alto: 72, giro: -170, ms: 190,  tam: 26 },
+  { forma: "faisca", cor: "#ffe7ad", x: 12, dx: 60,   alto: 62, giro: -280, ms: 340,  tam: 20 },
   // Segunda levada, meio segundo depois.
-  { forma: "circulo", cor: "#8b5cf6", x: 22, dx: 70,   alto: 80, giro: 190,  ms: 620,  tam: 25 },
-  { forma: "fita", cor: "#a78bfa", x: 34, dx: -40,  alto: 92, giro: -230, ms: 780,  tam: 28 },
-  { forma: "faisca", cor: "#a78bfa", x: 45, dx: 50,   alto: 68, giro: 310,  ms: 700,  tam: 21 },
+  { forma: "circulo", cor: "#8f73e6", x: 22, dx: 70,   alto: 80, giro: 190,  ms: 620,  tam: 25 },
+  { forma: "fita", cor: "#d9d2ff", x: 34, dx: -40,  alto: 92, giro: -230, ms: 780,  tam: 28 },
+  { forma: "faisca", cor: "#d9d2ff", x: 45, dx: 50,   alto: 68, giro: 310,  ms: 700,  tam: 21 },
   { forma: "estrela", cor: "#d4af37", x: 56, dx: -65,  alto: 86, giro: -150, ms: 860,  tam: 30 },
   { forma: "fita", cor: "#d4af37", x: 67, dx: 30,   alto: 74, giro: 250,  ms: 660,  tam: 24 },
-  { forma: "faisca", cor: "#e5c158", x: 78, dx: -25,  alto: 90, giro: -320, ms: 820,  tam: 22 },
-  { forma: "fita", cor: "#a78bfa", x: 88, dx: 75,   alto: 78, giro: 180,  ms: 740,  tam: 27 },
-  { forma: "circulo", cor: "#8b5cf6", x: 3,  dx: 110,  alto: 64, giro: -210, ms: 900,  tam: 23 },
+  { forma: "faisca", cor: "#ffe7ad", x: 78, dx: -25,  alto: 90, giro: -320, ms: 820,  tam: 22 },
+  { forma: "fita", cor: "#d9d2ff", x: 88, dx: 75,   alto: 78, giro: 180,  ms: 740,  tam: 27 },
+  { forma: "circulo", cor: "#8f73e6", x: 3,  dx: 110,  alto: 64, giro: -210, ms: 900,  tam: 23 },
 ];
 
 /* `aoResolver` avisa quem está na fila que este modal já terminou o que tinha
@@ -108,38 +126,16 @@ const ROTULO_ITEM = {
 };
 const IMPORTAVEIS = ["imoveis", "clientes", "usuarios"];
 
-/* ── O cabeçalho de um passo, com a saída para trás ──────────────────────────
-
-   A recepção tem até cinco passos e nenhum tinha volta: quem passasse da ficha
-   sem querer — o "Preencher depois" fica a um dedo do "Continuar" — não tinha
-   como reabri-la sem terminar o modal e procurar a mesma coisa em Configurações.
-
-   O botão mora no cabeçalho, e não ao lado do "Continuar" de cada passo: os
-   passos são componentes diferentes (`PerfilInicialPasso`, `CatalogosPasso`,
-   `DominioVitrine`), cada um com o próprio rodapé, e enfiar um "Voltar" em três
-   rodapés daria três desenhos. Aqui é UM lugar, e o passo novo herda.
-
-   Voltar não desfaz o que já foi gravado — cada passo grava ao concluir, e a
-   ficha reabre com o que a pessoa acabou de salvar. É o comportamento certo:
-   "voltar" aqui quer dizer "quero rever aquilo", não "desfaça".
-
-   Sem `aoVoltar` o botão não aparece, e o primeiro passo continua sem saída
-   para trás — de onde não se veio, não se volta. */
-function CabecalhoDoPasso({ numero, total, aoVoltar }) {
-  return (
-    <div className="bv-passo-topo">
-      {aoVoltar ? (
-        <button type="button" className="bv-voltar" onClick={aoVoltar}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-          Voltar
-        </button>
-      ) : null}
-      <span className="bv-eyebrow bv-eyebrow--teste">● PASSO {numero} DE {total}</span>
-    </div>
-  );
-}
+/* A loja, a cada passo: a hora do dia, quanto a porta já subiu e o que está escrito no céu. */
+const CENAS = {
+  "boas-vindas": { hora: 5.8, erguida: 0.12, frase: <>A chave<br />é sua.</> },
+  perfil: { hora: 5.95, erguida: 0.3, frase: <>Quem é<br />a casa.</> },
+  catalogos: { hora: 6.1, erguida: 0.5, frase: <>Por dentro,<br />tudo no lugar.</> },
+  modelo: { hora: 6.25, erguida: 0.75, frase: <>A vitrine que<br />a rua vê.</> },
+  dominio: { hora: 6.45, erguida: 1, frase: <>O endereço<br />na porta.</> },
+  dados: { hora: 6.45, erguida: 1, frase: <>Só falta<br />a mudança.</> },
+};
+const FESTA = { hora: 6.45, erguida: 1, frase: <>Portas<br />abertas.</> };
 
 function listar(itens) {
   if (itens.length === 1) return itens[0];
@@ -151,7 +147,9 @@ export function BoasVindasModal({ tenantSlug, tenantId, aoResolver, aoAtualizarT
   const [dados, setDados] = useState(null);
   const [modo, setModo] = useState(null); // "assinante" | "teste"
   const [aberto, setAberto] = useState(false);
-  const [saindo, setSaindo] = useState(false);
+  const [nome, setNome] = useState(""); // o que está na placa
+  const caixa = useDialogo(aberto);
+  const tituloRef = useRef(null);
   /* "boas-vindas" → "perfil" → "catalogos" → "modelo" → "dominio" → "dados".
 
      O passo do MODELO é o único obrigatório: a pessoa escolhe a montagem da
@@ -176,23 +174,18 @@ export function BoasVindasModal({ tenantSlug, tenantId, aoResolver, aoAtualizarT
      isso é um estado que vai e volta, e não um "já concluiu". Ver o JSX. */
   const [enderecoResolvido, setEnderecoResolvido] = useState(false);
 
-  /* A ficha da imobiliária já está preenchida?
-
-     O ENDEREÇO é o sinal, e não a ficha inteira. Nome, e-mail e telefone já
-     vêm do formulário do teste, então testá-los não distingue quem preencheu de
-     quem não preencheu; endereço e cidade só existem se alguém passou por este
-     passo. E exigir a ficha completa — CNPJ, CRECI, slogan — mandaria de volta
-     ao formulário justamente o corretor autônomo, que não tem CRECI de empresa.
-
-     Sai de `/me/trial`, que a modal já buscou: uma segunda consulta só para
-     decidir se mostra um passo faria a caixa piscar depois de aberta. */
-  const fichaPreenchida = Boolean(dados?.endereco?.linha && dados?.endereco?.cidade);
+  /* A ficha da imobiliária já está preenchida? Sai de `/me/trial`, que a modal
+     já buscou: uma segunda consulta só para decidir se mostra um passo faria a
+     caixa piscar depois de aberta. */
+  const fichaPreenchida = temFicha(dados);
 
   /* O modelo da vitrine já foi escolhido? A marca fica no próprio
      `showcaseConfig` (ver `configDoModelo`). Quem tem ficha mas não tem modelo
      — conta antiga, ou assinante criado pela equipe — vai direto ao passo do
-     modelo em vez de fechar: é o único passo obrigatório do assistente. */
-  const modeloEscolhido = Boolean(showcaseConfig?.modeloEscolhido);
+     modelo em vez de fechar: é o único passo obrigatório do assistente.
+     A página publicada pelo editor (`puck`) também conta: aplicar um modelo
+     por cima apagaria o que a pessoa montou. */
+  const modeloEscolhido = Boolean(showcaseConfig?.modeloEscolhido || showcaseConfig?.puck);
 
   /* Enquanto a resposta não chega, a tela fica travada por um véu.
 
@@ -221,18 +214,16 @@ export function BoasVindasModal({ tenantSlug, tenantId, aoResolver, aoAtualizarT
 
     getTrialStatusCompartilhado(tenantSlug)
       .then((r) => {
-        const qual = r?.assinaturaAtiva ? "assinante" : r?.emTrial ? "teste" : null;
-        /* Nada a mostrar (nem teste nem assinatura), ou esta conta já recebeu a
-           recepção que se aplica a ela. Nos dois casos o atalho é gravado: é
-           justamente para os acessos em que nada aparece que o próximo precisa
-           saber que não haverá véu. */
-        const jaVistas = Array.isArray(r?.boasVindasVistas) ? r.boasVindasVistas : [];
-        if (!qual || jaVistas.includes(qual)) {
+        const qual = recepcaoPendente(r);
+        /* Nada a mostrar. O atalho é gravado justamente nos acessos em que nada
+           aparece: é o próximo que precisa saber que não haverá véu. */
+        if (!qual) {
           gravarNoTenant(CHAVES.boasVindasResolvido, tenantId, "1");
           aoResolver?.();
           return;
         }
         setDados(r);
+        setNome(r.nomeTenant || "");
         setModo(qual);
         setAberto(true);
       })
@@ -242,23 +233,22 @@ export function BoasVindasModal({ tenantSlug, tenantId, aoResolver, aoAtualizarT
     // imobiliária sem refazer esta consulta deixaria a decisão presa na anterior.
   }, [tenantSlug, tenantId]);
 
-  useEffect(() => {
-    if (!aberto) return undefined;
-    function aoTeclar(e) {
-      // No passo do perfil o Esc não fecha: há texto digitado em jogo, e as
-      // saídas explícitas ("Preencher depois") continuam à mão.
-      if (e.key === "Escape" && passo !== "perfil") fechar();
-    }
-    document.addEventListener("keydown", aoTeclar);
-    return () => document.removeEventListener("keydown", aoTeclar);
-  }, [aberto, passo]);
+  // O título de cada passo recebe o foco, para ser lido.
+  useEffect(() => { if (aberto) tituloRef.current.focus(); }, [aberto, passo]);
+
+  /* O Esc fica aqui dentro: solto, o painel atrás também o ouviria (`useAtalhos`). No passo do perfil ele não fecha:
+     há texto digitado em jogo. */
+  function aoTeclar(e) {
+    if (e.key !== "Escape") return;
+    e.stopPropagation();
+    if (passo === "perfil") e.preventDefault();
+  }
 
   /* Véu de espera. Fica no mesmo z-index do modal e some assim que a resposta
      chega — se houver boas-vindas, uma coisa troca pela outra no lugar. */
   if (esperando && !aberto) {
     return (
       <div className="bv-veu" role="status" aria-live="polite">
-        <style>{CSS}</style>
         <div className="bv-espera">
           <span className="bv-espera__giro" aria-hidden="true" />
           <span>Preparando seu painel…</span>
@@ -267,10 +257,10 @@ export function BoasVindasModal({ tenantSlug, tenantId, aoResolver, aoAtualizarT
     );
   }
 
-  if (!aberto || !dados) return null;
+  if (!dados) return null;
 
   function fechar() {
-    if (saindo) return; // clique duplo não deve reiniciar a saída
+    if (!aberto) return; // o `<dialog>` avisa que fechou também quando fomos nós
 
     /* O REGISTRO É NO SERVIDOR, e a navegação não espera por ele.
 
@@ -289,8 +279,8 @@ export function BoasVindasModal({ tenantSlug, tenantId, aoResolver, aoAtualizarT
     gravarNoTenant(CHAVES.boasVindasResolvido, tenantId, "1");
     /* Desmonta só depois da animação. Tirar do DOM na hora cortaria o
        fechamento pela metade — o elemento sumiria antes de terminar. */
-    setSaindo(true);
-    setTimeout(() => { setAberto(false); aoResolver?.(); }, SAIDA_MS);
+    setAberto(false);
+    setTimeout(() => { setDados(null); aoResolver?.(); }, SAIDA_MS);
   }
 
   /* Encerra o passo da migração. Vale para os dois botões: quem vai importar
@@ -337,530 +327,250 @@ export function BoasVindasModal({ tenantSlug, tenantId, aoResolver, aoAtualizarT
         ? "menos de um dia"
         : `${dias} ${dias === 1 ? "dia" : "dias"}`;
 
+  const cena = passo === "boas-vindas" && !ehTeste ? FESTA : CENAS[passo];
+  const titulo = (texto) => <h2 id="bv-titulo" ref={tituloRef} tabIndex={-1}>{texto}</h2>;
+
+  /* Voltar não desfaz o que já foi gravado — cada passo grava ao concluir, e a
+     ficha reabre com o que a pessoa acabou de salvar: aqui "voltar" quer dizer
+     "quero rever aquilo". Quem pulou a ficha e os catálogos volta ao começo. */
+  const voltarPara = (qual) => (
+    <button type="button" className="lp-botao lp-botao--vazado" onClick={() => setPasso(qual)}>Voltar</button>
+  );
+  const numero = { perfil: 2, catalogos: 3, modelo: 4, dominio: 5, dados: 6 }[passo];
+
+  /* Clicar fora não fecha (é o padrão do `<dialog>`): no segundo passo isso
+     apagava a ficha inteira que a pessoa tinha acabado de digitar. */
   return (
-    /* O FUNDO NÃO FECHA NADA, em passo nenhum.
+    <EfeitosProvider>
+    <div className="lp bv-raiz">
+      <style>{HORARIO_ATENDIMENTO_CSS}</style>
+      <dialog ref={caixa} className={`lm lm--casa lm--${passo}`} aria-labelledby="bv-titulo" onKeyDown={aoTeclar} onClose={fechar}>
+        <Loja
+          visivel={aberto}
+          hora={cena.hora}
+          erguida={cena.erguida}
+          frase={cena.frase}
+          porta={cena.erguida === 1 ? "Aberto" : "Já vai abrir"}
+          nome={nome.trim()}
+          endereco={enderecoVisivel(tenantSlug)}
+          caixas={passo === "dados" ? itensMigracao.filter((i) => IMPORTAVEIS.includes(i)).map((i) => ROTULO_ITEM[i]) : []}
+        />
 
-       Ele fechava, e no segundo passo isso apagava a ficha inteira que a pessoa
-       tinha acabado de digitar — um clique fora por engano custando dez campos.
-       Condicionar ao passo resolveria o caso grave e deixaria a armadilha de pé
-       para o dia em que alguém acrescentasse outro formulário aqui. Tirar de vez
-       é mais simples e não custa nada: sair continua sendo o botão, que está
-       sempre visível. */
-    <div className={`bv-veu${saindo ? " is-saindo" : ""}`}>
-      <style>{`${CSS}
-${PERFIL_INICIAL_CSS}
-${CATALOGOS_CSS}
-${MODELO_CSS}`}</style>
-      <div className={`bv-caixa${saindo ? " is-saindo" : ""}`} role="dialog" aria-modal="true" aria-labelledby="bv-titulo">
-        {passo === "perfil" ? (
-          <>
-            <CabecalhoDoPasso numero={2} total={totalPassos} aoVoltar={() => setPasso("boas-vindas")} />
-            <h2 id="bv-titulo" className="bv-titulo bv-titulo--perfil">A ficha da sua imobiliária</h2>
-            <p className="bv-texto bv-texto--fraco bv-texto--perfil">
-              É o que a sua vitrine mostra para quem chega de fora. Já trouxemos o que você
-              informou ao pedir o teste — confira e complete o que faltar.
-            </p>
-            <PerfilInicialPasso
-              tenantSlug={tenantSlug}
-              aoConcluir={(campos) => { aoAtualizarTenant?.(campos); setPasso("catalogos"); }}
-              aoPular={() => setPasso("catalogos")}
-            />
-          </>
-        ) : passo === "catalogos" ? (
-          <>
-            <CabecalhoDoPasso numero={3} total={totalPassos} aoVoltar={() => setPasso("perfil")} />
-            <h2 id="bv-titulo" className="bv-titulo bv-titulo--perfil">Começar com o que já está pronto</h2>
-            <p className="bv-texto bv-texto--fraco bv-texto--perfil">
-              É possível fazer com que o sistema já nasça com os cargos e as categorias que a maioria das
-              imobiliárias usa. Desmarque o que você prefere montar do seu jeito — e o que
-              vier continua editável.
-            </p>
-            <CatalogosPasso tenantSlug={tenantSlug} aoConcluir={() => setPasso("modelo")} />
-          </>
-        ) : passo === "modelo" ? (
-          <>
-            <CabecalhoDoPasso numero={4} total={totalPassos} aoVoltar={() => setPasso("catalogos")} />
-            <h2 id="bv-titulo" className="bv-titulo bv-titulo--perfil">Escolha o modelo da sua vitrine</h2>
-            <p className="bv-texto bv-texto--fraco bv-texto--perfil">
-              É a montagem inicial da sua página pública. Escolha uma pronta ou comece em
-              branco — tudo pode ser mudado depois, peça por peça.
-            </p>
-            <ModeloDaVitrinePasso
-              tenantSlug={tenantSlug}
-              configAtual={showcaseConfig}
-              aoAtualizarTenant={aoAtualizarTenant}
-              aoConcluir={() => setPasso("dominio")}
-            />
-          </>
-        ) : passo === "dominio" ? (
-          <>
-            <CabecalhoDoPasso numero={5} total={totalPassos} aoVoltar={() => setPasso("modelo")} />
-            <h2 id="bv-titulo" className="bv-titulo bv-titulo--perfil">O endereço da sua vitrine</h2>
-            <p className="bv-texto bv-texto--fraco bv-texto--perfil">
-              Sua vitrine já está no ar no endereço da Omnimob. Se a sua imobiliária tem
-              domínio próprio, dá para trazer ele para cá — é o que recomendamos, porque as
-              buscas passam a somar para o seu domínio.
-            </p>
+        <div className="lm-lado">
+          {numero ? <span className="lm-qual" style={{ "--feito": numero / totalPassos }}>Passo {numero} de {totalPassos}</span> : null}
 
-            <DominioVitrine
-              tenantSlug={tenantSlug}
-              compacto
-              aoResolverEndereco={setEnderecoResolvido}
-              aoAtualizarTenant={aoAtualizarTenant}
-            />
+          <div className="lm-passo" key={passo}>
+            {passo === "boas-vindas" ? (
+              <>
+                <div className="lm-corpo">
+                  {titulo(ehTeste ? `Pode entrar, ${dados.nomeTenant}.` : `Obrigado por assinar, ${dados.nomeTenant}.`)}
 
-            {/* O botão acompanha a escolha em vez de aparecer uma vez e ficar.
+                  {ehTeste ? (
+                    <p>
+                      Seu ambiente está no <b>plano {info?.nome || dados.plano}</b>, limpo e só seu.
+                      Cadastre, apague e monte a vitrine do seu jeito.
+                    </p>
+                  ) : (
+                    <p>
+                      Sua conta está ativa no <b>plano {info?.nome || dados.plano}</b>
+                      {valor ? <>, por {valor}</> : null}. Daqui em diante é só usar, sem prazo
+                      correndo contra você.
+                    </p>
+                  )}
 
-                Ao abrir o passo ele JÁ ESTÁ AQUI: o endereço da Omnimob vem
-                marcado e é o que vale de fato, então quem só quer seguir em
-                frente segue — sem ter de clicar num cartão já aceso para
-                destravar a saída.
-
-                Escolher o domínio próprio faz o botão sumir, e ele não volta
-                enquanto o domínio não estiver no ar. É de propósito: com o
-                "Concluir" ao lado do aviso de que o DNS ainda não respondeu, a
-                leitura natural era que dava para sair dali com tudo pronto.
-                Sem ele, a saída é resolver o domínio ou voltar para o endereço
-                da Omnimob. Fechar o modal continua possível pelo Esc. */}
-            {enderecoResolvido ? (
-              <div className="bv-acoes bv-acoes--espacado">
-                <button
-                  type="button"
-                  className="bv-botao"
-                  onClick={() => (temMigracao ? setPasso("dados") : fechar())}
-                >
-                  {temMigracao ? "Continuar" : "Concluir"}
-                </button>
-              </div>
-            ) : null}
-          </>
-        ) : passo === "dados" ? (
-          <>
-            <CabecalhoDoPasso numero={6} total={totalPassos} aoVoltar={() => setPasso("dominio")} />
-            <h2 id="bv-titulo" className="bv-titulo bv-titulo--perfil">Falta trazer a sua base</h2>
-            <p className="bv-texto bv-texto--fraco bv-texto--perfil">
-              Quando você pediu o teste, disse que tem{" "}
-              <strong>
-                {listar(itensMigracao.filter((i) => IMPORTAVEIS.includes(i)).map((i) => ROTULO_ITEM[i]))}
-              </strong>
-              {dados.migracao?.sistemaAtual ? <> em <strong>{dados.migracao.sistemaAtual}</strong></> : null}
-              . Dá para trazer isso agora, a partir de uma planilha — sem redigitar nada.
-            </p>
-
-            <ul className="bv-lista">
-              <li>Você envia o arquivo e diz o que é cada coluna. O chute vem pronto.</li>
-              <li>Mostramos uma prévia antes de gravar, para você conferir.</li>
-              <li>As fotos são copiadas dos links da planilha e ficam hospedadas aqui.</li>
-              <li>Os imóveis entram como rascunho — nada vai para a vitrine sem a sua revisão.</li>
-            </ul>
-
-            {/* Quem marcou leads merece a verdade agora, e não depois de
-                procurar a opção na tela de importação. */}
-            {itensMigracao.includes("leads") ? (
-              <p className="bv-texto bv-texto--fraco">
-                Leads não entram na importação: eles têm data e origem, e trazer os antigos encheria
-                seu funil de contatos frios como se tivessem chegado hoje.
-              </p>
-            ) : null}
-
-            <div className="bv-acoes">
-              <button type="button" className="bv-secundario" onClick={() => encerrarMigracao(false)}>
-                Faço isso depois
-              </button>
-              <button type="button" className="bv-botao" onClick={() => encerrarMigracao(true)}>
-                Importar agora
-              </button>
-            </div>
-            <p className="bv-texto bv-texto--fraco bv-nota">
-              A importação fica em <strong>Configurações → Dados</strong>, sempre que você quiser.
-            </p>
-          </>
-        ) : (
-        <>
-        <span className={`bv-selo${ehTeste ? " bv-selo--teste" : " bv-selo--festa"}`} aria-hidden="true">
-          {ehTeste ? <IconeEstrela size={24} /> : <IconeCheck size={26} />}
-        </span>
-        <span className={`bv-eyebrow${ehTeste ? " bv-eyebrow--teste" : ""}`}>
-          {ehTeste ? "● TESTE GRÁTIS" : "● ASSINATURA ATIVA"}
-        </span>
-        <h2 id="bv-titulo" className="bv-titulo">
-          {ehTeste
-            ? `Bem-vindo ao seu teste, ${dados.nomeTenant}`
-            : `Bem-vindo à Omnimob, ${dados.nomeTenant}`}
-        </h2>
-
-        {ehTeste ? (
-          <>
-            <p className="bv-texto">
-              Seu ambiente está no <strong>plano {info?.nome || dados.plano}</strong>, limpo e só
-              seu. Mexa à vontade: cadastre, apague,
-              monte a vitrine do seu jeito.
-            </p>
-
-            {prazo ? (
-              <div className="bv-prazo">
-                <span className="bv-prazo__num">{prazo}</span>
-                <span className="bv-prazo__txt">
-                  é o que resta do seu teste
-                  {dados.expiraEm ? (
-                    <> · até {new Date(dados.expiraEm).toLocaleDateString("pt-BR")}</>
+                  {ehTeste && prazo ? (
+                    <p className="bv-prazo">
+                      <b>{prazo}</b> de teste
+                      {dados.expiraEm ? <>, até {new Date(dados.expiraEm).toLocaleDateString("pt-BR")}</> : null}
+                    </p>
                   ) : null}
-                </span>
-              </div>
+
+                  <ul className="bv-lista">
+                    {liberados.map((g) => <li key={g}><Check size="1.1em" weight="bold" />{g}</li>)}
+                  </ul>
+
+                  {/* "mensal e automática" era dito a todo mundo, e virou mentira no
+                      dia em que o Pix entrou: quem paga por Pix não tem cobrança
+                      automática nenhuma — precisa voltar e gerar outro código. Dizer
+                      o contrário na tela da comemoração é a forma mais eficiente de
+                      produzir uma conta vencida em silêncio. */}
+                  {ehTeste ? (
+                    <p className="lm-nota">
+                      Tudo que você criar aqui fica salvo. Se decidir assinar, o mesmo ambiente continua.
+                    </p>
+                  ) : dados.proximaCobranca || dados.expiraEm ? (
+                    <p className="lm-nota">
+                      {dados.renovaSozinho ? "Próxima cobrança em " : "Seu plano vale até "}
+                      <b>{new Date(dados.proximaCobranca || dados.expiraEm).toLocaleDateString("pt-BR")}</b>
+                      {dados.renovaSozinho
+                        ? ", automática no cartão."
+                        : ". O Pix não renova sozinho, e avisamos por e-mail antes de vencer."}
+                    </p>
+                  ) : null}
+                </div>
+
+                {/* A ficha só é pedida a quem AINDA NÃO A PREENCHEU. Quem virou
+                    assinante vindo do teste já respondeu tudo isto, e reencontrar o
+                    mesmo formulário logo depois de pagar faz a assinatura parecer um
+                    recomeço. Mas existe quem chegue direto a assinante, sem teste
+                    nenhum (conta criada pela equipe), e para essa pessoa a ficha nunca
+                    foi pedida. */}
+                <div className="lm-pe lm-pe--fim">
+                  <button
+                    type="button"
+                    className="lp-botao"
+                    onClick={() => (fichaPreenchida ? (modeloEscolhido ? fechar() : setPasso("modelo")) : setPasso("perfil"))}
+                  >
+                    {fichaPreenchida && modeloEscolhido ? "Entrar no painel" : "Continuar"}
+                  </button>
+                </div>
+              </>
             ) : null}
 
-            <p className="bv-texto bv-texto--fraco">Enquanto testa, você tem:</p>
-            <ul className="bv-lista">
-              {liberados.map((g) => (
-                <li key={g}>{g}</li>
-              ))}
-            </ul>
-
-            <p className="bv-texto bv-texto--fraco">
-              Tudo que você criar aqui fica salvo. Se decidir assinar, o mesmo ambiente continua —
-              nada se perde, só deixa de ser teste.
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="bv-texto">
-              Obrigado por assinar! Sua conta está ativa no plano{" "}
-              <strong>{info?.nome || dados.plano}</strong>
-              {valor ? <> · {valor}</> : null}. Daqui em diante é só usar — sem prazo correndo contra
-              você.
-            </p>
-
-            {/* "mensal e automática" era dito a todo mundo, e virou mentira no
-                dia em que o Pix entrou: quem paga por Pix não tem cobrança
-                automática nenhuma — precisa voltar e gerar outro código. Dizer
-                o contrário na tela da comemoração é a forma mais eficiente de
-                produzir uma conta vencida em silêncio. */}
-            {dados.proximaCobranca || dados.expiraEm ? (
-              <p className="bv-texto bv-texto--fraco">
-                {dados.renovaSozinho ? "Próxima cobrança em " : "Seu plano vale até "}
-                <strong>
-                  {new Date(dados.proximaCobranca || dados.expiraEm).toLocaleDateString("pt-BR")}
-                </strong>
-                {dados.renovaSozinho
-                  ? ", automática no cartão."
-                  : " — o Pix não renova sozinho, e avisamos por e-mail antes de vencer."}
-              </p>
+            {passo === "perfil" ? (
+              <PerfilInicialPasso
+                tenantSlug={tenantSlug}
+                aoNomear={setNome}
+                aoConcluir={(campos) => { aoAtualizarTenant?.(campos); setPasso("catalogos"); }}
+                voltar={voltarPara("boas-vindas")}
+              >
+                {titulo("A ficha da sua imobiliária")}
+                <p>
+                  É o que a sua vitrine mostra para quem chega de fora. Já trouxemos o que você
+                  informou ao pedir o teste: confira e complete o que faltar.
+                </p>
+              </PerfilInicialPasso>
             ) : null}
 
-            <p className="bv-texto bv-texto--fraco">O que seu plano libera:</p>
-            <ul className="bv-lista">
-              {liberados.map((g) => (
-                <li key={g}>{g}</li>
-              ))}
-            </ul>
+            {passo === "catalogos" ? (
+              <CatalogosPasso tenantSlug={tenantSlug} aoConcluir={() => setPasso("modelo")} voltar={voltarPara("perfil")}>
+                {titulo("Comece com o que já está pronto")}
+                <p>
+                  São os cargos e as categorias que a maioria das imobiliárias usa. Desmarque o que
+                  você prefere montar do seu jeito. O que vier continua editável.
+                </p>
+              </CatalogosPasso>
+            ) : null}
 
-            <p className="bv-texto bv-texto--fraco">
-              Um bom começo: cadastre seu primeiro imóvel e monte a vitrine arrastando os blocos.
-            </p>
-          </>
-        )}
+            {passo === "modelo" ? (
+              <ModeloDaVitrinePasso
+                tenantSlug={tenantSlug}
+                configAtual={showcaseConfig}
+                aoAtualizarTenant={aoAtualizarTenant}
+                aoConcluir={() => setPasso("dominio")}
+                voltar={voltarPara(fichaPreenchida ? "boas-vindas" : "catalogos")}
+              >
+                {titulo("Escolha o modelo da sua vitrine")}
+                <p>É a montagem inicial da sua página pública. Escolha uma pronta ou comece em branco.</p>
+              </ModeloDaVitrinePasso>
+            ) : null}
 
-        {/* ── A ficha só é pedida a quem AINDA NÃO A PREENCHEU ──────────────
-            Quem virou assinante vindo do teste já respondeu tudo isto na
-            recepção do teste — e reencontrar o mesmo formulário, com os campos
-            já preenchidos, logo depois de pagar, faz a assinatura parecer um
-            recomeço. Foi o que aconteceu no primeiro pagamento real.
+            {passo === "dominio" ? (
+              <>
+                <div className="lm-corpo">
+                  {titulo("O endereço da sua vitrine")}
+                  <p>
+                    Ela já está no ar no endereço da Omnimob. Se a sua imobiliária tem domínio
+                    próprio, dá para trazer ele para cá, e as buscas passam a somar para o seu domínio.
+                  </p>
+                  <DominioVitrine
+                    tenantSlug={tenantSlug}
+                    compacto
+                    aoResolverEndereco={setEnderecoResolvido}
+                    aoAtualizarTenant={aoAtualizarTenant}
+                  />
+                </div>
 
-            Mas o passo não pode simplesmente sumir do modo assinante: existe
-            quem chegue direto a assinante, sem teste nenhum (conta criada pela
-            equipe), e para essa pessoa a ficha nunca foi pedida.
+                {/* O botão acompanha a escolha em vez de aparecer uma vez e ficar.
 
-            Então a pergunta certa não é "qual recepção é esta?", é "a ficha já
-            está preenchida?". Uma condição só, que atende os dois casos. */}
-        <div className="bv-acoes bv-acoes--centro">
-          <button
-            type="button"
-            className="bv-botao"
-            onClick={() => (fichaPreenchida ? (modeloEscolhido ? fechar() : setPasso("modelo")) : setPasso("perfil"))}
-          >
-            {fichaPreenchida && modeloEscolhido ? "Começar" : "Continuar"}
-          </button>
+                    Ao abrir o passo ele JÁ ESTÁ AQUI: o endereço da Omnimob vem
+                    marcado e é o que vale de fato, então quem só quer seguir em
+                    frente segue — sem ter de clicar num cartão já aceso para
+                    destravar a saída.
+
+                    Escolher o domínio próprio faz o botão sumir, e ele não volta
+                    enquanto o domínio não estiver no ar. É de propósito: com o
+                    "Concluir" ao lado do aviso de que o DNS ainda não respondeu, a
+                    leitura natural era que dava para sair dali com tudo pronto.
+                    Sem ele, a saída é resolver o domínio ou voltar para o endereço
+                    da Omnimob. Fechar o modal continua possível pelo Esc. */}
+                <div className="lm-pe">
+                  {voltarPara("modelo")}
+                  {enderecoResolvido ? (
+                    <button type="button" className="lp-botao" onClick={() => (temMigracao ? setPasso("dados") : fechar())}>
+                      {temMigracao ? "Continuar" : "Abrir as portas"}
+                    </button>
+                  ) : null}
+                </div>
+              </>
+            ) : null}
+
+            {passo === "dados" ? (
+              <>
+                <div className="lm-corpo">
+                  {titulo("Falta trazer a sua base")}
+                  <p>
+                    Quando você pediu o teste, disse que tem{" "}
+                    <b>{listar(itensMigracao.filter((i) => IMPORTAVEIS.includes(i)).map((i) => ROTULO_ITEM[i]))}</b>
+                    {dados.migracao?.sistemaAtual ? <> em <b>{dados.migracao.sistemaAtual}</b></> : null}
+                    . Dá para trazer isso agora, sem redigitar nada.
+                  </p>
+
+                  <ul className="bv-lista">
+                    {[
+                      "Mostramos uma prévia antes de gravar, para você conferir.",
+                      "As fotos são copiadas e ficam hospedadas aqui.",
+                      "Os imóveis entram como rascunho: nada vai para a vitrine sem a sua revisão.",
+                    ].map((t) => <li key={t}><Check size="1.1em" weight="bold" />{t}</li>)}
+                  </ul>
+
+                  {/* Quem marcou leads merece a verdade agora, e não depois de
+                      procurar a opção na tela de importação. */}
+                  {itensMigracao.includes("leads") ? (
+                    <p className="lm-nota">
+                      Leads não entram na importação: eles têm data e origem, e trazer os antigos encheria
+                      seu funil de contatos frios como se tivessem chegado hoje.
+                    </p>
+                  ) : null}
+                  <p className="lm-nota">
+                    A importação fica em <b>Configurações › Dados</b>, sempre que você quiser.
+                  </p>
+                </div>
+                <div className="lm-pe">
+                  {voltarPara("dominio")}
+                  <button type="button" className="lp-botao lp-botao--vazado" onClick={() => encerrarMigracao(false)}>Faço depois</button>
+                  <button type="button" className="lp-botao" onClick={() => encerrarMigracao(true)}>Importar agora</button>
+                </div>
+              </>
+            ) : null}
+          </div>
         </div>
-        </>
-        )}
-      </div>
 
-      {/* Depois da caixa no DOM, então voa por cima dela. Sem eventos: é
-          enfeite, e não pode roubar o clique do botão que está embaixo.
-          Some sozinho quando as animações terminam — nada em laço. */}
-      {ehTeste ? null : (
-        <div className="bv-confete" aria-hidden="true">
-          {CONFETES.map((c, i) => (
-            <span
-              key={i}
-              style={{
-                left: `${c.x}%`,
-                "--dx": `${c.dx}px`,
-                "--alto": `${c.alto}vh`,
-                "--giro": `${c.giro}deg`,
-                "--atraso": `${c.ms}ms`,
-              }}
-            >
-              <Confete forma={c.forma} cor={c.cor} tam={c.tam} />
-            </span>
-          ))}
-        </div>
-      )}
+        {/* Depois do resto no DOM, então voa por cima. Sem eventos: é enfeite, e
+            não pode roubar o clique do botão que está embaixo. Some sozinho
+            quando as animações terminam — nada em laço. */}
+        {ehTeste || passo !== "boas-vindas" ? null : (
+          <div className="bv-confete" aria-hidden="true">
+            {CONFETES.map((c, i) => (
+              <span
+                key={i}
+                style={{
+                  left: `${c.x}%`,
+                  "--dx": `${c.dx}px`,
+                  "--alto": `${c.alto}vh`,
+                  "--giro": `${c.giro}deg`,
+                  "--atraso": `${c.ms}ms`,
+                }}
+              >
+                <Confete forma={c.forma} cor={c.cor} tam={c.tam} />
+              </span>
+            ))}
+          </div>
+        )}
+      </dialog>
     </div>
+    </EfeitosProvider>
   );
 }
-
-const CSS = `
-/* ── UM rodapé para todos os passos ──────────────────────────────────────────
-
-   Cada passo é um componente com o próprio rodapé, e cada um tinha inventado o
-   seu: pílula branca centrada na boas-vindas, botão dourado quadrado na ficha,
-   gradiente índigo nos catálogos, pílula esticada até as bordas no modelo. A
-   regra agora é uma: o botão principal é o ".bv-botao", dentro de uma
-   ".bv-acoes" alinhada à direita — como um formulário. A boas-vindas é a
-   única centrada ("--centro"), porque o conteúdo dela é centrado.
-
-   O secundário (".bv-secundario") entra na MESMA linha, à esquerda do
-   principal. */
-.bv-acoes {
-  width: 100%; display: flex; align-items: center; justify-content: flex-end;
-  gap: 9px; margin-top: 4px;
-}
-.bv-acoes--centro { justify-content: center; }
-/* Descola do bloco acima. No passo do endereço a linha vem logo depois de uma
-   tabela de registros DNS, e colada dava a impressão de fazer parte dela. */
-.bv-acoes--espacado { margin-top: 18px; }
-@media (max-width: 560px) {
-  .bv-acoes { flex-direction: column-reverse; align-items: stretch; }
-  .bv-acoes .bv-botao, .bv-acoes .bv-secundario { width: 100%; margin-top: 0; }
-}
-
-/* Espera enquanto /me/trial responde. Sem animação de entrada: ele aparece no
-   primeiro quadro, porque o que ele impede é justamente o clique apressado. */
-.bv-espera {
-  display: flex; align-items: center; gap: 12px;
-  padding: 16px 22px; border-radius: 14px;
-  background: rgba(18,18,20,0.92); border: 1px solid var(--linha-10, rgba(255,255,255,0.10));
-  color: var(--tinta-78, rgba(255,255,255,0.78)); font-size: 14px; font-weight: 500;
-}
-.bv-espera__giro {
-  width: 16px; height: 16px; border-radius: 50%;
-  border: 2px solid var(--linha-18, rgba(255,255,255,0.18)); border-top-color: #d4af37;
-  animation: bv-giro 0.7s linear infinite;
-}
-@keyframes bv-giro { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .bv-espera__giro { animation-duration: 2.4s; } }
-
-.bv-veu {
-  position: fixed; inset: 0; z-index: 9997; display: grid; place-items: center; padding: 24px;
-  background: rgba(5,5,7,0.74);
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  animation: bvVeu 0.24s ease both;
-  font-family: var(--fonte-painel, 'Plus Jakarta Sans'), 'Inter', system-ui, sans-serif;
-}
-@keyframes bvVeu { from { opacity: 0; } to { opacity: 1; } }
-.bv-veu.is-saindo { animation: bvVeuSai 260ms ease both; pointer-events: none; }
-@keyframes bvVeuSai { to { opacity: 0; } }
-
-.bv-caixa {
-  width: min(500px, 100%); max-height: calc(100vh - 48px); overflow-y: auto;
-  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-  background: #141821; border: 1px solid var(--linha-10, rgba(255,255,255,0.10)); border-radius: 18px;
-  padding: 30px 30px 26px; text-align: center;
-  display: grid; justify-items: center;
-  box-shadow: 0 30px 70px -24px rgba(0,0,0,0.9);
-  animation: bvCaixa 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes bvCaixa {
-  from { opacity: 0; transform: translateY(14px) scale(0.98); }
-  to { opacity: 1; transform: none; }
-}
-/* Sai encolhendo e descendo de leve — o inverso da entrada, para o fechamento
-   parecer o mesmo movimento ao contrário e não um corte seco. */
-.bv-caixa.is-saindo { animation: bvCaixaSai 260ms cubic-bezier(0.4, 0, 1, 1) both; }
-@keyframes bvCaixaSai {
-  from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translateY(10px) scale(0.96); }
-}
-
-.bv-selo {
-  width: 58px; height: 58px; border-radius: 999px; display: grid; place-items: center;
-  margin-bottom: 14px; font-size: 26px; color: #34d399;
-  background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.45);
-  animation: bvSelo 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes bvSelo {
-  from { opacity: 0; transform: scale(0.5); }
-  60% { transform: scale(1.08); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-.bv-selo--teste { color: #d4af37; background: rgba(212,175,55,0.14); border-color: rgba(212,175,55,0.45); }
-
-/* Assinante: o selo entra e ainda dá dois pulinhos, no compasso da primeira
-   levada de confete. A animação é encadeada (pop, depois pulo) em vez de uma
-   só com muitos passos — assim cada trecho tem a sua curva. */
-.bv-selo--festa {
-  position: relative; /* âncora do anel abaixo */
-  animation:
-    bvSelo 0.5s cubic-bezier(0.22, 1, 0.36, 1) both,
-    bvPulo 0.62s cubic-bezier(0.3, 0.9, 0.4, 1) 0.5s 2 both;
-}
-@keyframes bvPulo {
-  0%, 100% { transform: translateY(0) scale(1); }
-  28% { transform: translateY(-13px) scale(1.06); }
-  55% { transform: translateY(0) scale(0.94); }
-  74% { transform: translateY(-4px) scale(1.02); }
-}
-
-/* Anel de festa saindo do selo, uma vez só: dá o "estouro" no instante em que
-   o confete parte, sem custar mais um elemento no JSX. */
-.bv-selo--festa::after {
-  content: ""; position: absolute; inset: 0; border-radius: 999px;
-  border: 2px solid rgba(52,211,153,0.75); pointer-events: none;
-  animation: bvAnel 0.9s ease-out 0.22s both;
-}
-@keyframes bvAnel {
-  from { opacity: 0.9; scale: 1; }
-  to { opacity: 0; scale: 2.4; }
-}
-
-/* Confete: cada emoji é arremessado do rodapé numa parábola — sobe girando,
-   deriva para o lado e cai apagando. O fill "both" segura o quadro final, que
-   é invisível: a camada fica no DOM sem nada aparecendo depois que passa. */
-.bv-confete {
-  position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 2;
-}
-.bv-confete span {
-  position: absolute; bottom: -60px; display: block; line-height: 1;
-  will-change: transform, opacity;
-  animation: bvConfete 2.7s cubic-bezier(0.15, 0.72, 0.4, 1) var(--atraso) both;
-}
-@keyframes bvConfete {
-  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg) scale(0.4); }
-  9% { opacity: 1; }
-  46% {
-    transform: translate3d(calc(var(--dx) * 0.65), calc(var(--alto) * -1), 0)
-               rotate(var(--giro)) scale(1);
-  }
-  72% { opacity: 1; }
-  100% {
-    opacity: 0;
-    transform: translate3d(var(--dx), 14vh, 0) rotate(calc(var(--giro) * 1.9)) scale(0.82);
-  }
-}
-
-/* O prazo em destaque: é a informação que a pessoa vai querer lembrar. */
-.bv-prazo {
-  width: 100%; margin: 2px 0 16px; padding: 14px 16px; border-radius: 12px;
-  background: rgba(212,175,55,0.09); border: 1px solid rgba(212,175,55,0.26);
-  display: grid; gap: 3px;
-}
-.bv-prazo__num { font-size: 19px; font-weight: 700; color: #e8d79b; letter-spacing: -0.02em; }
-.bv-prazo__txt { font-size: 12px; color: #94a3b8; line-height: 1.5; }
-
-.bv-eyebrow {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #34d399;
-  margin-bottom: 10px;
-}
-/* Depois da regra base de propósito: mesma especificidade, então quem vem por
-   último vence — invertido, o dourado do teste perdia para o verde. */
-.bv-eyebrow--teste { color: #d4af37; }
-
-/* A linha do passo: o Voltar à esquerda, o "PASSO 3 DE 5" à direita.
-   Sem crase e sem fim-de-comentario aqui dentro: isto e template literal.
-
-   O rotulo do passo perde a margem de baixo para a linha nao empurrar o titulo
-   mais do que ele ja empurrava sozinho. */
-.bv-passo-topo {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; margin-bottom: 10px;
-}
-.bv-passo-topo .bv-eyebrow { margin-bottom: 0; }
-
-/* Discreto de proposito. Ele e uma saida, nao um caminho: competir com o
-   Continuar faria parecer que voltar e o que se espera da pessoa. */
-.ds-shell .bv-voltar, .bv-voltar {
-  width: auto; display: inline-flex; align-items: center; gap: 5px;
-  padding: 4px 9px 4px 6px; border-radius: 8px;
-  background: transparent; border: 1px solid transparent;
-  color: #94a3b8; font-size: 12px; font-weight: 600;
-  cursor: pointer; box-shadow: none; transform: none;
-  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
-}
-.ds-shell .bv-voltar:hover, .bv-voltar:hover {
-  color: #e2e8f0; background: rgba(255,255,255,0.05);
-  border-color: rgba(255,255,255,0.1); box-shadow: none; transform: none;
-}
-.bv-titulo {
-  margin: 0 0 10px; font-size: 21px; font-weight: 700; letter-spacing: -0.02em;
-  color: #f1f5f9; line-height: 1.28;
-}
-
-/* Nos passos numerados a caixa cresce e o conteúdo desencosta do centro —
-   formulário centralizado é ilegível. Valia só para a ficha (".pi-corpo"),
-   e nos outros passos a caixa continuava centrada e encolhida ao conteúdo: o
-   Voltar caía no meio da tela, o cartão "Em branco" do modelo saía fino e o
-   botão de cada rodapé ficava num lugar. A linha do passo é o que todos têm
-   em comum, então é ela quem decide. */
-.bv-caixa:has(.bv-passo-topo) {
-  width: min(680px, 100%); justify-items: stretch; text-align: left;
-}
-.bv-titulo--perfil, .bv-texto--perfil { text-align: left; width: 100%; }
-.bv-texto--perfil { margin-bottom: 18px; }
-.bv-texto { margin: 0 0 14px; font-size: 13.5px; line-height: 1.68; color: #94a3b8; }
-.bv-texto strong { color: #f1f5f9; font-weight: 600; }
-.bv-texto--fraco { font-size: 12.5px; color: #64748b; }
-
-.bv-lista {
-  list-style: none; width: 100%; margin: 0 0 16px; padding: 0;
-  display: grid; gap: 7px; text-align: left;
-}
-.bv-lista li {
-  position: relative; padding-left: 20px; font-size: 12.5px; line-height: 1.55; color: #cbd5e1;
-}
-.bv-lista li::before {
-  content: "✓"; position: absolute; left: 0; color: #34d399; font-size: 11px; font-weight: 700;
-}
-
-.ds-shell .bv-botao, .bv-botao {
-  width: auto; flex: none; padding: 11px 22px; border-radius: 999px; cursor: pointer;
-  font-family: inherit; font-size: 13px; font-weight: 600;
-  background: #f1f5f9; border: 1px solid #f1f5f9; color: #0c0f1a;
-  box-shadow: none; transform: none;
-  transition: background 0.18s ease, opacity 0.18s ease;
-}
-.bv-botao:hover:not(:disabled) { background: #fff; color: #0c0f1a; box-shadow: none; transform: none; }
-.bv-botao:active { scale: 1; }
-.ds-shell .bv-botao:disabled, .bv-botao:disabled { opacity: 0.5; cursor: default; }
-
-/* Recusar tem que ser possível sem parecer o caminho certo. Daí o botão sem
-   preenchimento: continua sendo botão de verdade, com área de clique inteira,
-   mas não disputa o olho com o "Importar agora" logo acima. */
-.ds-shell .bv-secundario, .bv-secundario {
-  width: auto; flex: none; padding: 10px 18px; border-radius: 999px; cursor: pointer;
-  font-family: inherit; font-size: 12.5px; font-weight: 600;
-  background: transparent; border: 1px solid var(--linha-14, rgba(255,255,255,0.14)); color: #94a3b8;
-  box-shadow: none; transform: none;
-  transition: color 0.18s ease, border-color 0.18s ease;
-}
-.bv-secundario:hover {
-  color: #e2e8f0; border-color: var(--linha-28, rgba(255,255,255,0.28));
-  background: transparent; box-shadow: none; transform: none;
-}
-.bv-secundario:active { scale: 1; }
-
-.bv-nota { margin-top: 14px; }
-
-@media (prefers-reduced-motion: reduce) {
-  .bv-veu, .bv-caixa, .bv-selo, .bv-selo--festa { animation: none; }
-  /* Festa é justamente o tipo de movimento que quem pediu menos não quer:
-     sai inteira, não fica uma versão parada dela na tela. */
-  .bv-confete, .bv-selo--festa::after { display: none; }
-  /* Sem percurso, mas ainda com esmaecimento: sumir de estalo desorienta. */
-  .bv-veu.is-saindo, .bv-caixa.is-saindo { animation: bvVeuSai 160ms ease both; }
-}
-`;
 
 export default BoasVindasModal;

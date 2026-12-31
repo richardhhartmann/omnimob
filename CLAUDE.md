@@ -805,7 +805,8 @@ esbuild que já vem dentro do Vite, então nenhuma dependência nova entrou.
 | `test/listasDoPainel.test.js` | as letras do menu "⋮" (E edita e D exclui em toda tela) e a ordem das colunas |
 | `test/exportar.test.js` | o Excel e o PDF gerados no navegador |
 | `test/landingSemFiccao.test.js` | a landing e as páginas públicas não voltam a ter depoimento de exemplo, número inventado, promessa do que não funciona nem link de WhatsApp sem número |
-| `test/aberturaDaLanding.test.js` | a abertura não cobre a vitrine do cliente, o login, um link direto nem quem já entrou |
+| `test/aberturaDaLanding.test.js` | a abertura não cobre a vitrine do cliente, o login, um link direto nem quem já entrou, e sai da tela mesmo que a página nunca carregue |
+| `test/recepcao.test.js` | o assistente de primeiro acesso: ficha salva não é pedida de novo em outro aparelho, e quem assina é recebido uma vez |
 | `test/desenhoPerdido.test.js` | o desenho em canvas volta sozinho quando o navegador o descarta por falta de memória de vídeo |
 | `test/planosDaLanding.test.js` | o preço da landing é o do Stripe; dez recursos à vista e nenhum se perde no resto |
 | `test/comissaoDaLanding.test.js` | a calculadora de comissão: as partes somam o total com qualquer número digitado |
@@ -1398,7 +1399,10 @@ prova, e uma lista escrita à mão envelheceria.
 **As telas de entrada** (`CascaDeAcesso.jsx` + `.css`: login, super-admin,
 recuperar senha e convite) e **os modais da landing** (`TrialModal`,
 `ExitIntentModal`, sobre `<dialog>` por `landing/dialogo.js`) usam os mesmos
-tokens e a mesma cidade.
+tokens e a mesma cidade. O **assistente de primeiro acesso** (`BoasVindasModal.jsx`
++ `boasVindas.css`) é o modal do teste continuado: a mesma loja, com a porta
+subindo a cada passo. Se ele aparece ou não é `utils/recepcao.js`. Por ser um
+`<dialog>`, o que abre num portal precisa ir para dentro dele (`SelectCustom` já vai).
 
 ---
 

@@ -1,4 +1,4 @@
-import { HorarioAtendimento, HORARIO_ATENDIMENTO_CSS } from "./HorarioAtendimento.jsx";
+import { HorarioAtendimento } from "./HorarioAtendimento.jsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { formatCep, formatCpfCnpj, formatCreci, formatPhone, onlyDigits } from "../utils/masks";
@@ -15,10 +15,10 @@ import { SelectCustom } from "./SelectCustom.jsx";
    três campos já preenchidos pelo cadastro do teste, é mais barato que pedir
    depois que ela se decepcionou com a página vazia.
 
-   NADA É OBRIGATÓRIO. O botão de pular está sempre visível e leva ao painel do
-   mesmo jeito. Quem acabou de entrar num teste raramente tem o CNPJ e o CRECI
-   na ponta da língua, e travar a porta de entrada num campo desses é trocar um
-   cadastro completo por uma desistência.
+   SÓ É OBRIGATÓRIO o que a vitrine não pode deixar de ter (ver `OBRIGATORIOS`).
+   Quem acabou de entrar num teste raramente tem o CNPJ e o CRECI na ponta da
+   língua, e travar a porta de entrada num campo desses é trocar um cadastro
+   completo por uma desistência.
 
    Tudo cai em `PUT /api/tenants/me/configuracao` — a mesma rota da tela de
    Configurações, com o mesmo schema. Não há campo aqui que não exista lá.
@@ -53,7 +53,8 @@ const VAZIO = {
   horarioAtendimento: [{ dias: "Segunda a sexta", abre: "09:00", fecha: "18:00", fechado: false }],
 };
 
-export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoPular }) {
+/** `aoNomear` recebe o nome a cada tecla: é ele que acende na placa da loja, ao lado. */
+export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoNomear, voltar, children }) {
   const [form, setForm] = useState(VAZIO);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
@@ -198,47 +199,49 @@ export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoPular }) {
   }
 
   if (carregando) {
-    return <p className="pi-carregando">Carregando os dados do seu cadastro…</p>;
+    return <div className="lm-corpo">{children}<p className="lm-nota">Carregando os dados do seu cadastro…</p></div>;
   }
 
   const ocupado = salvando || logoSubindo;
 
   return (
-    <div className="pi-corpo">
+    <>
+    <div className="lm-corpo">
+      {children}
       <div className="pi-grade">
         <Campo rotulo="Nome da imobiliária" largo obrigatorio faltando={faltando.has("name")}>
-          <input className="pi-entrada" value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={120} disabled={ocupado} />
+          <input value={form.name} onChange={(e) => { set("name", e.target.value); aoNomear?.(e.target.value); }} maxLength={120} disabled={ocupado} />
         </Campo>
 
         <Campo rotulo="Slogan" dica="Aparece embaixo do nome na vitrine." largo obrigatorio faltando={faltando.has("slogan")}>
-          <input className="pi-entrada" value={form.slogan} onChange={(e) => set("slogan", e.target.value)} placeholder="O seu próximo endereço começa aqui" maxLength={120} disabled={ocupado} />
+          <input value={form.slogan} onChange={(e) => set("slogan", e.target.value)} placeholder="O seu próximo endereço começa aqui" maxLength={120} disabled={ocupado} />
         </Campo>
 
         <Campo rotulo="CNPJ ou CPF">
-          <input className="pi-entrada" value={form.cnpj} onChange={(e) => set("cnpj", formatCpfCnpj(e.target.value))} placeholder="CPF, se você é autônomo" inputMode="numeric" disabled={ocupado} />
+          <input value={form.cnpj} onChange={(e) => set("cnpj", formatCpfCnpj(e.target.value))} placeholder="CPF, se você é autônomo" inputMode="numeric" disabled={ocupado} />
         </Campo>
 
         {/* Da PESSOA JURÍDICA quando há uma: é ele que precisa constar dos
             anúncios da imobiliária — ver a nota no rodapé deste passo. */}
         <Campo rotulo="CRECI" dica="Da imobiliária. Se você é autônomo, o seu.">
-          <input className="pi-entrada" value={form.creci} onChange={(e) => set("creci", formatCreci(e.target.value))} placeholder="12345-J/SP" disabled={ocupado} />
+          <input value={form.creci} onChange={(e) => set("creci", formatCreci(e.target.value))} placeholder="12345-J/SP" disabled={ocupado} />
         </Campo>
 
         <Campo rotulo="Contato (WhatsApp)" obrigatorio faltando={faltando.has("whatsapp")}>
-          <input className="pi-entrada" value={form.whatsapp} onChange={(e) => set("whatsapp", formatPhone(e.target.value))} placeholder="(11) 99999-9999" inputMode="tel" disabled={ocupado} />
+          <input value={form.whatsapp} onChange={(e) => set("whatsapp", formatPhone(e.target.value))} placeholder="(11) 99999-9999" inputMode="tel" disabled={ocupado} />
         </Campo>
 
         <Campo rotulo="Telefone fixo">
-          <input className="pi-entrada" value={form.telefone} onChange={(e) => set("telefone", formatPhone(e.target.value))} placeholder="(11) 3333-3333" inputMode="tel" disabled={ocupado} />
+          <input value={form.telefone} onChange={(e) => set("telefone", formatPhone(e.target.value))} placeholder="(11) 3333-3333" inputMode="tel" disabled={ocupado} />
         </Campo>
 
         <Campo rotulo="E-mail" largo obrigatorio faltando={faltando.has("email")}>
-          <input className="pi-entrada" type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="contato@imobiliaria.com.br" disabled={ocupado} />
+          <input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="contato@imobiliaria.com.br" disabled={ocupado} />
         </Campo>
 
         <Campo rotulo="CEP" dica={cepBuscando ? "Buscando o endereço…" : "Preenche o resto sozinho."}>
           <input
-            className="pi-entrada"
+           
             value={form.cep}
             onChange={(e) => { const v = formatCep(e.target.value); set("cep", v); buscarCep(v); }}
             placeholder="00000-000"
@@ -248,11 +251,11 @@ export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoPular }) {
         </Campo>
 
         <Campo rotulo="Cidade">
-          <input className="pi-entrada" value={form.cidade} onChange={(e) => set("cidade", e.target.value)} disabled={ocupado} />
+          <input value={form.cidade} onChange={(e) => set("cidade", e.target.value)} disabled={ocupado} />
         </Campo>
 
         <Campo rotulo="Endereço" largo obrigatorio faltando={faltando.has("endereco")}>
-          <input className="pi-entrada" value={form.endereco} onChange={(e) => set("endereco", e.target.value)} placeholder="Rua, número e complemento" disabled={ocupado} />
+          <input value={form.endereco} onChange={(e) => set("endereco", e.target.value)} placeholder="Rua, número e complemento" disabled={ocupado} />
         </Campo>
 
         <Campo rotulo="UF">
@@ -268,7 +271,7 @@ export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoPular }) {
           />
         </Campo>
 
-        <Campo rotulo="Logotipo" dica="Cole um endereço https ou envie um arquivo." largo>
+        <Campo rotulo="Logotipo" dica="Cole um endereço https ou envie um arquivo." largo grupo>
           <div className="pi-logo">
             <span className="pi-logo__previa">
               {form.logoUrl
@@ -287,18 +290,18 @@ export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoPular }) {
               </span>
             ) : (
               <input
-                className="pi-entrada pi-logo__url"
+                className="pi-logo__url"
                 value={form.logoUrl}
                 onChange={(e) => set("logoUrl", e.target.value.trim())}
                 placeholder="https://…/logo.png"
                 disabled={ocupado}
               />
             )}
-            <button type="button" className="pi-botao pi-botao--fino" onClick={() => arquivoRef.current?.click()} disabled={ocupado}>
+            <button type="button" className="lp-botao lp-botao--vazado" onClick={() => arquivoRef.current?.click()} disabled={ocupado}>
               {logoSubindo ? "Enviando…" : logoEnviado ? "Trocar" : "Enviar"}
             </button>
             {logoEnviado ? (
-              <button type="button" className="pi-botao pi-botao--fino pi-botao--apagar" onClick={() => set("logoUrl", "")} disabled={ocupado} aria-label="Remover o logotipo">
+              <button type="button" className="lp-botao lp-botao--vazado" onClick={() => set("logoUrl", "")} disabled={ocupado} aria-label="Remover o logotipo">
                 Remover
               </button>
             ) : null}
@@ -308,11 +311,11 @@ export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoPular }) {
 
         {/* Cores do PAINEL. As da vitrine são escolhidas no editor dela, com
             a opção de herdar estas. */}
-        <Campo rotulo="Cor primária" dica="Do painel. A vitrine pode herdar ou ter as suas.">
+        <Campo rotulo="Cor primária" dica="Do painel. A vitrine pode herdar ou ter as suas." grupo>
           <Cor valor={form.primaryColor} aoMudar={(v) => set("primaryColor", v)} desabilitado={ocupado} />
         </Campo>
 
-        <Campo rotulo="Cor secundária">
+        <Campo rotulo="Cor secundária" grupo>
           <Cor valor={form.secondaryColor} aoMudar={(v) => set("secondaryColor", v)} desabilitado={ocupado} />
         </Campo>
 
@@ -326,6 +329,7 @@ export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoPular }) {
             horários da página publicada fica mudo. */}
         <Campo
           rotulo="Horário de atendimento"
+          grupo
           dica="A vitrine calcula sozinha se você está aberto agora."
           largo
           obrigatorio
@@ -335,7 +339,6 @@ export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoPular }) {
             valor={form.horarioAtendimento}
             aoMudar={(faixas) => set("horarioAtendimento", faixas)}
             desabilitado={ocupado}
-            classeEntrada="pi-entrada"
           />
         </Campo>
 
@@ -345,24 +348,23 @@ export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoPular }) {
             continua escuro por padrão e se troca nas Configurações. */}
       </div>
 
-      <p className="pi-nota">
+      <p className="lm-nota">
         O <strong>CRECI</strong> passa a aparecer na sua vitrine e nos anúncios gerados
         aqui. A legislação brasileira exige que o número conste da publicidade imobiliária — sem
         ele, a página vai ao ar sem a identificação que a fiscalização procura.
       </p>
 
-      {erro ? <p className="pi-erro">{erro}</p> : null}
+      {erro ? <p className="lm-erro" role="alert">{erro}</p> : null}
+    </div>
 
-      {/* O rodapé é o do assistente (`.bv-acoes` + `.bv-botao`, em
-          BoasVindasModal): cada passo tinha o seu, e eram quatro botões
-          diferentes para a mesma ação. */}
-      <div className="bv-acoes">
+      <div className="lm-pe">
+        {voltar}
         {/* Desligado enquanto faltar campo, com o motivo no `title`. O clique
             ainda é validado dentro do `salvar` — o botão desligado orienta,
             não protege: o Enter num campo passaria por cima dele. */}
         <button
           type="button"
-          className="bv-botao"
+          className="lp-botao"
           onClick={salvar}
           disabled={ocupado || faltando.size > 0}
           title={faltando.size ? `Falta preencher: ${rotuloDoQueFalta.join(", ")}` : undefined}
@@ -370,23 +372,22 @@ export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoPular }) {
           {salvando ? "Salvando…" : "Continuar"}
         </button>
       </div>
-    </div>
+    </>
   );
 }
 
-function Campo({ rotulo, dica, largo, obrigatorio, faltando, children }) {
+/* `grupo`: o campo tem mais de um controle dentro. Num `<label>`, clicar no rótulo apertaria o primeiro deles. */
+function Campo({ rotulo, dica, largo, grupo, obrigatorio, faltando, children }) {
+  const Caixa = grupo ? "div" : "label";
   return (
-    <label className={`pi-campo${largo ? " pi-campo--largo" : ""}${faltando ? " is-faltando" : ""}`}>
-      <span className="pi-rotulo">
-        {rotulo}
-        {/* O asterisco marca o obrigatório ANTES de a pessoa tentar salvar.
-            Descobrir a exigência só no erro é o que faz alguém preencher meia
-            tela, apanhar, e ter de reler tudo procurando o que faltou. */}
-        {obrigatorio ? <i className="pi-obrigatorio" aria-hidden="true">*</i> : null}
-      </span>
+    <Caixa className={`lm-campo${largo ? " pi-largo" : ""}${faltando ? " is-faltando" : ""}`} role={grupo && "group"} aria-label={grupo && rotulo}>
+      {/* O asterisco marca o obrigatório ANTES de a pessoa tentar salvar.
+          Descobrir a exigência só no erro é o que faz alguém preencher meia
+          tela, apanhar, e ter de reler tudo procurando o que faltou. */}
+      <span>{rotulo}{obrigatorio ? <b aria-hidden="true"> *</b> : null}</span>
       {children}
-      {dica ? <span className="pi-dica">{dica}</span> : null}
-    </label>
+      {dica ? <small>{dica}</small> : null}
+    </Caixa>
   );
 }
 
@@ -401,7 +402,7 @@ function Cor({ valor, aoMudar, desabilitado }) {
         <input type="color" value={valido ? valor : "#6366f1"} onChange={(e) => aoMudar(e.target.value)} disabled={desabilitado} />
       </span>
       <input
-        className="pi-entrada pi-cor__hex"
+        className="pi-cor__hex"
         value={valor}
         onChange={(e) => aoMudar(e.target.value)}
         placeholder="#6366f1"
@@ -411,150 +412,5 @@ function Cor({ valor, aoMudar, desabilitado }) {
     </span>
   );
 }
-
-export const PERFIL_INICIAL_CSS = `
-${HORARIO_ATENDIMENTO_CSS}
-
-.pi-carregando { font-size: 13px; color: var(--bv-fraco, #94a3b8); padding: 26px 0; text-align: center; }
-.pi-corpo { display: flex; flex-direction: column; gap: 16px; text-align: left; }
-
-/* Os três temas como amostras clicáveis, e não um combo: a escolha é visual, e
-   um seletor de texto obrigaria a imaginar o resultado. O quadradinho mostra. */
-/* ── Obrigatórios ── */
-.pi-obrigatorio { color: #fca5a5; font-style: normal; margin-left: 3px; }
-/* Moldura vermelha no campo que falta.
-   (Sem crases neste comentário: ele vive dentro de um template literal, e uma
-   crase aqui encerra a string e derruba o build.) */
-.pi-campo.is-faltando .pi-entrada { border-color: rgba(248, 113, 113, 0.45); }
-
-/* ── Horário de atendimento ── */
-.pi-horarios { display: flex; flex-direction: column; gap: 8px; }
-.pi-horario {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto;
-  align-items: center; gap: 8px;
-}
-.pi-horario__horas { display: inline-flex; align-items: center; gap: 6px; }
-.pi-horario__horas .pi-entrada { width: auto; min-width: 96px; }
-.pi-horario__horas em { font-style: normal; font-size: 11.5px; color: #64748b; }
-.pi-horario__fechado { font-size: 12px; color: #64748b; font-style: italic; }
-.pi-horario__chave {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 12px; color: #94a3b8; white-space: nowrap; cursor: pointer;
-}
-.bv-caixa .pi-horario__remover, .pi-horario__remover {
-  width: 26px; height: 26px; padding: 0; border-radius: 7px; cursor: pointer;
-  border: 1px solid var(--linha-12, rgba(255,255,255,0.12)); background: transparent; box-shadow: none;
-  color: #94a3b8; font-size: 15px; line-height: 1;
-}
-.pi-horario__remover:hover { color: #fca5a5; border-color: rgba(248,113,113,0.35); background: transparent; }
-.bv-caixa .pi-horario__mais, .pi-horario__mais {
-  width: auto; align-self: flex-start; padding: 7px 13px; border-radius: 9px; cursor: pointer;
-  border: 1px dashed var(--linha-18, rgba(255,255,255,0.18)); background: transparent; box-shadow: none;
-  color: #94a3b8; font-family: inherit; font-size: 12px; font-weight: 600;
-}
-.pi-horario__mais:hover { color: #e2e8f0; border-color: var(--linha-30, rgba(255,255,255,0.3)); background: transparent; }
-
-@media (max-width: 620px) {
-  .pi-horario { grid-template-columns: 1fr; }
-}
-
-.pi-temas { display: flex; gap: 8px; flex-wrap: wrap; }
-.pi-tema {
-  display: inline-flex; align-items: center; gap: 8px; width: auto;
-  padding: 8px 13px; border-radius: 10px; cursor: pointer;
-  border: 1px solid var(--linha-12, rgba(255,255,255,0.12)); background: var(--sup-03, rgba(255,255,255,0.03));
-  box-shadow: none; transform: none;
-  color: #cbd5e1; font-family: inherit; font-size: 12.5px; font-weight: 600;
-}
-.pi-tema:hover { background: var(--sup-06, rgba(255,255,255,0.06)); color: #f1f5f9; box-shadow: none; transform: none; }
-.pi-tema.is-ativo { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: #f1f5f9; }
-.pi-tema__amostra {
-  width: 15px; height: 15px; border-radius: 5px; flex-shrink: 0;
-  border: 1px solid var(--linha-22, rgba(255,255,255,0.22));
-}
-.pi-tema__amostra.is-claro { background: #f6f7f9; }
-.pi-tema__amostra.is-escuro { background: #0d0d12; }
-/* Automático é os dois: metade e metade diz "depende" sem precisar de texto. */
-.pi-tema__amostra.is-auto { background: linear-gradient(135deg, #f6f7f9 0 50%, #0d0d12 50% 100%); }
-
-.pi-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.pi-campo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.pi-campo--largo { grid-column: 1 / -1; }
-.pi-rotulo {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 8.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #7c748f;
-}
-.pi-dica { font-size: 10.5px; line-height: 1.5; color: #6f6883; }
-
-/* O styles.css global estiliza input/select por elemento; aqui o modal é escuro
-   e a aparência precisa ser redefinida por inteiro. */
-.bv-caixa .pi-entrada {
-  width: 100%; padding: 9px 11px; border-radius: 9px;
-  background: var(--sup-04, rgba(255,255,255,0.04)); border: 1px solid rgba(167,139,250,0.18);
-  color: #f1edf9; font-family: inherit; font-size: 12.8px; line-height: 1.4;
-  box-shadow: none; transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.bv-caixa .pi-entrada::placeholder { color: #6f6883; }
-.bv-caixa .pi-entrada:focus {
-  outline: none; border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(139,92,246,0.16);
-}
-.bv-caixa .pi-entrada:disabled { opacity: 0.6; }
-.bv-caixa select.pi-entrada option { background: #14121c; color: #f1edf9; }
-
-.pi-logo { display: flex; align-items: center; gap: 9px; }
-.pi-logo__previa {
-  width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0; overflow: hidden;
-  display: grid; place-items: center;
-  background: var(--sup-05, rgba(255,255,255,0.05)); border: 1px solid rgba(167,139,250,0.18);
-}
-.pi-logo__previa img { width: 100%; height: 100%; object-fit: contain; }
-.pi-logo__vazio { font-size: 15px; font-weight: 700; color: #a9a3ba; }
-.bv-caixa .pi-logo__url { flex: 1; min-width: 0; }
-.pi-logo__enviado {
-  flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 6px;
-  font-size: 12.5px; font-weight: 600; color: #34d399;
-}
-.bv-caixa .pi-botao--apagar { background: transparent; border-color: var(--linha-14, rgba(255,255,255,0.14)); color: #94a3b8; }
-.bv-caixa .pi-botao--apagar:hover { background: rgba(239,68,68,0.12); color: #fca5a5; border-color: rgba(239,68,68,0.3); }
-
-.pi-cor { display: flex; align-items: center; gap: 8px; }
-.pi-cor__amostra {
-  position: relative; width: 38px; height: 34px; border-radius: 9px; flex-shrink: 0;
-  border: 1px solid var(--linha-16, rgba(255,255,255,0.16));
-}
-.pi-cor__amostra input {
-  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: none; padding: 0;
-}
-.bv-caixa .pi-cor__hex { flex: 1; min-width: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; }
-
-.pi-nota {
-  margin: 0; font-size: 11.5px; line-height: 1.65; color: #a9a3ba;
-  padding: 10px 12px; border-radius: 10px;
-  background: rgba(212,175,55,0.08); border: 1px solid rgba(212,175,55,0.22);
-}
-.pi-nota strong { color: #e5c158; font-weight: 650; }
-
-.pi-erro {
-  margin: 0; font-size: 12px; line-height: 1.55; color: #fca5a5;
-  padding: 9px 12px; border-radius: 10px;
-  background: rgba(239,68,68,0.10); border: 1px solid rgba(239,68,68,0.26);
-}
-
-.bv-caixa .pi-botao {
-  width: auto; padding: 10px 17px; border-radius: 10px; cursor: pointer;
-  font-family: inherit; font-size: 12.5px; font-weight: 650;
-  border: 1px solid transparent; box-shadow: none; transform: none;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-.bv-caixa .pi-botao--fantasma { background: transparent; border-color: rgba(167,139,250,0.22); color: #a9a3ba; }
-.bv-caixa .pi-botao--fantasma:hover { background: rgba(139,92,246,0.14); color: #ede9f6; box-shadow: none; transform: none; }
-.bv-caixa .pi-botao--fino { padding: 8px 13px; font-size: 12px; background: rgba(139,92,246,0.18); color: #ede9f6; flex-shrink: 0; }
-.bv-caixa .pi-botao--fino:hover { background: rgba(139,92,246,0.30); box-shadow: none; transform: none; }
-.bv-caixa .pi-botao:disabled { opacity: 0.55; cursor: default; }
-
-@media (max-width: 620px) {
-  .pi-grade { grid-template-columns: 1fr; }
-}
-`;
 
 export default PerfilInicialPasso;

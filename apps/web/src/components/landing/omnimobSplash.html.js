@@ -91,6 +91,7 @@ export const decide = `
     var splash = document.getElementById("splash"), andar = function () { splash.classList.add("s-anda"); };
     splash.hidden = false;
     setTimeout(andar, 600);
+    setTimeout(function () { splash.remove(); }, 15000); /* se a página não vier, ou quebrar, ninguém fica preso atrás do logo */
     new PerformanceObserver(andar).observe({ type: "paint", buffered: true });
   } catch (e) { /* sem armazenamento, sem abertura */ }
 })();`;
