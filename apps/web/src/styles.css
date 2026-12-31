@@ -656,10 +656,10 @@ button:disabled {
 
 /* --- ESTILOS EXCLUSIVOS DA VITRINE PÚBLICA (SHOWCASE) --- */
 
-/* Tipografia Refinada para Títulos de Luxo */
+/* Os títulos seguem a "Fonte" escolhida no editor, como o resto da página. */
 .showcase-body h1, .showcase-body h2 {
-  font-family: 'DM Serif Display', serif; /* Opcional: Adicionar esta fonte no index.html para toque clássico-moderno */
-  font-weight: 400;
+  font-family: var(--showcase-font, inherit);
+  font-weight: 600;
   letter-spacing: -0.5px;
 }
 

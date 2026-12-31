@@ -94,7 +94,7 @@ export function ShowcaseHeader({ tenant, tenantSlug, blockStyles, isMobileViewpo
     <div
       className="brand-logo-exclusive"
       style={{
-        width: tamanho, height: tamanho,
+        width: tamanho, height: tamanho, flexShrink: 0,
         background: tenant?.logoUrl ? "transparent" : `linear-gradient(135deg, var(--tenant-secondary), ${primary})`,
         boxShadow: tenant?.logoUrl ? "none" : undefined,
         transition: "all 0.4s ease",
@@ -109,8 +109,8 @@ export function ShowcaseHeader({ tenant, tenantSlug, blockStyles, isMobileViewpo
   if (celular) {
     return (
       <div ref={raiz} className={classe}>
-        <div style={{ padding: "0 24px", display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: "70px" }}>
-          <ShowcaseLink para={`/vitrine/${tenantSlug}`} style={{ display: "flex", alignItems: "center", gap: "12px", textDecoration: "none" }}>
+        <div style={{ padding: "0 24px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", minHeight: "70px" }}>
+          <ShowcaseLink para={`/vitrine/${tenantSlug}`} style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0, textDecoration: "none" }}>
             {marca(rolado ? "36px" : "44px")}
             <div className="brand-title-group" style={{ minWidth: 0, color: cor }}>
               <h1 style={{ fontSize: rolado ? "14px" : "16px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", transition: "font-size 0.4s ease" }}>
