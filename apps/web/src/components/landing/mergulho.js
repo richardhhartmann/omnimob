@@ -181,16 +181,17 @@ export function mergulhar(tl, q, cidade, celular) {
     .set(mobiliar, { autoAlpha: 0 }, 299);
   respirar(tl, [cortina, texto2], 299, 34);
 
-  // ── E volta para o lugar dela na ficha, mobiliada. Publicar ──
+  // ── E volta para o lugar dela na ficha, mobiliada, e os outros cômodos também aparecem com móveis. Publicar ──
   const publicar = um(".lp-ficha__publicar");
   const [ainda, publicado] = publicar.children;
   const b = caixa(publicar, mesa);
   tl.to(cortina, { ...naFicha, duration: 15, ease: "power2.inOut" }, 333)
     .set(cortina, { autoAlpha: 0 }, 348)
+    .to(q(".lp-ficha__mini .lp-ficha__vazia"), { autoAlpha: 0, duration: 4, stagger: 2.5 }, 346)
     .to(cursor, { x: b.x + b.w * 0.88, y: b.y + b.h * 0.62, duration: 15, ease: "power2.inOut" }, 333);
-  clicar(publicar, 349);
-  tl.to(ainda, { autoAlpha: 0, duration: 2 }, 350.5)
-    .from(publicado, { autoAlpha: 0, duration: 2 }, 350.5);
+  clicar(publicar, 355);
+  tl.to(ainda, { autoAlpha: 0, duration: 2 }, 356.5)
+    .from(publicado, { autoAlpha: 0, duration: 2 }, 356.5);
   respirar(tl, [mesa, um(".lp-mao")], 353, 30);
   tl.to(texto2, { y: -36, duration: 30, ease: "power3.out" }, 353);
 

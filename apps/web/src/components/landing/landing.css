@@ -104,7 +104,9 @@ section:not([data-animada]) :is(.lp-foto, .lp-marcador, .lp-cursor) { display: n
 .lp-ficha__mobiliar svg { color: var(--latao); }
 .lp-abertura:not([data-animada]) :is(.lp-ficha__vazia, .lp-ficha__mobiliar) { display: none; }
 .lp-ficha__mini { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
-.lp-ficha__mini > * { width: 79px; height: 59px; border-radius: 7px; }
+.lp-ficha__mini > * { position: relative; width: 79px; height: 59px; border-radius: 7px; overflow: hidden; }
+/* O selo de IA fica debaixo da foto vazia: aparece junto com os móveis. */
+.lp-ficha__mini i { position: absolute; left: 4px; top: 4px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--tinta); color: var(--latao); }
 .lp-ficha__mini span { display: grid; place-items: center; border: 1.5px dashed rgb(23 19 42 / 0.25); color: var(--suave); }
 .lp-ficha__ia { display: flex; align-items: center; gap: 8px; margin-top: 18px; font-size: 13px; font-weight: 550; color: #4f30bd; }
 .lp-ficha__campos { position: absolute; left: 388px; top: 76px; width: 360px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
