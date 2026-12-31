@@ -107,6 +107,7 @@ function DefinirNova({ token, onLogin, convite = false }) {
   const [confirmar, setConfirmar] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [codigo, setCodigo] = useState("");
 
   /* Confere o link ANTES de mostrar os campos. Sem isso a pessoa digitaria a
      senha duas vezes para só então descobrir que o link expirou — e teria de
@@ -115,7 +116,7 @@ function DefinirNova({ token, onLogin, convite = false }) {
     let vivo = true;
     api.validarTokenSenha(token)
       .then((r) => { if (vivo) { setValido(true); setNome(r?.nome || ""); } })
-      .catch((err) => { if (vivo) setError(err.message || "Link inválido. Peça um novo."); })
+      .catch((err) => { if (vivo) { setError(err.message || "Link inválido. Peça um novo."); setCodigo(err?.body?.code || ""); } })
       .finally(() => { if (vivo) setChecando(false); });
     return () => { vivo = false; };
   }, [token]);
@@ -144,6 +145,7 @@ function DefinirNova({ token, onLogin, convite = false }) {
          outro link, que é a única coisa que resolve. */
       if (["TOKEN_USADO", "TOKEN_EXPIRADO", "TOKEN_INVALIDO"].includes(err?.body?.code)) {
         setValido(false);
+        setCodigo(err.body.code);
       }
     } finally {
       setLoading(false);
@@ -161,12 +163,27 @@ function DefinirNova({ token, onLogin, convite = false }) {
     );
   }
 
+  /* O e-mail do convite continua na caixa de entrada, e a pessoa clica nele de
+     novo para entrar. A senha já existe: o caminho é o login, e não outro link. */
+  if (!valido && convite && codigo === "TOKEN_USADO") {
+    return (
+      <CascaDeAcesso
+        titulo="Você já criou a sua senha."
+        descricao="Agora é só entrar com o seu usuário e a senha que você escolheu."
+        rodape={<Link to="/recuperar-senha" className="ax-link">Esqueci a senha</Link>}
+        onSubmit={(e) => { e.preventDefault(); navigate("/login", { replace: true }); }}
+      >
+        <button type="submit" className="lp-botao">Entrar no painel</button>
+      </CascaDeAcesso>
+    );
+  }
+
   if (!valido) {
     return (
       <CascaDeAcesso
         titulo="Este link não vale mais."
         descricao={error || "Peça um novo link para escolher a sua senha."}
-        nota="Links de recuperação valem 1 hora e só funcionam uma vez."
+        nota={convite ? "O link do convite tem prazo e só funciona uma vez." : "Links de recuperação valem 1 hora e só funcionam uma vez."}
         rodape={<Link to="/login" className="ax-link">Voltar para o login</Link>}
         onSubmit={(e) => { e.preventDefault(); navigate("/recuperar-senha", { replace: true }); }}
       >

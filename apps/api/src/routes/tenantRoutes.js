@@ -59,6 +59,7 @@ import { cifrar } from "../services/cofre.js";
 import { modulosDoTenant } from "../services/modulos.js";
 import { exportarTudo } from "../services/exportacaoCompleta.js";
 import { exportacaoParaXml } from "../services/exportacaoXml.js";
+import { avisarCancelamento } from "../services/avisosPorEmail.js";
 
 /* A linha do tenant sem o que não é da conta do navegador.
  *
@@ -1809,6 +1810,7 @@ tenantRouter.post(
         .filter(Boolean)
         .sort((a, b) => b - a)[0] || tenant.proximoVencimento;
 
+      avisarCancelamento(tenant.id, validoAte);
       return res.json({
         cancelado: true,
         validoAte,

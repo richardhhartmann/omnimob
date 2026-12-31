@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { Router } from "express";
 import { prisma } from "../db.js";
 import { registrarPagamento } from "../services/pagamentos.js";
+import { avisarPagamentoRecusado } from "../services/avisosPorEmail.js";
 
 /**
  * ─── Webhook do Stripe ───────────────────────────────────────────────────────
@@ -238,6 +239,7 @@ stripeWebhookRouter.post("/", async (req, res) => {
           data: { statusPagamento: "ATRASADO" },
         });
         console.warn(`[stripe] pagamento falhou — tenant ${tenantId} atrasado.`);
+        avisarPagamentoRecusado(tenantId, { faturaId: objeto.id, valor: (objeto.amount_due || 0) / 100 });
         break;
       }
 

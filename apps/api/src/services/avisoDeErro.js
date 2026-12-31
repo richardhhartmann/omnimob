@@ -78,21 +78,16 @@ export function avisarErro({ origem, mensagem, pilha, url, contexto } = {}) {
 
     const versao = versaoAtual();
     const linhas = [
-      `Onde: ${origem === "navegador" ? "no navegador de um cliente" : "no servidor"}`,
-      url ? `Página: ${url}` : null,
-      `Versão: ${versao.numero}${versao.commit ? ` (${versao.commit})` : ""}`,
-      decisao.vezes > 1 ? `Aconteceu ${decisao.vezes} vezes desde o último aviso.` : null,
-      ...Object.entries(contexto || {}).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`),
-      "",
-      String(mensagem || ""),
-      "",
-      String(pilha || "(sem pilha)").slice(0, 4000),
-    ].filter((l) => l !== null);
+      { rotulo: "Onde", valor: origem === "navegador" ? "No navegador de um cliente" : "No servidor" },
+      { rotulo: "Página", valor: url },
+      { rotulo: "Versão", valor: `${versao.numero}${versao.commit ? ` (${versao.commit})` : ""}` },
+      { rotulo: "Repetiu", valor: decisao.vezes > 1 ? `${decisao.vezes} vezes desde o último aviso` : null },
+      ...Object.entries(contexto || {}).map(([rotulo, valor]) => ({ rotulo, valor: valor ? String(valor) : null })),
+    ].filter((l) => l.valor);
 
     sendEmail({
       to: para,
-      subject: `[Omnimob] Erro ${origem === "navegador" ? "no navegador" : "no servidor"}: ${String(mensagem || "").slice(0, 80)}`,
-      body: linhas.join("\n"),
+      ...emailErro({ origem, mensagem: String(mensagem || ""), linhas, pilha: String(pilha || "(sem pilha)").slice(0, 4000) }),
     }).catch(() => {});
   } catch { /* o aviso é acessório */ }
 }

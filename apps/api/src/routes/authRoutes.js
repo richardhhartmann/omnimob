@@ -21,6 +21,7 @@ import { anotarNaTrilha } from "../services/auditoria.js";
 import { modulosDoTenant } from "../services/modulos.js";
 import { normalizarAtalhos } from "../services/atalhos.js";
 import { barraGravada, normalizarBarra } from "../services/barraLateral.js";
+import { avisarSenhaAlterada } from "../services/avisosPorEmail.js";
 
 export const authRouter = Router();
 
@@ -642,6 +643,7 @@ authRouter.post("/definir-senha", async (req, res) => {
       include: { tenant: true, cargo: true },
     });
 
+    if (!usuario.forcaAlterarSenha) avisarSenhaAlterada(atualizado);
     return res.json(montarSessao(atualizado));
   } catch (err) {
     console.error("[POST /auth/definir-senha]", err);
@@ -1142,6 +1144,8 @@ authRouter.post("/redefinir-senha", async (req, res) => {
       include: { tenant: true, cargo: true },
     });
 
+    // A primeira senha (convite, teste recém-criado) não é uma troca.
+    if (usuario.senha && !usuario.forcaAlterarSenha) avisarSenhaAlterada(atualizado);
     // Já devolve a sessão: quem redefiniu entra direto, sem passar pelo login.
     return res.json(montarSessao(atualizado));
   } catch (err) {

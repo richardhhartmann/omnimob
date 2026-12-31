@@ -9,6 +9,7 @@ import { aiRouter } from "./routes/aiRoutes.js";
 import { vendaRouter } from "./routes/vendaRoutes.js";
 import { relatorioRouter } from "./routes/relatorioRoutes.js";
 import { iniciarRelatoriosAgendados } from "./services/relatoriosAgendados.js";
+import { iniciarEmailsAgendados } from "./services/emailsAgendados.js";
 import { iniciarTelemetria, medirRotas } from "./services/telemetria.js";
 import { financeiroRouter } from "./routes/financeiroRoutes.js";
 import { agendaRouter } from "./routes/agendaRoutes.js";
@@ -360,5 +361,6 @@ app.listen(port, () => {
      ar todas leriam as mesmas fontes ao mesmo tempo. */
   agendarSincronizacoes();
   iniciarRelatoriosAgendados();
+  iniciarEmailsAgendados();
   iniciarTelemetria();
 });
