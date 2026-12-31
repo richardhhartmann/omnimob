@@ -14,6 +14,7 @@ const Campo = ({ rotulo, children, className = "" }) => (
 
 /* As duas fotos do 142: `vazia` é a original (paul.wasneski, em domínio público no Flickr) e
    `sala` é a mesma foto com os móveis que uma IA pôs (FLUX.2 klein). Daqui para baixo, a página usa a `sala`.
+   Nas miniaturas da ficha é o contrário: a mobiliada é a original, e a `-vazio` é a que a IA esvaziou.
    Elas enchem a tela: a `-g` é a do monitor grande. */
 export const Foto = ({ nome, ...img }) => (
   <picture>
@@ -43,7 +44,13 @@ const Ficha = () => (
           <span className="lp-ficha__mobiliar"><Sparkle size={13} weight="fill" /> Mobiliar com IA</span>
         </div>
         <div className="lp-ficha__mini">
-          {["quarto", "banheiro", "varanda"].map((f) => <img key={f} src={`/landing/mini-${f}.webp`} alt="" />)}
+          {["quarto", "banheiro", "varanda"].map((f) => (
+            <div key={f}>
+              <img src={`/landing/mini-${f}.webp`} alt="" />
+              <i><Sparkle size={10} weight="fill" /></i>
+              <img className="lp-ficha__vazia" src={`/landing/mini-${f}-vazio.webp`} alt="" />
+            </div>
+          ))}
           <span><Plus size={18} /></span>
         </div>
         <p className="lp-ficha__ia"><Sparkle size={16} weight="fill" /> Título, descrição e detalhes sugeridos pelas fotos</p>
