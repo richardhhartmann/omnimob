@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Receipt, ArrowSquareOut } from "@phosphor-icons/react";
 import { api } from "../api";
 import { Skeleton } from "./Skeleton";
-import { CodigoPix, useEsperaDoPix, CODIGO_PIX_CSS } from "./CodigoPix.jsx";
+import { CodigoPix, comoPagarNoPix, useEsperaDoPix, CODIGO_PIX_CSS } from "./CodigoPix.jsx";
 import { ReciboDoPagamento } from "./ReciboDoPagamento.jsx";
 import { planoInfo } from "../utils/planos";
 
@@ -39,7 +39,7 @@ const NOME_PROVEDOR = { STRIPE: "Cartão/boleto", MERCADO_PAGO: "Pix", MANUAL: "
    assusta quem ainda está decidindo. */
 const SITUACAO = {
   EM_DIA: { texto: "Em dia", cor: "#34d399" },
-  TRIAL: { texto: "Em teste", cor: "#d4af37" },
+  TRIAL: { texto: "Em teste", cor: "var(--accent)" },
   ATRASADO: { texto: "Pagamento atrasado", cor: "#f59e0b" },
   CANCELADO: { texto: "Assinatura cancelada", cor: "#f87171" },
 };
@@ -259,7 +259,7 @@ export function SecaoCobranca({ session, Secao }) {
             <>
               <strong style={{ fontSize: "13px" }}>Pague para adiantar</strong>
               <span style={{ fontSize: "12.5px", color: "var(--text-muted)", lineHeight: 1.55 }}>
-                Abra o app do seu banco, escolha Pix e leia o código. Assim que o pagamento cair,
+                {comoPagarNoPix()} Assim que o pagamento cair,
                 o vencimento anda sozinho e a cobrança aparece na lista abaixo.
               </span>
               <CodigoPix pix={pix} />
@@ -416,7 +416,7 @@ function Numero({ rotulo, children }) {
 
 const CORES_STATUS = {
   PAGO: "#34d399",
-  PENDENTE: "#d4af37",
+  PENDENTE: "var(--accent)",
   FALHOU: "#f87171",
   ESTORNADO: "#94a3b8",
 };
@@ -431,6 +431,7 @@ function LinhaDePagamento({ p, aoVerRecibo }) {
 
   return (
     <div
+      className="cob-linha"
       style={{
         display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap",
         padding: "13px 15px", borderRadius: "12px",

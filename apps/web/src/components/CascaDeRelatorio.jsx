@@ -90,7 +90,7 @@ export function CascaDeRelatorio({
 
       {filtros || exportar ? (
         <div
-          className="glass-panel"
+          className="glass-panel casca-filtros"
           style={{
             padding: "16px", marginBottom: "20px",
             display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center",

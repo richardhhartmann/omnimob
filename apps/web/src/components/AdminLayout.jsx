@@ -39,6 +39,8 @@ import { BuscaDoPainel } from "./BuscaDoPainel.jsx";
 import { telasDaBusca } from "../utils/busca.js";
 import { ProvedorDeCabecalho } from "../utils/contextoDeCabecalho.jsx";
 import { BarraInferior } from "./BarraInferior.jsx";
+import "./painelNoCelular.css";
+import { cabeOTour, noCelular } from "../utils/noCelular.js";
 import { LimiteDeErro } from "./LimiteDeErro.jsx";
 import { ModalRascunhosDeImovel } from "./RascunhosDeImovel.jsx";
 import { degrausAte } from "../utils/trilhaDoPainel";
@@ -211,8 +213,6 @@ function NavItem({ Icon, label, active, onClick, href, collapsed, external, badg
   );
 }
 
-// A mesma largura do `@media` da `.ds-inferior`.
-const noCelular = () => window.matchMedia("(max-width: 640px)").matches;
 
 // ── Toast ─────────────────────────────────────────────────────────────────────
 const TOAST_META = {
@@ -315,7 +315,11 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
      passaria a responder a um tema que é do painel. */
   useEffect(() => {
     document.documentElement.dataset.temaPainel = efetivo;
-    return () => { delete document.documentElement.dataset.temaPainel; };
+    /* A barra de status do celular segue o painel; fora dele volta a cor do index.html. */
+    const cor = document.querySelector('meta[name="theme-color"]');
+    const deFora = cor?.content;
+    if (cor && efetivo === "claro") cor.content = "#f6f7f9";
+    return () => { delete document.documentElement.dataset.temaPainel; if (cor) cor.content = deFora; };
   }, [efetivo]);
 
   /* ── O esmaecido entre um tema e outro ────────────────────────────────────
@@ -451,8 +455,9 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
     const id = setTimeout(() => setBarraFechando(false), 200);
     return () => clearTimeout(id);
   }, [barraFechando]);
-  // No celular a barra é uma gaveta por cima da tela: escolheu, fechou.
+  // No celular a barra é uma folha por cima da tela: escolheu, fechou.
   useEffect(() => { if (noCelular()) setBarraAberta(false); }, [location.pathname, location.search]);
+  const [barraInteira, personalizar] = noCelular() ? ["Menu inteiro", "Personalizar o Menu"] : ["Barra inteira", "Personalizar barra lateral"];
 
   // ── Fila de modais de entrada ─────────────────────────────────────────────────
   /* O tour só entra depois que o aviso de conta se resolve (ver o JSX abaixo).
@@ -533,6 +538,23 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
     if (demo || document.querySelector('link[rel="manifest"]')) return;
     document.head.append(Object.assign(document.createElement("link"), { rel: "manifest", href: "/manifest.webmanifest" }));
   }, [demo]);
+
+  /* No celular o painel vai até a borda da tela, e o CSS devolve o respiro do entalhe e da barra de
+     gestos com env(safe-area-inset-*), que sem o "cover" vale sempre zero. Deitado, quem dá a margem
+     continua sendo o navegador.
+     O iPhone amplia a tela ao tocar num texto editável com menos de 16px. Nos formulários a letra é
+     nossa; no editor de vitrine ela é a da página, e quem segura é o "maximum-scale" (o Safari não o
+     aplica à pinça). */
+  const semAmpliar = /^\/vitrine\/[^/]+\/editar/.test(location.pathname) && /iPhone/.test(navigator.userAgent);
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="viewport"]');
+    const estreita = window.matchMedia("(max-width: 640px)");
+    const padrao = meta.content;
+    const ajustar = () => { meta.content = estreita.matches ? `${padrao}, viewport-fit=cover${semAmpliar ? ", maximum-scale=1" : ""}` : padrao; };
+    ajustar();
+    estreita.addEventListener("change", ajustar);
+    return () => { estreita.removeEventListener("change", ajustar); meta.content = padrao; };
+  }, [semAmpliar]);
 
   // ── Toast ─────────────────────────────────────────────────────────────────────
   const [toasts, setToasts] = useState([]);
@@ -820,7 +842,7 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
      consulta — nada de uma segunda lista de rotas para desencontrar da primeira. */
   const tourDaTela = useMemo(() => {
     const tela = telaDaRota(p);
-    if (!tela) return null;
+    if (!tela || !cabeOTour()) return null;
     const roteiro = montarTourDeTela(tela, { plano: session?.tenant?.plano });
     return roteiro ? { chave: tela, titulo: roteiro.titulo } : null;
   }, [p, session?.tenant?.plano]);
@@ -1445,6 +1467,8 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
           data-tour="sidebar"
         >
           <div className="ds-side__interno">
+          {/* Só no celular, onde a barra é uma folha por cima da tela. */}
+          <button type="button" className="ds-side__fechar" onClick={alternarBarra} aria-label="Fechar o menu"><X size={18} weight="bold" /></button>
 
           {/* O hambúrguer subiu para a faixa do topo, junto do wordmark: os
               dois são um controle só para quem olha, e estavam em duas caixas.
@@ -1466,12 +1490,12 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
                   onClick={() => setSeletorDaSecao((v) => !v)}
                 >
                   {secaoDaBarra ? <Star size={16} weight="fill" /> : <SquaresFour size={16} weight="duotone" />}
-                  <span className="ds-secao__nome">{secaoDaBarra ? secaoDaBarra.nome : "Barra inteira"}</span>
+                  <span className="ds-secao__nome">{secaoDaBarra ? secaoDaBarra.nome : barraInteira}</span>
                   <CaretUpDown size={14} weight="bold" className="ds-secao__seta" />
                 </button>
                 {seletorDaSecao ? (
                   <div className="ds-secao__opcoes" role="menu">
-                    {[{ id: null, nome: "Barra inteira" }, ...barraLateral.secoes].map((s) => {
+                    {[{ id: null, nome: barraInteira }, ...barraLateral.secoes].map((s) => {
                       const atual = (secaoDaBarra?.id ?? null) === s.id;
                       return (
                         <button key={s.id ?? "inteira"} type="button" role="menuitemradio" aria-checked={atual}
@@ -1486,7 +1510,7 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
                     <button type="button" className="ds-secao__opcao ds-secao__opcao--editar"
                       onClick={() => { setSeletorDaSecao(false); setPersonalizando(true); }}>
                       <SlidersHorizontal size={15} weight="regular" />
-                      <span>Personalizar barra lateral</span>
+                      <span>{personalizar}</span>
                     </button>
                   </div>
                 ) : null}
@@ -1638,7 +1662,7 @@ export function AdminLayout({ session, onLogout, onSessionUpdate }) {
             {!demo ? (
               <button type="button" className="ds-personalizar" onClick={() => setPersonalizando(true)}>
                 <SlidersHorizontal size={17} weight="regular" />
-                <span>Personalizar barra lateral</span>
+                <span>{personalizar}</span>
               </button>
             ) : null}
           </nav>
@@ -3279,30 +3303,125 @@ html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod {
 }
 .ds-shell .ds-toast__acao:hover { background: transparent; opacity: 1; box-shadow: none; transform: none; }
 
-/* ── CELULAR: ATALHOS EMBAIXO, MENU EM GAVETA ─────────────────────────────── */
+/* ── CELULAR: A BARRA LATERAL VIRA BARRA DE BAIXO ──────────────────────────
+   Quatro telas e o Menu, ao alcance do polegar (ver BarraInferior). O Menu e a
+   MESMA barra lateral, vestida de folha que sobe: as telas em quadros de icone e
+   nome, com o perfil no alto. A faixa do topo fica com a marca, ou com o voltar
+   quando a tela mora dentro de outra, e com a busca. O que esta DENTRO das telas
+   mora em painelNoCelular.css.
+   (Sem crases nestes comentarios: template literal.) */
 .ds-side__interno, .ds-nav { scrollbar-width: thin; scrollbar-color: var(--s-hover) transparent; }
-.ds-inferior, .ds-veu { display: none; }
+.ds-inferior, .ds-veu, .ds-shell .ds-voltar, .ds-shell .ds-side__fechar { display: none; }
 @media (max-width: 640px) {
-  .ds-shell { --s-rail: 0px; }
-  .ds-side:not(.is-aberta):not(.is-fechando) .ds-side__interno { visibility: hidden; }
-  .ds-side.is-aberta .ds-side__interno, .ds-side.is-fechando .ds-side__interno { background: var(--s-bg); }
-  .ds-veu { display: block; position: fixed; inset: 0; z-index: 9; background: rgba(0,0,0,0.55); }
+  .ds-shell { --s-rail: 0px; --s-topbar: calc(52px + env(safe-area-inset-top, 0px)); min-height: 100dvh; }
+
+  /* ── O topo ── */
+  .ds-topbar { padding: env(safe-area-inset-top, 0px) 10px 0 6px; }
+  .ds-shell[data-rolou]:has(.ds-topo) .ds-topbar { border-bottom-color: var(--s-border); }
+  .ds-shell:has(.ds-inferior) .ds-hamburguer, .ds-topbar:has(.ds-voltar) .ds-topbar__grupo { display: none; }
+  .ds-shell .ds-topbar__grupo { width: auto; padding-left: 4px; gap: 2px; }
+  .ds-shell .ds-topbar .ds-mod, html[data-layout="centrado"] .ds-shell .ds-topbar .ds-mod { flex: none; width: 168px; margin: 0; }
+  .ds-shell .ds-voltar {
+    display: flex; align-items: center; justify-content: flex-start; gap: 4px; width: auto; min-width: 0; flex: 0 1 auto;
+    min-height: 44px; padding: 0 12px 0 4px; border: 0; border-radius: 12px; background: transparent; color: var(--s-strong);
+    font: inherit; font-size: 16px; font-weight: 500; box-shadow: none; transform: none;
+  }
+  .ds-shell .ds-voltar svg { flex: none; color: var(--modulo-acento, var(--accent)); }
+  .ds-voltar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ds-shell .ds-busca { width: 42px; height: 42px; border-radius: 12px; border-color: transparent; background: transparent; color: var(--s-strong); }
+  .ds-shell .ds-busca svg { width: 21px; height: 21px; }
+
+  /* A situacao da conta (teste, vencida, cobranca) ganha a propria linha embaixo da faixa. */
+  .ds-shell:has(.ds-topbar__conta .fc-faixa) { --s-topbar: calc(88px + env(safe-area-inset-top, 0px)); }
+  .ds-topbar:has(.fc-faixa) { flex-wrap: wrap; align-content: flex-start; }
+  .ds-topbar:has(.fc-faixa) > :not(.ds-topbar__conta) { min-height: 52px; }
+  .ds-topbar:has(.fc-faixa) .ds-busca { min-height: 0; margin-block: 5px; }
+  .ds-topbar__conta:has(.fc-faixa) { display: flex; order: 9; flex: 0 0 calc(100% + 16px); margin: 0 -10px 0 -6px; height: 36px; }
+  .ds-topbar__conta .fc-faixa { width: 100%; max-width: none; border-radius: 0; box-shadow: none; }
+  .ds-topbar__conta .fc-acao { display: inline-flex; }
+  .ds-topbar__conta :is(.fc-sub, .fc-icone) { display: none; }
+  .ds-shell .ds-topbar__conta .fc-fechar { width: 36px; height: 36px; right: 2px; }
+
+  /* ── O titulo rola com a pagina: preso, ele e a faixa comiam um quinto da tela ── */
+  .ds-topo, .ds-shell[data-rolou] .ds-topo {
+    position: static; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 16px 8px;
+    background: none; border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  .ds-topo__esq { flex: 1 1 190px; }
+  .ds-topo__titulo { font-size: 25px; letter-spacing: -0.5px; line-height: 1.15; white-space: normal; text-wrap: balance; }
+  .ds-topo__sub { font-size: 14px; -webkit-line-clamp: none; }
+  .ds-shell .ds-coluna .main-content:not(.main-content--editor-vitrine) { padding: 8px 16px calc(92px + env(safe-area-inset-bottom, 0px)); }
+
+  /* ── A barra de baixo ── */
   .ds-inferior {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
-    padding: 4px 4px env(safe-area-inset-bottom, 0px); background: var(--s-bg); border-top: 1px solid var(--s-border);
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+    padding: 6px 4px calc(4px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--s-border);
+    background: var(--s-bg);
   }
   .ds-shell .ds-inferior button {
-    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-    width: 100%; min-height: 52px; padding: 4px 2px; border: 0; border-radius: 10px; background: transparent; color: var(--s-text);
-    font: inherit; font-size: 10.5px; font-weight: 500; box-shadow: none; transform: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    width: 100%; min-height: 54px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--s-text);
+    font: inherit; font-size: 11.5px; font-weight: 500; line-height: 1.2; box-shadow: none; transform: none;
   }
   .ds-shell .ds-inferior button:hover { background: transparent; box-shadow: none; transform: none; }
-  .ds-shell .ds-inferior button.is-active { color: var(--s-strong); font-weight: 650; }
+  .ds-shell .ds-inferior button.is-active { color: var(--s-strong); font-weight: 700; }
+  .ds-inferior i { position: relative; display: flex; padding: 3px 17px; border-radius: 999px; transition: background 0.18s ease; }
+  .ds-inferior .is-active i { background: color-mix(in srgb, var(--modulo-acento, var(--accent)) 20%, transparent); color: var(--modulo-acento, var(--accent)); }
+  .ds-inferior b {
+    position: absolute; top: -2px; left: calc(50% + 4px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+    display: flex; align-items: center; justify-content: center; background: #ef4444; color: #fff; font-style: normal; font-size: 10.5px; font-weight: 700;
+  }
   .ds-inferior span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ds-inferior i { position: absolute; top: 6px; left: calc(50% + 9px); width: 7px; height: 7px; border-radius: 50%; background: #ef4444; }
-  .ds-shell .ds-coluna .main-content:not(.main-content--editor-vitrine) { padding-bottom: 88px; }
-  .ds-toasts { left: 12px; right: 12px; bottom: 72px; }
-  .ds-toast { max-width: none; }
+
+  /* ── O Menu, que e a barra lateral em folha ── */
+  .ds-side { z-index: 61; }
+  .ds-veu { display: block; position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.58); animation: fadeIn 0.2s ease both; }
+  .ds-shell .ds-side .ds-side__interno {
+    top: auto; right: 0; bottom: 0; width: 100%; max-height: min(88dvh, 760px);
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); overscroll-behavior: contain;
+    background: var(--s-bg); border-top: 1px solid var(--s-border); border-radius: 22px 22px 0 0;
+    transform: translateY(102%); visibility: hidden; transition: transform 0.2s cubic-bezier(0.4,0,1,1), visibility 0s 0.2s;
+  }
+  .ds-shell .ds-side.is-aberta .ds-side__interno {
+    transform: none; visibility: visible; transition: transform 0.3s cubic-bezier(0.32,0.72,0,1); box-shadow: 0 -24px 60px -20px rgba(0,0,0,0.6);
+  }
+  .ds-shell .ds-side__fechar {
+    display: flex; align-items: center; justify-content: center; position: absolute; top: 16px; right: 16px; z-index: 2;
+    width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--s-hover); color: var(--s-strong); box-shadow: none; transform: none;
+  }
+  .ds-side .ds-foot { order: -1; padding: 12px 12px 0; }
+  .ds-shell .ds-side button.ds-profile { width: calc(100% - 56px); gap: 12px; padding: 6px 8px; margin: 0; border: 0; border-radius: 14px; justify-content: flex-start; }
+  .ds-side .ds-avatar { width: 40px; height: 40px; font-size: 16px; }
+  .ds-side .ds-profile__name { font-size: 15.5px; }
+  .ds-side .ds-profile__role { font-size: 13px; }
+
+  .ds-side .ds-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: 4px; flex: none; overflow: visible; padding: 12px 10px 0; }
+  .ds-side .ds-nav .ds-group { display: contents; }
+  .ds-side .ds-nav > :not(.ds-group), .ds-side .ds-nav .ds-modulos { grid-column: 1 / -1; }
+  .ds-side .ds-nav .ds-group__label, .ds-side .ds-nav .ds-sub, .ds-side .ds-nav .mkb-caixa { display: none; }
+  .ds-shell .ds-side .ds-nav .ds-group .ds-item:not(.ds-modulos__item) {
+    position: relative; flex-direction: column; align-items: center; justify-content: flex-start; gap: 7px; width: 100%; min-height: 92px;
+    padding: 8px 2px 6px; white-space: normal; text-align: center; background: transparent; border: 0;
+  }
+  .ds-side .ds-nav .ds-item__icon { width: 50px; height: 50px; align-items: center; justify-content: center; border-radius: 16px; background: var(--s-hover); color: var(--s-strong); }
+  .ds-shell .ds-side .ds-nav .ds-item.is-active .ds-item__icon { background: color-mix(in srgb, var(--modulo-acento, var(--accent)) 20%, transparent); color: var(--modulo-acento, var(--accent)); }
+  .ds-side .ds-nav .ds-item .ds-item__label {
+    flex: none; width: 100%; text-align: center; font-size: 12px; font-weight: 500; line-height: 1.25; color: var(--s-strong);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal;
+  }
+  .ds-side .ds-nav .ds-item__pip { display: none; }
+  .ds-side .ds-nav .ds-item__badge, .ds-side .ds-nav .selo-beta, .ds-side .ds-nav .ds-item__cadeado { display: inline-flex; position: absolute; top: 3px; left: auto; right: 2px; margin: 0; }
+
+  .ds-side .ds-nav .ds-modulos { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; padding: 10px 6px 0; }
+  .ds-side .ds-nav .ds-modulos .ds-group__label { display: block; padding: 0; font-size: 13px; }
+  .ds-shell .ds-side .ds-modulos__item { width: auto; min-height: 48px; padding: 0 14px; border-radius: 14px; background: var(--s-hover); }
+  .ds-shell .ds-personalizar { min-height: 46px; margin: 2px 0 0; font-size: 14px; }
+  .ds-shell .ds-secao__seletor, .ds-shell .ds-secao__opcao { min-height: 46px; font-size: 15px; }
+  .ds-secao { margin: 0 2px 6px; }
+
+  .ds-toasts { left: 12px; right: 12px; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+  .ds-toast { max-width: none; font-size: 14px; }
+  .ds-shell .ds-toast__fechar { width: 36px; height: 36px; margin: -8px -10px -8px 0; }
 }
 
 .ds-shell[data-tema="claro"] .ds-toast {

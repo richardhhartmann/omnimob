@@ -7,6 +7,8 @@
    o fallback num arquivo e os outros dois continuam com o antigo.
    ──────────────────────────────────────────────────────────────────────────── */
 
+import { numeroDoWhatsApp } from "../../utils/masks.js";
+
 /** Abaixo disto a vitrine usa o layout mobile. Editor e público usam o MESMO número. */
 export const BREAKPOINT_MOBILE = 768;
 
@@ -101,8 +103,7 @@ export function aparenciaDaVitrine(config, temaDoPainel) {
  * errada — em metade dos lugares.
  */
 export function linkWhatsApp(tenant) {
-  if (!tenant?.whatsapp) return null;
-  const numero = String(tenant.whatsapp).replace(/\D/g, "");
+  const numero = numeroDoWhatsApp(tenant?.whatsapp);
   if (!numero) return null;
   const nome = tenant.name || "imobiliária";
   return `https://wa.me/${numero}?text=${encodeURIComponent(`Olá, tenho interesse nos imóveis da ${nome}.`)}`;

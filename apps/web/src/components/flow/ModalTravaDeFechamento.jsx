@@ -43,7 +43,7 @@ export function ModalTravaDeFechamento({ aberto, negocio, pendencias, motivos, a
       aoFechar={aoFechar}
       aoFecharPeloFundo
       titulo="Falta um passo para fechar"
-      adorno={<LockKey size={20} weight="fill" />}
+      adorno={<LockKey size={20} weight="fill" color="#f59e0b" />}
       largura={460}
       acoes={
         <>

@@ -1,5 +1,6 @@
 import { api } from "../api";
 import { avisosLigados, desligarAvisos, ligarAvisos, suportaAvisos } from "../utils/avisosNoNavegador.js";
+import { noCelular } from "../utils/noCelular.js";
 import { TEMAS } from "../utils/temaDoPainel";
 import {
   LARGURA_DE_MONITOR_LARGO,
@@ -307,15 +308,20 @@ function CartaoDeEscolha({ variante, rotulo, descricao, Icone, ativo, aoClicar }
 /* Some quando o navegador não faz isso, quando a Omnimob não tem as chaves ou
    quando o cargo não vê leads (o servidor não avisaria). */
 function AvisosDeLead({ cargo }) {
+  /* O iPhone só entrega aviso a site que está na Tela de Início. */
+  const faltaInstalar = !suportaAvisos() && /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
   const [chave, setChave] = useState(null);
   const [ligado, setLigado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   useEffect(() => {
-    if (!cargo?.verRelatorios || !suportaAvisos()) return;
+    if (!cargo?.verRelatorios || !(suportaAvisos() || faltaInstalar)) return;
     Promise.all([api.chaveDosAvisos(), avisosLigados()]).then(([r, l]) => { setChave(r.chave); setLigado(l); }).catch(() => {});
-  }, [cargo?.verRelatorios]);
+  }, [cargo?.verRelatorios, faltaInstalar]);
   if (!chave) return null;
+  if (faltaInstalar) {
+    return <Secao Icone={Bell} titulo="Avisar quando chegar um lead" descricao="No iPhone, o aviso funciona com a Omnimob na Tela de Início: no Safari, toque em Compartilhar e em “Adicionar à Tela de Início”. Depois, abra por lá e volte aqui." />;
+  }
 
   async function alternar() {
     setOcupado(true); setErro("");
@@ -351,6 +357,7 @@ export function ModalPreferencias({ onClose, tema, aoTrocarTema, session, onSess
     onSessionUpdate?.({ ...session, usuario: { ...session?.usuario, layoutCentrado: v } });
   };
   const monitorLargo = centradoNoAutomatico(largura);
+  const celular = noCelular();
   const [meus, setMeus] = useState(() => session?.usuario?.atalhos || {});
   const [salvando, setSalvando] = useState(false);
   const [aviso, setAviso] = useState(null);
@@ -384,7 +391,7 @@ export function ModalPreferencias({ onClose, tema, aoTrocarTema, session, onSess
       titulo="Suas preferências"
       subtitulo="Personalize sua experiência no Omnimob."
       onClose={onClose}
-      abas={ABAS_PREFERENCIAS}
+      abas={celular ? undefined : ABAS_PREFERENCIAS}
       abaAtiva={aba}
       aoTrocarAba={setAba}
     >
@@ -453,6 +460,7 @@ export function ModalPreferencias({ onClose, tema, aoTrocarTema, session, onSess
               dispositivo, sem você precisar voltar aqui.
             </p>
           </div>
+          {celular ? <AvisosDeLead cargo={cargo} /> : null}
         </>
       ) : aba === "painel" ? (
         <>

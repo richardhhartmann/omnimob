@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { Printer, X } from "@phosphor-icons/react";
 
 /* ── O comprovante ───────────────────────────────────────────────────────────
@@ -59,7 +60,9 @@ export function ReciboDoPagamento({ pagamento, imobiliaria, planoNome, aoFechar 
 
   const periodo = pagamento.periodo === "anual" ? "12 meses" : pagamento.periodo === "mensal" ? "1 mês" : null;
 
-  return (
+  /* No <body>, e não dentro do painel: a regra de impressão esconde todos os filhos do
+     <body> menos este. Lá dentro ele sumia junto, e o recibo saía em branco. */
+  return createPortal(
     <div className="rcb-veu" onMouseDown={(e) => e.target === e.currentTarget && aoFechar?.()}>
       <style>{RECIBO_CSS}</style>
 
@@ -143,7 +146,8 @@ export function ReciboDoPagamento({ pagamento, imobiliaria, planoNome, aoFechar 
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -176,7 +180,7 @@ export const RECIBO_CSS = `
 .rcb-valor { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.03em; color: #0f172a; }
 .rcb-data { margin: 4px 0 20px; font-size: 12.5px; color: #64748b; }
 .rcb-lista { display: grid; gap: 13px; margin: 0; padding: 18px 0 0; border-top: 1px solid #e2e8f0; }
-.rcb-lista dt { font-size: 10px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #94a3b8; }
+.rcb-lista dt { font-size: 10px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #64748b; }
 .rcb-lista dd { margin: 3px 0 0; font-size: 13px; color: #0f172a; line-height: 1.5; }
 .rcb-sub { display: block; font-size: 11.5px; color: #64748b; margin-top: 2px; }
 .rcb-nota {

@@ -17,14 +17,15 @@ test("lista os modelos do editor mais o 'em branco', e começa sem saída", () =
   assert.match(html, /Editar página/, "diz o caminho para mudar depois");
 });
 
-test("o config gravado é o do modelo por cima do atual, sem o documento do editor novo", () => {
+test("o config gravado é o do modelo por cima do atual, já no documento do editor novo", () => {
   const atual = { appearanceMode: "light", puck: { content: [] }, footerTitle: "Fale conosco", widgets: [{ id: "w1", type: "cta" }] };
   const c = configDoModelo(atual, BUILDER_TEMPLATES[0]);
-  assert.equal("puck" in c, false);
+  assert.ok(c.puck.content.some((p) => p.type === "BlocoImoveis"), "a página vai ao ar pelo documento do modelo, e não pelo que estava");
   assert.equal(c.appearanceMode, BUILDER_TEMPLATES[0].config.appearanceMode);
   assert.equal(c.footerTitle, "Fale conosco", "o que o modelo não define, fica");
   assert.ok(c.widgets.length > 1);
   const b = configDoModelo(atual, MODELO_EM_BRANCO);
   assert.deepEqual(b.widgets, []);
   assert.deepEqual(b.hiddenBlocks, ["title", "highlights"]);
+  assert.deepEqual(b.puck.content.map((p) => p.type), ["BlocoCabecalho", "BlocoImoveis", "BlocoRodape"]);
 });

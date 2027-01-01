@@ -3,6 +3,7 @@ import { ShowcaseLinkExterno, ShowcaseTexto, usaFonteReal, useDadosDaVitrine, us
 import { SeletorDeEquipe } from "./SeletorDeEquipe.jsx";
 import { DADOS_EQUIPE_PADRAO, lerDadosWidget, montarWhatsappUrl, numeroWhatsAppDaVitrine } from "./widgetData.js";
 import { TituloDoWidget } from "../TituloDoWidget.jsx";
+import { numeroDoWhatsApp } from "../../../utils/masks.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Equipe — os corretores de verdade.
@@ -86,7 +87,7 @@ export function TeamWidget({ widget, faixa = "m" }) {
              telefone geral da imobiliária, que ao menos atende. */
           const href = montarWhatsappUrl(
             pessoa.whatsapp
-              ? `https://wa.me/${String(pessoa.whatsapp).replace(/\D/g, "")}`
+              ? `https://wa.me/${numeroDoWhatsApp(pessoa.whatsapp)}`
               : widget.ctaUrl,
             `Olá, ${pessoa.nome || "tudo bem"}? Vim pelo site e gostaria de falar sobre um imóvel.`,
             numeroWhatsAppDaVitrine(dadosReais),

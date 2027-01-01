@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import { semMouse } from "../utils/noCelular";
 
 /* ── O Pix, em um lugar só ───────────────────────────────────────────────────
 
@@ -23,6 +24,10 @@ import { api } from "../api";
    A imagem chega em base64 dentro da resposta — nada é buscado de fora, o que
    mantém o código funcionando mesmo com o provedor fora do ar no instante
    seguinte, e não abre requisição a domínio de terceiro dentro do painel. */
+export const comoPagarNoPix = () => (semMouse()
+  ? "Copie o código, abra o app do seu banco e escolha Pix Copia e Cola."
+  : "Abra o app do seu banco, escolha Pix e leia o código.");
+
 export function CodigoPix({ pix }) {
   const [copiado, setCopiado] = useState(false);
   if (!pix) return null;
@@ -115,6 +120,11 @@ export const CODIGO_PIX_CSS = `
 .pix-qr {
   align-self: center; width: 168px; height: 168px; padding: 8px;
   background: #fff; border-radius: 12px; image-rendering: pixelated;
+}
+/* No celular o botao de copiar vem primeiro; o QR fica para quem paga de outro aparelho. */
+@media (max-width: 640px), (hover: none) {
+  .pix-qr { order: 1; }
+  .pix-bloco .pix-copiar { min-height: 50px; font-size: 16px; }
 }
 .pix-rotulo {
   font-size: 11px; font-weight: 700; letter-spacing: 0.08em;

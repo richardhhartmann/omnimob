@@ -25,6 +25,7 @@ import { apenasMudancas } from "../utils/atalhos";
 import { Keyboard } from "@phosphor-icons/react";
 import { FLOW, modulosDoTenant } from "../utils/modulos";
 import { formatCpfCnpj } from "../utils/masks";
+import { cabeOTour, noCelular } from "../utils/noCelular.js";
 import { SelectCustom } from "../components/SelectCustom.jsx";
 import { SecaoFlow } from "../components/flow/SecaoFlow.jsx";
 import { SecaoCobranca } from "../components/SecaoCobranca";
@@ -742,6 +743,8 @@ const TOPOLOGIA_REDES_CSS = `
   min-width: 150px; max-width: 240px; box-sizing: border-box;
   transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease, background-color .25s ease;
 }
+/* Sem isto o nome de cada rede fica escuro sobre escuro no tema claro. */
+main[data-tema="claro"] .cfg-topologia__node { background: #fff; }
 .cfg-topologia__node--omnimob {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   border: 2px solid color-mix(in srgb, var(--accent) 80%, transparent);
@@ -850,25 +853,19 @@ const TOPOLOGIA_REDES_CSS = `
   .cfg-topologia { padding: 16px; }
   .cfg-topologia__cab { flex-direction: column; }
   .cfg-topologia__legenda { justify-content: flex-start; gap: 9px; }
-  .cfg-topologia__canvas { height: 790px; }
-  /* No celular a topologia vira um "hub + grade" para nenhum card se sobrepor.
-     No desktop ela continua verdadeiramente radial, em volta da Omnimob. */
-  .cfg-topologia__node--omnimob { left: 50%; top: 9%; min-width: 148px; padding: 9px; }
-  .cfg-topologia__linhas { display: none; }
-  .cfg-topologia__grupo--social { top: 31%; }
-  .cfg-topologia__grupo--portais { top: 52%; bottom: auto; }
-  .cfg-topologia__slot { width: 45%; transform: none; }
-  .cfg-topologia__slot--esq { left: 50%; top: 19%; transform: translateX(-50%); width: 72%; }
-  .cfg-topologia__slot--sup-esq { left: 3%; top: 36%; }
-  .cfg-topologia__slot--sup-dir { right: 3%; top: 36%; }
-  .cfg-topologia__slot--dir { left: 50%; right: auto; top: 58%; transform: translateX(-50%); }
-  .cfg-topologia__slot--inf-dir { right: 3%; bottom: 12%; }
-  .cfg-topologia__slot--inf-esq { left: 3%; bottom: 12%; }
-  .cfg-topologia__node--canal { width: 100%; max-width: none; padding: 9px 34px 9px 9px; }
-  .cfg-topologia__node-texto span { font-size: 8.5px; }
-  .cfg-topologia__status { right: 20px; }
-  .cfg-topologia__ir { right: 7px; }
-  .cfg-topologia__marca { width: 28px; height: 28px; }
+  /* No celular o mapa vira lista: uma linha por canal, na ordem redes e portais.
+     Radial, os nomes saiam cortados em 8px. */
+  .cfg-topologia__canvas { height: auto; display: grid; gap: 8px; padding: 12px; }
+  .cfg-topologia__linhas, .cfg-topologia__node--omnimob { display: none; }
+  .cfg-topologia__grupo, .cfg-topologia__vivo { position: static; transform: none; justify-self: start; font-size: 11px; }
+  .cfg-topologia__grupo--portais { order: 2; margin-top: 8px; }
+  .cfg-topologia__slot, .cfg-topologia__slot--esq { position: static; width: 100%; transform: none; order: 1; }
+  .cfg-topologia__slot--dir, .cfg-topologia__slot--inf-dir, .cfg-topologia__slot--inf-esq { transform: none; order: 3; }
+  .cfg-topologia__vivo { order: 4; margin-top: 6px; }
+  .cfg-topologia__node--canal { width: 100%; max-width: none; min-height: 56px; padding: 9px 40px 9px 10px; }
+  .cfg-topologia__node-texto strong { font-size: 15px; }
+  .cfg-topologia__node-texto span { font-size: 12.5px; }
+  .cfg-topologia__status { right: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cfg-topologia__linha--ativo, .cfg-topologia__linha--recente,
@@ -947,7 +944,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
   const abas = abasVisiveis(session?.usuario?.cargo, session?.tenant?.plano, {
     podeImportar,
     temFlow: modulosDoTenant(session?.tenant).includes(FLOW),
-  });
+  }).filter((a) => a.key !== "atalhos" || !noCelular());
   const pedida = searchParams.get("ver");
   const tab = abas.some((a) => a.key === pedida) ? pedida : "MENU";
   const setTab = (proxima) => setSearchParams(proxima === "MENU" ? {} : { ver: proxima });
@@ -1023,7 +1020,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
   const [cepLoading, setCepLoading] = useState(false);
   const [logoUploading, setLogoUploading] = useState(false);
   const [logoMsg, setLogoMsg] = useState("");
-  const loadedRef = useRef(false);
+  const loadedRef = useRef(null); // o formulário como veio do servidor
   const debounceRef = useRef(null);
 
   // ── Redes Sociais ──
@@ -1318,7 +1315,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
     if (!tenantSlug) return;
     api.getTenantProfile(tenantSlug)
       .then((t) => {
-        setForm({
+        loadedRef.current = {
           name: t.name || "",
           cnpj: formatCpfCnpj(t.cnpj),
           creci: t.creci || "",
@@ -1344,16 +1341,17 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
           horarioAtendimento: Array.isArray(t.horarioAtendimento) ? t.horarioAtendimento : [],
           inatividadeMin: t.inatividadeMin ?? null,
           aparecerNasVitrines: Boolean(t.aparecerNasVitrines),
-        });
+        };
+        setForm(loadedRef.current);
         setPlano(t.plano || "BASICO");
-        loadedRef.current = true;
       })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [tenantSlug]);
 
   useEffect(() => {
-    if (!loadedRef.current || !tenantSlug) return;
+    // Abrir a tela não é editar: o que acabou de chegar não se grava de volta.
+    if (!loadedRef.current || form === loadedRef.current || !tenantSlug) return;
     if (debounceRef.current) clearTimeout(debounceRef.current);
     setSaveStatus("idle");
     debounceRef.current = setTimeout(async () => {
@@ -1546,7 +1544,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
             fica: ele muda a cada gravação, e a faixa não o redesenharia — o
             slot de ação dela é fixado junto com o título. */}
         <div data-tour="config-secao" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "16px", flexWrap: "wrap" }}>
-          <div style={{ minHeight: "24px", marginBottom: "20px" }}>{saveIndicator}</div>
+          <div className="cfg-salvo" style={{ minHeight: "24px", marginBottom: "20px" }}>{saveIndicator}</div>
         </div>
 
         {/* ── Conteúdo da seção ───
@@ -1570,7 +1568,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
             <Campo label="Slogan" hint="Frase exibida na vitrine pública abaixo do nome.">
               <input style={inputStyle} value={form.slogan} onChange={(e) => set("slogan", e.target.value)} placeholder="Ex: Seu lar ideal com segurança e confiança." />
             </Campo>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: noCelular() ? "1fr" : "1fr 1fr", gap: "12px" }}>
               <Campo label="CNPJ ou CPF">
                 <input style={inputStyle} value={form.cnpj} onChange={(e) => set("cnpj", formatCpfCnpj(e.target.value))} placeholder="CPF, se você é autônomo" inputMode="numeric" />
               </Campo>
@@ -1777,13 +1775,13 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
 
           {/* Fica no Perfil porque é uma preferência de QUEM está logado, não
               da imobiliária: o reinício vale só para o próprio usuário. */}
-          <Secao cor="var(--accent)" titulo="Tour guiado" icone={
+          {cabeOTour() ? <Secao cor="var(--accent)" titulo="Tour guiado" icone={
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="10" /><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
             </svg>
           }>
             <ReverTour tenantSlug={tenantSlug} />
-          </Secao>
+          </Secao> : null}
           </>)}
 
           {tab === "aparencia" && (
@@ -1907,7 +1905,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
             />
           </Secao>
             </div>
-            <div style={{ width: "280px", flexShrink: 0 }}>
+            <div style={{ width: noCelular() ? "100%" : "280px", flexShrink: 0 }}>
               <BrandPreview form={form} />
             </div>
           </div>
@@ -2161,7 +2159,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
                     {/* Em teste o selo precisa dizer as duas coisas: o produto é
                         o Premium inteiro, mas ninguém pagou por ele ainda. Só
                         "Premium" faria a pessoa achar que já é cliente. */}
-                    <span style={{ fontSize: "13px", fontWeight: 700, color: atual.cor, background: `${atual.cor}22`, border: `1px solid ${atual.cor}55`, padding: "4px 12px", borderRadius: "999px" }}>
+                    <span className="ds-plano" style={{ "--plano": atual.cor, margin: 0, fontSize: "13px", padding: "4px 12px" }}>
                       {emTrial ? `${atual.nome} · Teste` : atual.nome}
                     </span>
                   </div>
@@ -2174,9 +2172,9 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
 
                   {emTrial && (
                     <p style={{ margin: 0, fontSize: "12.5px", color: "var(--text-muted)", lineHeight: 1.6, padding: "12px 14px", borderRadius: "12px", background: "rgba(212,175,55,0.08)", border: "1px solid rgba(212,175,55,0.22)" }}>
-                      Você está testando o <strong style={{ color: "#d4af37" }}>{atual.nome}</strong> sem
+                      Você está testando o <strong style={{ color: "var(--accent)" }}>{atual.nome}</strong> sem
                       pagar nada — os recursos são os mesmos que a assinatura desse plano entrega.
-                      Para assinar (ou trocar de plano), use o botão de teste no menu lateral{cobranca?.diasRestantes != null ? ` (faltam ${cobranca.diasRestantes} dia${cobranca.diasRestantes === 1 ? "" : "s"})` : ""}.
+                      Para assinar (ou trocar de plano), use o botão de teste no menu{cobranca?.diasRestantes != null ? ` (faltam ${cobranca.diasRestantes} dia${cobranca.diasRestantes === 1 ? "" : "s"})` : ""}.
                     </p>
                   )}
 

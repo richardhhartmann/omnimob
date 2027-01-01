@@ -272,6 +272,8 @@ export function MenuDoPerfil({
   }
 
   return createPortal(
+    <>
+    <div className="folha-veu" onClick={aoFechar} aria-hidden="true" />
     <div
       className="mp-balao"
       ref={caixaRef}
@@ -444,7 +446,8 @@ export function MenuDoPerfil({
         rotulo="Sair"
         aoClicar={() => { aoFechar(); aoSair(); }}
       />
-    </div>,
+    </div>
+    </>,
     document.body,
   );
 }

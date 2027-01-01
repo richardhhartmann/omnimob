@@ -704,6 +704,10 @@ function useArrastarAoLado(raiz, pegarPuck) {
          quadro, a soltura foi na prancheta por definição e não há o que
          cancelar. */
       if (solto.origem === "gaveta" && deFora && evento && !soltouNaPrancheta(evento)) {
+        /* Dedo que não andou é o clique que ARMA a peça (`useColocarAoClicar`),
+           e não um arrasto abandonado: a espera abaixo tiraria da página a peça
+           que o clique seguinte acabou de pôr. Aparecia em aparelho lento. */
+        if (Math.hypot(evento.clientX - solto.x, evento.clientY - solto.y) < DISTANCIA_MINIMA) return;
         aoNascer(solto.antes, (nova) => mudarConteudo((conteudo) => removerPeca(conteudo, nova)));
         return;
       }

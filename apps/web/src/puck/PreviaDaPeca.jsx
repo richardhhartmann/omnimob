@@ -4,6 +4,7 @@ import { WIDGET_LIBRARY } from "../components/builder/data/biblioteca.jsx";
 import { alternarPecaArmada, assinarPecaArmada, pecaArmada } from "./pecaArmada.js";
 import { ensaiarPeca } from "./ensaioDaPeca.jsx";
 import { contarTipo } from "./agrupar.js";
+import { semMouse } from "../utils/noCelular.js";
 
 const usarPuck = createUsePuck();
 
@@ -176,7 +177,7 @@ export function CartaoDaGaveta({ children, name }) {
     >
       <span className="puck-cartao__previa" aria-hidden="true">{previa}</span>
       {children}
-      {armada ? <em className="puck-cartao__dica">Clique na página para colocar · Esc cancela</em> : null}
+      {armada ? <em className="puck-cartao__dica">{semMouse() ? "Toque na página para colocar" : "Clique na página para colocar · Esc cancela"}</em> : null}
     </div>
   );
 }

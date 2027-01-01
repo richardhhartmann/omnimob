@@ -17,6 +17,7 @@ import { SITE, useSeo } from "../utils/seo";
 import { esquemaDaTrilha, esquemaDoImovel, useDadosEstruturados } from "../utils/dadosEstruturados";
 import { caminhoDaRegiao, regiaoDoImovel } from "../utils/regioes";
 import { atributosDaFoto, urlNaLargura } from "../utils/imagemResponsiva";
+import { numeroDoWhatsApp } from "../utils/masks.js";
 
 /* Quanto da tela cada foto ocupa — ver `utils/imagemResponsiva.js`. O palco tem
    a largura da coluna de 1200px menos o respiro; a sugestão, a da `.sug-grid`. */
@@ -302,7 +303,7 @@ export function ShowcasePropertyPage({ slugFixo, isolada = false }) {
 
   const headerWhatsappHref = linkWhatsApp({ ...tenant, name: tenant?.name || tenantSlug });
   const whatsappHref = tenant?.whatsapp && property
-    ? `https://wa.me/${String(tenant.whatsapp).replace(/\D/g, "")}?text=${encodeURIComponent(`Olá, tenho interesse no imóvel "${property?.title}" (${property?.city}/${property?.state}).`)}`
+    ? `https://wa.me/${numeroDoWhatsApp(tenant.whatsapp)}?text=${encodeURIComponent(`Olá, tenho interesse no imóvel "${property?.title}" (${property?.city}/${property?.state}).`)}`
     : null;
 
   const andamentoLabel = { PRONTO_PARA_MORAR: "Pronto para morar", EM_CONSTRUCAO: "Em construção" }[property?.andamento];
@@ -455,6 +456,8 @@ export function ShowcasePropertyPage({ slugFixo, isolada = false }) {
         .prop-campo::placeholder { color: var(--text-muted); opacity: 0.75; }
         .prop-campo:focus { border-color: var(--accent); background: rgba(255,255,255,0.08); }
         .prop-campo--area { resize: vertical; min-height: 80px; }
+        /* Abaixo de 16px o iPhone amplia a tela ao tocar no campo. */
+        @media (max-width: 640px) { .prop-campo { font-size: 16px; } }
 
         /* ── Blocos da ficha ── */
         .prop-stat, .prop-bloco, .prop-comodidade {
@@ -817,9 +820,9 @@ export function ShowcasePropertyPage({ slugFixo, isolada = false }) {
                   <p className="prop-aside__titulo">{ligacao ? "Ligamos para você" : "Gostou deste imóvel?"}</p>
                   <p className="prop-aside__sub">{ligacao ? "Deixe seu telefone e a imobiliária liga no melhor horário." : "Preencha e nossa equipe entrará em contato."}</p>
                 </div>
-                <input className="prop-campo" placeholder="Seu nome" value={interestForm.name} onChange={(e) => setInterestForm((p) => ({ ...p, name: e.target.value }))} />
-                {ligacao ? null : <input className="prop-campo" type="email" placeholder="E-mail" value={interestForm.email} onChange={(e) => setInterestForm((p) => ({ ...p, email: e.target.value }))} />}
-                <input className="prop-campo" placeholder="WhatsApp / Telefone" value={interestForm.phone} onChange={(e) => setInterestForm((p) => ({ ...p, phone: e.target.value }))} />
+                <input className="prop-campo" placeholder="Seu nome" autoComplete="name" value={interestForm.name} onChange={(e) => setInterestForm((p) => ({ ...p, name: e.target.value }))} />
+                {ligacao ? null : <input className="prop-campo" type="email" placeholder="E-mail" autoComplete="email" value={interestForm.email} onChange={(e) => setInterestForm((p) => ({ ...p, email: e.target.value }))} />}
+                <input className="prop-campo" type="tel" placeholder="WhatsApp / Telefone" autoComplete="tel" value={interestForm.phone} onChange={(e) => setInterestForm((p) => ({ ...p, phone: e.target.value }))} />
                 {ligacao ? null : <textarea className="prop-campo prop-campo--area" placeholder="Mensagem (opcional)" value={interestForm.message} onChange={(e) => setInterestForm((p) => ({ ...p, message: e.target.value }))} rows={3} />}
 
                 {/* Agendar visita: abre data + período dentro do mesmo formulário.

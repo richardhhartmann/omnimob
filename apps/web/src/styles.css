@@ -1333,7 +1333,7 @@ html[data-tema-painel="claro"] .seq-marca { background: rgba(15,23,42,0.08); }
   font-size: 11px; font-weight: 800;
   background: rgba(255,255,255,0.07); color: inherit;
 }
-.seq-item.is-marcado .seq-marca { background: var(--ed-accent, var(--ed-accent, #d4af37)); color: var(--ed-accent-tinta, #0b0b12); }
+.seq-item.is-marcado .seq-marca { background: var(--ed-accent, var(--ed-accent, #d4af37)); color: var(--ed-accent-tinta, #0b0b12) !important; }
 .seq-acoes { display: flex; align-items: center; gap: 8px; }
 .seq-conta { margin-right: auto; font-size: 12px; opacity: 0.6; }
 
@@ -2350,6 +2350,14 @@ html {
   scroll-behavior: smooth;
 }
 
+/* O relatório em PDF no iPhone e no iPad (`utils/exportar.js`): no papel, só a folha. */
+.folha-de-impressao { display: none; }
+@media print {
+  .folha-de-impressao { display: block; }
+  body:has(> .folha-de-impressao) { background: #fff; }
+  body:has(> .folha-de-impressao) > :not(.folha-de-impressao) { display: none !important; }
+}
+
 ::selection {
   background: var(--accent);
   color: var(--accent-tinta, #fff);
@@ -2641,7 +2649,7 @@ main[data-tema="claro"] .input-scroll::-webkit-scrollbar-thumb:hover { backgroun
 /* A caixa do modal de divulgação: fundo por tema, e não cravado no JSX. */
 .divulgar-caixa { background: rgba(18, 18, 30, 0.99); color: var(--text-main, #f1f5f9); }
 html[data-tema-painel="claro"] .divulgar-caixa,
-main[data-tema="claro"] .divulgar-caixa { background: #ffffff; color: #0f172a; box-shadow: 0 30px 70px -30px rgba(15, 23, 42, 0.35); }
+main[data-tema="claro"] .divulgar-caixa { --text-main: #0f172a; --text-muted: #64748b; background: #ffffff; color: #0f172a; box-shadow: 0 30px 70px -30px rgba(15, 23, 42, 0.35); }
 
 /* Cartão do imóvel na lista (PropertyList): preço, fichas e rodapé. Eram
    estilos inline com branco cravado — invisíveis no tema claro. */
@@ -2689,8 +2697,9 @@ main[data-tema="claro"] .lista-rodape { background: rgba(15, 23, 42, 0.04); }
   animation: divulgar-ring-flow 3.5s ease infinite;
 }
 
-/* Varinha de IA DENTRO do contorno da descrição (revela no hover). */
-.divulgar-desc-ia {
+/* Varinha de IA DENTRO do contorno da descrição (revela no hover).
+   Duas classes para vencer o `.ds-shell button { position: relative }`. */
+.divulgar-desc .divulgar-desc-ia {
   position: absolute;
   right: 6px;
   bottom: 6px;
@@ -2717,7 +2726,7 @@ main[data-tema="claro"] .lista-rodape { background: rgba(15, 23, 42, 0.04); }
   transform: scale(1) translateY(0);
 }
 
-.divulgar-desc-ia:disabled {
+.divulgar-desc .divulgar-desc-ia:disabled {
   cursor: default;
   opacity: .5;
 }
@@ -5165,6 +5174,12 @@ html[data-tema-painel="claro"] .sel-menu {
   color: var(--text-main);
   box-shadow: none;
 }
+/* Abaixo de 16px o iPhone amplia a tela ao tocar no campo. */
+@media (max-width: 640px) {
+  .widget-property-search select,
+  .widget-finance select,
+  .widget-finance input { font-size: 16px; }
+}
 
 .widget-property-search__button {
   width: auto;
@@ -5720,10 +5735,10 @@ html[data-tema-painel="claro"] .sel-menu {
 .ds-shell .lead-perda__opcao {
   width: auto; padding: 5px 11px; border-radius: 999px;
   font-size: 12px; font-weight: 500; white-space: nowrap;
-  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); color: var(--text-muted);
+  background: var(--sup-04, rgba(255,255,255,0.04)); border: 1px solid var(--linha-10, rgba(255,255,255,0.1)); color: var(--text-muted);
   box-shadow: none; transform: none; cursor: pointer;
 }
-.ds-shell .lead-perda__opcao:hover { color: var(--text-main); background: rgba(255,255,255,0.07); box-shadow: none; transform: none; }
+.ds-shell .lead-perda__opcao:hover { color: var(--text-main); background: var(--sup-07, rgba(255,255,255,0.07)); box-shadow: none; transform: none; }
 .ds-shell .lead-perda__opcao.is-ativo {
   color: #fca5a5; background: rgba(248,113,113,0.18); border-color: rgba(248,113,113,0.5);
 }
@@ -5737,7 +5752,7 @@ html[data-tema-painel="claro"] .sel-menu {
   width: auto; padding: 8px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
   box-shadow: none; transform: none;
 }
-.ds-shell .lead-perda__cancelar { background: transparent; border: 1px solid rgba(255,255,255,0.12); color: var(--text-muted); }
+.ds-shell .lead-perda__cancelar { background: transparent; border: 1px solid var(--linha-12, rgba(255,255,255,0.12)); color: var(--text-muted); }
 .ds-shell .lead-perda__confirmar { background: rgba(248,113,113,0.22); border: 1px solid rgba(248,113,113,0.5); color: #fca5a5; }
 .ds-shell .lead-perda__confirmar:disabled { opacity: 0.45; cursor: not-allowed; }
 
@@ -6433,7 +6448,10 @@ html[data-tema-painel="claro"] .sel-menu {
 .api-cab-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
 /* ── Endereços ── */
+.api-lista > summary { display: none; }
 .api-grupo { margin-top: 14px; }
+/* A margem do texto de cima não se junta com a de dentro do <details>. */
+@media (min-width: 641px) { .api-lista > .api-grupo:first-of-type { margin-top: 2px; } }
 /* No escuro o agrupamento se lê pelo espaçamento; sobre fundo claro o olho
    perde a costura e os grupos viram uma lista só. Uma linha à esquerda basta. */
 main[data-tema="claro"] .api-grupo { border-left: 2px solid var(--linha-08); padding-left: 12px; }
@@ -6971,7 +6989,7 @@ main[data-tema="claro"] .glass-panel {
    da folha. Dentro dela mandam a regra generica de `input` (escura, o padrao da
    vitrine) e o bloco de `.showcase-theme-light` logo abaixo.
    (Sem crases nestes comentarios: convencao do arquivo.) */
-main[data-tema="claro"] input:not(.showcase-body input),
+main[data-tema="claro"] input:not(.showcase-body input, [type="checkbox"], [type="radio"]),
 main[data-tema="claro"] select:not(.showcase-body select),
 main[data-tema="claro"] textarea:not(.showcase-body textarea) {
   background: #ffffff;
@@ -7709,7 +7727,7 @@ html[data-tema-painel="claro"] {
 main[data-tema="claro"] {
   --add-foto-borda: rgba(15, 23, 42, 0.18);
   --add-foto-fundo: rgba(15, 23, 42, 0.02);
-  --add-foto-cor: #94a3b8;
+  --add-foto-cor: #64748b;
 }
 main[data-tema="claro"] .pf-add-foto:not(.is-disabled):hover {
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
@@ -8036,6 +8054,37 @@ main[data-tema="claro"] :is([style^="color: rgb(148, 163, 184)"], [style*="; col
 html[data-tema-painel="claro"] .error { color: #b91c1c; }
 html[data-tema-painel="claro"] .pfb__abrir { color: #6d28d9; }
 html[data-tema-painel="claro"] .lead-atend__marca--alerta { color: #a16207; }
+main[data-tema="claro"] :is([style^="color: rgb(96, 165, 250)"], [style*="; color: rgb(96, 165, 250)"]) { color: #1d4ed8 !important; }
+
+/* As mesmas famílias quando a cor mora numa CLASSE. Pela raiz, e não pelo `main`:
+   metade destas mensagens aparece em janela, que sai por portal. Classe nova em
+   tom claro entra aqui. */
+html[data-tema-painel="claro"] :is(
+  .ia-erro, .cel-erro, .ci-erro, .bg-erro, .aj-erro, .dv-erro, .tv-falha, .flow-contrato__erro, .sup-aviso--erro, .imp-numeros .is-erro,
+  .lead-perda__opcao.is-ativo, .lead-perda__confirmar, .pfb__remover, .api-metodo.is-delete, .api-chave__selo, .api-chave__revogar,
+  .api-hook__acoes .is-perigo, .canal__risco strong, .flow-btn-fantasma.is-perigo, .flow-regua__perder:hover, .rsc-descartar:hover,
+  :is(.flow-docs__acoes, .flow-modelo__acoes, .flow-fonte__acoes) .is-perigo:hover
+) { color: #b91c1c !important; }
+html[data-tema-painel="claro"] :is(
+  .pfb__aprox, .int-item__aprox, .imp-aviso, .imp-senhas strong, .api-metodo.is-post, .api-nova__cab strong, .api-escopo-item em,
+  .ci-selo.is-auto, .rsc-item__fotos, .funil-cartao__alerta, .flow-parte__falta, .flow-docs__obs, .flow-valid__corpo em, .flow-setor__corpo em,
+  .flow-chip-filtro.is-on, .tv-botao.is-aguardando, .dv-tag, .dv-aviso, .dv-status--pendente
+) { color: #a16207 !important; }
+html[data-tema-painel="claro"] :is(
+  .canal__selo.is-on, .ci-selo.is-on, .imp-ok, .sup-aviso--ok, .api-metodo.is-get, .api-escopo.is-livre, .int-acao--whats,
+  .dv-status--ativo, .tv-eyebrow--menta, .tv-plano__economia
+) { color: #047857 !important; }
+html[data-tema-painel="claro"] .api-metodo.is-put { color: #1d4ed8; }
+html[data-tema-painel="claro"] .int-bloco__cabeca { color: #6d28d9; }
+html[data-tema-painel="claro"] .int-item { background: rgba(255, 255, 255, 0.7); border-color: rgba(15, 23, 42, 0.08); }
+html[data-tema-painel="claro"] .sup-aviso--alerta { color: #be185d; }
+html[data-tema-painel="claro"] :is(.mp-nota, .pa-publicar small, .pix-prazo, .pix-espera, .pix-oferta__texto small, .pgto-aba:not(.is-on)) { color: #475569; }
+html[data-tema-painel="claro"] .pix-oferta__btn { color: #0f172a; background: rgba(15, 23, 42, 0.05); border-color: rgba(15, 23, 42, 0.16); }
+/* Etiqueta que traz a própria cor (chamado, contrato, plano): a mesma, escurecida. */
+html[data-tema-painel="claro"] :is(.sup-selo, .flow-contrato__status) { color: color-mix(in srgb, var(--cor) 62%, #0f172a); }
+html[data-tema-painel="claro"] .ds-plano { color: color-mix(in srgb, var(--plano) 62%, #0f172a); }
+/* Dica já é cinza. A opacidade por cima a abaixa um tom no escuro; no claro, apaga. */
+main[data-tema="claro"] :is([style*="color: var(--text-muted)"][style*="opacity: 0."]:not(button), .gr-vazio small) { opacity: 1 !important; }
 
 /* ═══ MENU DO PERFIL ═════════════════════════════════════════════════════════
    O balão que sobe do rodapé da barra lateral, e os dois modais que ele abre.
@@ -8275,7 +8324,7 @@ html[data-tema-painel="claro"] .lead-atend__marca--alerta { color: #a16207; }
 
 /* Em tela de toque não existe hover: escondê-lo tornaria o menu inalcançável. */
 @media (hover: none) and (pointer: coarse) {
-  .mkb { opacity: 1; }
+  .ds-shell .mkb, .mkb { opacity: 1; }
 }
 
 /* ── O balão ────────────────────────────────────────────────────────────────
@@ -8725,13 +8774,15 @@ html[data-tema-painel="claro"] .aj-caixa strong { color: #1e1b2e; }
 
 /* Os cinzas-lilás do escuro (#a9a3ba, #7c748f, #6f6883) são claros demais sobre
    branco — viram lavanda apagada e o texto de apoio some. */
-html[data-tema-painel="claro"] .aj-caixa [style*="#a9a3ba"],
-html[data-tema-painel="claro"] .aj-caixa [style*="#7c748f"],
-html[data-tema-painel="claro"] .aj-caixa [style*="#6f6883"] { color: #6b6480 !important; }
+html[data-tema-painel="claro"] .aj-caixa :is(
+  .aj-subtitulo, .aj-vazio, .aj-rotulo, .aj-nota, .aj-dica, .aj-link, .aj-feito__texto, .aj-legal a, .aj-anexos > small,
+  .aj-opcao__texto small, .aj-tipo__texto small, .aj-print-caixa__texto small, .aj-print-pedir small
+) { color: #6b6480; }
 
 /* O dourado da marca precisa escurecer: #d4af37 sobre branco é quase ilegível. */
-html[data-tema-painel="claro"] .aj-caixa [style*="#d4af37"] { color: #8a6d10 !important; }
-html[data-tema-painel="claro"] .aj-caixa [style*="#c4b5fd"] { color: #6d28d9 !important; }
+html[data-tema-painel="claro"] .aj-caixa :is(.aj-eyebrow, .aj-feito__protocolo span) { color: #8a6d10; }
+html[data-tema-painel="claro"] .aj-caixa :is(.aj-nota code, .aj-opcao__texto em, .aj-feito__texto a, .aj-voltar) { color: #6d28d9; }
+html[data-tema-painel="claro"] .aj-caixa .aj-feito__protocolo code { color: #1e1b2e; }
 
 html[data-tema-painel="claro"] .aj-caixa .aj-fechar {
   background: rgba(124, 58, 237, 0.1); color: #6d28d9;
@@ -8743,7 +8794,7 @@ html[data-tema-painel="claro"] .aj-caixa .aj-fechar:hover {
 /* Cartões de escolha e campos. O roxo a 7% sobre preto é um véu; sobre branco
    precisa de mais corpo para o cartão existir. */
 html[data-tema-painel="claro"] .aj-opcao,
-html[data-tema-painel="claro"] .aj-caixa button:not(.aj-fechar):not(.aj-enviar) {
+html[data-tema-painel="claro"] .aj-caixa button:not(.aj-fechar, .aj-btn--primario, .aj-link, .aj-voltar, .aj-miniatura button) {
   background: rgba(124, 58, 237, 0.05);
   border-color: rgba(124, 58, 237, 0.18);
   color: #2a2536;
@@ -10158,7 +10209,7 @@ html[data-tema-painel="claro"] .ea-tela__rota { background: rgba(15, 23, 42, 0.0
 
 /* ── Botões e elementos compartilhados ─────────────────────────────────────── */
 
-.ds-shell .flow-btn-fantasma {
+:is(.ds-shell, .mdl-cartao) .flow-btn-fantasma {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 8px 13px; border-radius: 9px;
   font-size: 12.5px; font-weight: 600; font-family: inherit;
@@ -10168,7 +10219,7 @@ html[data-tema-painel="claro"] .ea-tela__rota { background: rgba(15, 23, 42, 0.0
   box-shadow: none; transform: none; width: auto;
   transition: background 0.15s ease, color 0.15s ease;
 }
-.ds-shell .flow-btn-fantasma:hover:not(:disabled) {
+:is(.ds-shell, .mdl-cartao) .flow-btn-fantasma:hover:not(:disabled) {
   background: var(--sup-09, rgba(255, 255, 255, 0.09));
   color: var(--text-main); box-shadow: none; transform: none;
 }
@@ -10501,7 +10552,7 @@ main[data-tema="claro"] .funil {
 .funil-cartao.is-parado { border-left: 2px solid #f59e0b; }
 
 .ds-shell .funil-cartao__corpo {
-  display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left;
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; text-align: left; color: var(--text-main);
   padding: 10px 11px 8px; border: 0; background: transparent;
   box-shadow: none; transform: none; cursor: inherit; font-family: inherit;
 }
@@ -10621,7 +10672,7 @@ main[data-tema="claro"] .funil {
   font-size: 11.5px; font-weight: 600; color: var(--text-muted);
 }
 .ds-shell .flow-regua__perder:hover:not(:disabled) { background: rgba(239, 68, 68, 0.1); color: #f87171; box-shadow: none; transform: none; }
-.flow-regua__perdido { margin-left: auto; font-size: 12px; color: #94a3b8; font-style: italic; }
+.flow-regua__perdido { margin-left: auto; font-size: 12px; color: var(--text-muted); font-style: italic; }
 
 /* ── O que falta para fechar ───────────────────────────────────────────────── */
 
@@ -13175,7 +13226,7 @@ button.mpx-acao-texto:focus-visible {
 .puck-publicar {
   display: inline-flex; align-items: center; justify-content: center;
   width: auto; height: 32px; padding: 0 16px; border-radius: 8px; border: 0;
-  background: var(--ed-accent, #d4af37); color: #fff; cursor: pointer;
+  background: var(--ed-accent, #d4af37); color: var(--ed-accent-tinta, #fff); cursor: pointer;
   font-family: inherit; font-size: 13px; font-weight: 600; white-space: nowrap;
   transform: none; box-shadow: none;
 }
@@ -13507,6 +13558,48 @@ html[data-tema-painel="claro"] .puck-conflito strong { color: #450a0a; }
    levava embora a barra com o Publicar. */
 .puck-caixa [class*="PuckLayout_"],
 .puck-caixa [class*="PuckLayout-inner"] { height: 100%; }
+
+/* No celular o Puck põe a prancheta em cima e os painéis embaixo, e os dois
+   dividem a altura da caixa: sem passá-la adiante, a prancheta ficava com zero. */
+.puck-caixa > .Puck { flex: 1 1 0; min-width: 0; min-height: 0; }
+
+/* 637px é onde o Puck troca para o desenho de celular. Ali a página já aparece no
+   tamanho do aparelho, então o zoom sai, e com um painel aberto a linha das telas dá
+   o lugar dela à prancheta. */
+@media (max-width: 637px) {
+  .puck-caixa [class*="ViewportControls-divider"],
+  .puck-caixa [class*="ViewportControls-divider"] ~ *,
+  .puck-caixa [class*="PuckLayout--leftSideBarVisible"] [class*="PuckCanvas-controls"] { display: none !important; }
+  .puck-caixa [class*="PuckCanvas-controls"] { padding-bottom: 0; }
+  .puck-caixa [class*="PuckCanvas_"] { padding-inline: 8px; }
+  .puck-caixa [class*="ComponentList-content"] > [class*="_Drawer_"] { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .puck-caixa [class*="ComponentList-title"],
+  .puck-caixa [class*="Layer-clickable"] { min-height: 42px; }
+  .puck-caixa [class*="ComponentList-title"] { align-items: center; }
+  .puck-caixa [class*="NavItem-link"] { width: 84px; }
+
+  /* O Publicar fica à vista, e não atrás da seta que o Puck põe ao lado do título. */
+  .puck-caixa [class*="PuckHeader-inner"] { display: block; padding: 8px 12px; }
+  .puck-caixa :is([class*="PuckHeader-toggle"], [class*="PuckHeader-title"], [class*="PuckHeader-menuButton"]) { display: none; }
+  .puck-caixa [class*="_MenuBar_"] { display: block; position: static; margin: 0; padding: 0; border: 0; background: none; }
+  .puck-caixa [class*="MenuBar-inner"] { flex-wrap: nowrap; gap: 8px; }
+  .puck-caixa [class*="MenuBar-history"] button { width: 42px; height: 42px; }
+  .puck-caixa .puck-situacao { min-width: 0; margin-right: auto; white-space: normal; line-height: 1.25; }
+  .puck-caixa .puck-visualizar { display: none; }
+  .puck-caixa .puck-publicar { height: 42px; }
+  .puck-caixa .puck-menu .puck-menu__abrir { width: 42px; height: 42px; border-color: transparent; }
+  body > .puck-menu__lista { left: 8px; right: 8px !important; width: auto; }
+  body > .puck-menu__lista button { padding-block: 13px; }
+  .puck-caixa .puck-gaveta { inset: 0; width: auto; border: 0; border-radius: 0; }
+  .puck-caixa .puck-gaveta .puck-gaveta__topo button { width: 44px; height: 44px; margin: -6px -8px -6px 0; font-size: 24px; }
+  .puck-caixa .puck-gaveta__corpo > p { font-size: 13px; }
+  .puck-caixa .puck-gaveta__item em { font-size: 12.5px; }
+  .puck-caixa :is(.puck-recado, .puck-avisos) { bottom: 84px; width: max-content; max-width: calc(100% - 24px); }
+}
+/* A barra da peça mora dentro do quadro da página: quem diz que é dedo é o ponteiro. */
+@media (hover: none) and (pointer: coarse) {
+  [class*="ActionBarAction_"] { min-width: 42px; min-height: 42px; justify-content: center; }
+}
 
 /* Em notebook os paineis estreitam e a pagina encosta neles: com as medidas do
    Puck ela aparecia a 47% do tamanho em 1366px. Arrastar a borda do painel
@@ -14883,9 +14976,10 @@ ul:has(> [data-puck-layer-tree-id]):not([data-puck-layer-tree-id] ul) {
   color: var(--accent-tinta, #fff); background: var(--accent);
 }
 .btn-novo:hover { background: var(--accent-hover); }
-html[data-tema-painel="claro"] .modal-cartao .btn-secundario:not(.is-perigo) { color: #334155; }
+html[data-tema-painel="claro"] .modal-cartao :is(.btn-secundario, .flow-btn-fantasma):not(.is-perigo) { color: #334155; }
 .acoes-relatorio { display: flex; gap: 2px; margin-left: auto; }
 .campo-periodo-par { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.campo-periodo-atalhos { display: inline-flex; gap: 8px; }
 .campo-periodo { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); }
 .campo-periodo input { width: auto; padding: 7px 10px; border-radius: 8px; font-size: 13px; }
 .nota-relatorio { margin: 12px 2px 0; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
@@ -15112,6 +15206,8 @@ html[data-tema-painel="claro"] :is(.mkb-balao, .mp-balao, .mp-flutuante) { --rea
      aba, item de menu e caixa de marcar ficam com o cursor normal. O !important
      vence o `cursor: pointer` inline das telas antigas (são centenas). O
      desabilitado segue com o "proibido", e quem se arrasta segue com a mão.
+     O link VESTIDO de item ou de botão (Editar Página, Ver Página, os do menu do
+     perfil) entra pela classe: só a tag dele é de link.
    · Botão não sobe nem encolhe. A resposta ao hover é o fundo.
    · Botão de ação secundária não tem contorno nem fundo (o "ghost" do shadcn):
      o fundo só aparece no hover, na cor do próprio texto. Isso mora em cada
@@ -15139,6 +15235,7 @@ html[data-tema-painel] :is(
   button, [role="button"], [role="tab"], [role^="menuitem"], [role="option"],
   [role="switch"], [role="checkbox"], [role="radio"], summary, label, select,
   input:is([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"]),
+  a:is(.ds-item, .mp-linha, .aj-opcao, .aj-btn, .dv-btn, .button-secondary),
   [style*="cursor: pointer"]
 ):not(:disabled, [aria-disabled="true"], [draggable="true"], [aria-roledescription]) {
   cursor: default !important;

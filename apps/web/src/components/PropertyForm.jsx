@@ -14,13 +14,15 @@ import { SelectCustom } from "./SelectCustom.jsx";
 import { overlay360 } from "../utils/cloudinaryOverlay.js";
 import { spawnRipple } from "../utils/rippleDrop.js";
 import { GradeDeMenu } from "./GradeDeMenu.jsx";
-import { shareWhatsapp } from "../utils/shareWhatsapp.js";
+import { compartilhar, shareWhatsapp } from "../utils/shareWhatsapp.js";
+import { MenuDeCanto } from "./MenuDeCanto.jsx";
+import { noCelular, semMouse } from "../utils/noCelular.js";
 import { gerarArteDeStatus } from "../utils/arteParaStatus.js";
 import { uploadToCloudinary } from "../utils/uploadToCloudinary";
 import { IconeCheck, IconeX } from "./Icones.jsx";
 import { PublicandoImovel } from "./PublicandoImovel.jsx";
 import { PORTAIS, IDS_PORTAIS, portaisDoImovel } from "../utils/portais.js";
-import { Armchair, WarningCircle, X } from "@phosphor-icons/react";
+import { Armchair, ArrowLeft, ArrowRight, ClockCounterClockwise, CubeFocus, Star, Trash, WarningCircle, X } from "@phosphor-icons/react";
 import {
   PARAMETRO_RASCUNHO, avisoDeFotos, novaChaveDeRascunho, rotuloDoRascunho, valeGuardar,
 } from "../utils/rascunhoImovel";
@@ -346,7 +348,7 @@ function AtributosSection({ atributos, selecionados, onChange, disabled }) {
             <span style={{ display: "block", fontSize: "12.5px", fontWeight: "600", color: "var(--text-muted)", marginBottom: "8px" }}>
               {grupo}
             </span>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: "8px" }}>
+            <div className="pf-marcas" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: "8px" }}>
               {itens.map((atr) => {
                 const checked = selecionados.includes(atr.id);
                 return (
@@ -530,7 +532,7 @@ function PropertyPreviewCard({ form, previewItems, cardRef }) {
    campo + mensagem de erro; só o input deixaria o nome do campo no escuro. */
 function Field({ label, children, hint, required, error, tourId }) {
   return (
-    <div data-tour={tourId} style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+    <div data-tour={tourId} data-erro={error ? "" : undefined} style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
       <label style={{ fontSize: "12px", fontWeight: "600", color: "var(--text-muted)" }}>
         {label}
         {required && <span style={{ color: "#ef4444", marginLeft: "4px" }} title="Campo obrigatório">*</span>}
@@ -933,12 +935,24 @@ function PhotoGrid({ images, onRemove, onReorder, addInputId, showAddCard, disab
 
   if (!images.length) return null;
 
+  const toque = semMouse();
+  const podeMobiliar = (img) => onMobiliar && !disabled && !img.mobiliada && !img.is360 && !ehEquirect(ratios[img.id]);
+  const pode360 = (img) => allow360 && (img.is360 || ehEquirect(ratios[img.id]));
+  const acoesDaFoto = (img, i) => [
+    i > 0 && { key: "capa", Icone: Star, rotulo: "Usar como capa", aoClicar: () => onReorder(i, 0) },
+    i > 0 && { key: "antes", Icone: ArrowLeft, rotulo: "Mover para antes", aoClicar: () => onReorder(i, i - 1) },
+    i < images.length - 1 && { key: "depois", Icone: ArrowRight, rotulo: "Mover para depois", aoClicar: () => onReorder(i, i + 1) },
+    podeMobiliar(img) && { key: "mobiliar", Icone: Armchair, rotulo: "Mobiliar com IA", aoClicar: () => onMobiliar(i) },
+    pode360(img) && { key: "360", Icone: CubeFocus, rotulo: img.is360 ? "Não é uma foto 360°" : "Marcar como foto 360°", aoClicar: () => onToggle360(i) },
+    { key: "remover", Icone: Trash, rotulo: "Remover foto", perigo: true, aoClicar: () => onRemove(i) },
+  ];
+
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(100px, 1fr))", gap: "10px" }}>
       {images.map((img, i) => (
         <div
           key={img.id}
-          draggable
+          draggable={!toque}
           onDragStart={() => { dragFrom.current = i; }}
           onDragOver={(e) => { e.preventDefault(); setDragOver(i); }}
           onDragLeave={() => setDragOver(null)}
@@ -969,6 +983,7 @@ function PhotoGrid({ images, onRemove, onReorder, addInputId, showAddCard, disab
             style={{ width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }}
           />
 
+          {toque ? <MenuDeCanto itens={disabled ? [] : acoesDaFoto(img, i)} rotulo={`Opções da foto ${i + 1}`} className="pf-foto-menu" /> : (
           <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0)", transition: "background 0.2s" }}
             onMouseEnter={(e) => { e.currentTarget.style.background = "rgba(0,0,0,0.35)"; e.currentTarget.querySelector("button").style.opacity = "1"; }}
             onMouseLeave={(e) => { e.currentTarget.style.background = "rgba(0,0,0,0)"; e.currentTarget.querySelector("button").style.opacity = "0"; }}
@@ -991,6 +1006,7 @@ function PhotoGrid({ images, onRemove, onReorder, addInputId, showAddCard, disab
               }}
             ><IconeX size={11} /></button>
           </div>
+          )}
 
           {i === 0 && (
             <span style={{ position: "absolute", bottom: "6px", left: "6px", fontSize: "9px", fontWeight: "700", background: "rgba(0,0,0,0.65)", color: "#fff", padding: "2px 6px", borderRadius: "999px", pointerEvents: "none" }}>
@@ -1002,15 +1018,16 @@ function PhotoGrid({ images, onRemove, onReorder, addInputId, showAddCard, disab
             {i + 1}
           </span>
 
-          {onMobiliar && !disabled && !img.mobiliada && !img.is360 && !ehEquirect(ratios[img.id]) && (
+          {!toque && podeMobiliar(img) && (
             <button type="button" className="mob-abrir" title="Mobiliar com IA" aria-label={`Mobiliar a foto ${i + 1} com IA`} onClick={() => onMobiliar(i)}>
               <Armchair size={16} weight="fill" />
             </button>
           )}
 
-          {allow360 && (img.is360 || ehEquirect(ratios[img.id])) && (
+          {pode360(img) && (!toque || img.is360) && (
             <button
               type="button"
+              tabIndex={toque ? -1 : undefined}
               onClick={(e) => { e.stopPropagation(); onToggle360(i); }}
               title={img.is360 ? "Remover marcação 360°" : "Marcar como foto panorâmica 360°"}
               style={{
@@ -1057,6 +1074,7 @@ const EnderecoDoFormulario = "/imoveis/novo";
 export function PropertyManagement({ onSubmitProperty, disabled, initialData, logoUrl }) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
+  const menuDeImoveis = useOutletContext()?.menuDeImoveis;
   /* ── Qual das duas telas está aberta vive NO CAMINHO, não num `useState` ────
      Era estado interno, e isso tinha dois custos: não dava para mandar link do
      formulário para ninguém, e o menu lateral não tinha como abrir "Novo
@@ -1112,6 +1130,14 @@ export function PropertyManagement({ onSubmitProperty, disabled, initialData, lo
                    assunto, um nível abaixo. */
                 accent: "var(--accent)",
               },
+              /* No computador eles abrem pelo "⋮" da barra lateral, que o Menu do celular não tem. */
+              ...(noCelular() && menuDeImoveis?.badge ? [{
+                onClick: menuDeImoveis.itens.find((i) => i.key === "rascunhos").aoClicar,
+                icon: <ClockCounterClockwise size={32} />,
+                title: "Cadastros em andamento",
+                desc: `${menuDeImoveis.badge === 1 ? "Um cadastro ficou" : `${menuDeImoveis.badge} cadastros ficaram`} pela metade. Retome de onde você parou.`,
+                accent: "#f59e0b",
+              }] : []),
               {
                 onClick: () => navigate("/tipos-imovel"),
                 icon: (
@@ -1599,6 +1625,10 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
     }
   }, [step, displayStep]);
 
+  /* No celular cada passo abre do começo: a rolagem suave do "Continuar" se perde quando o
+     conteúdo troca no meio dela. Antes do efeito de baixo, que mede a tela já no lugar. */
+  useLayoutEffect(() => { if (noCelular()) window.scrollTo(0, 0); }, [displayStep]);
+
   // Anima os 3 cards do Divulgar via FLIP medido: eles partem empilhados (como um
   // card só), deslizam até o centro exato da grade e se abrem para as posições
   // reais (split); no merge, o caminho inverso. Os estilos inline são limpos ao
@@ -1859,11 +1889,17 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
     if (isEditing || !tenantSlug || savedPropertyId) return undefined;
     if (!valeGuardar(form, images.length)) return undefined;
     const relogio = setTimeout(() => {
+      const aqui = window.location.pathname;
       api.salvarRascunhoImovel(tenantSlug, chaveRascunho.current, {
         titulo: rotuloDoRascunho(form) || null,
         etapa: step,
         fotos: images.length,
         dados: form,
+      }).then(() => {
+        /* O iPhone recarrega a página de quem foi à câmera ou ao WhatsApp e voltou: com
+           a chave no endereço, ela reabre preenchida. Direto no `history` porque, pelo
+           roteador, o rascunho seria lido por cima do que a pessoa está digitando. */
+        if (window.location.pathname === aqui) window.history.replaceState(window.history.state, "", `${aqui}?${PARAMETRO_RASCUNHO}=${chaveRascunho.current}`);
       }).catch(() => {
         /* Silencioso: é uma rede de segurança, e um toast vermelho a cada 1,5 s
            por causa de uma conexão instável atrapalharia o cadastro de verdade
@@ -2326,6 +2362,8 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
       const missing = Object.keys(validationErrors).filter((f) => FIELD_STEP[f] === step);
       setFieldErrors((prev) => ({ ...prev, ...Object.fromEntries(missing.map((f) => [f, validationErrors[f]])) }));
       flashMissing(missing);
+      /* O campo que falta pode estar fora da tela, e piscar lá não avisa ninguém. */
+      requestAnimationFrame(() => document.querySelector("[data-erro]")?.scrollIntoView({ block: "center", behavior: "smooth" }));
       return;
     }
     setError("");
@@ -2433,6 +2471,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
         .then(() => aoMudarRascunhos?.())
         .catch(() => {});
       setAvisoRascunho("");
+      window.history.replaceState(window.history.state, "", window.location.pathname);
 
       images.forEach((img) => URL.revokeObjectURL(img.previewUrl));
       setImages([]);
@@ -2681,7 +2720,10 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
          status. O `wa.me` abre a CONVERSA, não o status — mandar para lá seria
          oferecer um botão que não faz o que promete. */
       if (navigator.canShare?.({ files: [arte] })) {
-        await navigator.share({ title: form.title, text: texto, files: [arte] });
+        await compartilhar(
+          { title: form.title, text: texto, files: [arte] },
+          () => confirm("A arte está pronta. Toque em Compartilhar, escolha o WhatsApp e depois Meu status.", "Compartilhar", "primary"),
+        );
         return;
       }
 
@@ -2697,7 +2739,10 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
       a.remove();
       URL.revokeObjectURL(url);
     } catch (erro) {
-      if (erro?.name !== "AbortError") console.warn("[status] não consegui montar a arte:", erro);
+      if (erro?.name !== "AbortError") {
+        console.warn("[status] não consegui montar a arte:", erro);
+        showToast?.("Não consegui montar a arte do status. Tente de novo.", "error");
+      }
     } finally {
       setGerandoArte(false);
     }
@@ -2706,7 +2751,10 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
   function handleWhatsApp() {
     const vitrineUrl = linkDoImovel(savedPropertyId);
     const text = captions.whatsapp || `🏠 ${form.title}\n🔗 ${vitrineUrl}`;
-    shareWhatsapp({ text, imageUrls: coverUrls, title: form.title });
+    shareWhatsapp({
+      text, imageUrls: coverUrls, title: form.title,
+      pedirToque: () => confirm("As fotos e o texto estão prontos. Toque em Compartilhar e escolha o WhatsApp.", "Compartilhar", "primary"),
+    });
   }
 
   /* Campos de texto e listas de seleção do formulário.
@@ -2745,7 +2793,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
         janela inteira, e não só o painel do formulário. */}
     <PublicandoImovel progresso={progressoPublicacao} editando={isEditing} temCanais={mostrarPortais || canPublish} />
     <section
-      className="glass-panel"
+      className="glass-panel pf-caixa"
       style={{ animation: "fadeIn 0.3s ease-in-out", position: "relative" }}
       onDragEnter={handleFormDragEnter}
       onDragOver={handleFormDragOver}
@@ -2813,7 +2861,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
           </div>
         </div>
       )}
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "8px", flexWrap: "wrap", gap: "12px" }}>
+      <div className="pf-cabeca" style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "8px", flexWrap: "wrap", gap: "12px" }}>
         <div>
           <h2 style={{ margin: 0, marginBottom: "4px" }}>{isEditing ? "Editar Imóvel" : "Novo Imóvel"}</h2>
           <p style={{ margin: 0, fontSize: "14px", color: "var(--text-muted)" }}>
@@ -2846,7 +2894,9 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
               {isEditing && existingImages.length > 0 && (
                 <div>
                   <span style={{ display: "block", marginBottom: "10px", fontSize: "13px", fontWeight: "600", color: "var(--text-muted)" }}>
-                    Fotos salvas ({existingImages.length}) — arraste para reordenar, ✕ para remover
+                    {semMouse()
+                      ? `Fotos salvas (${existingImages.length}). Toque numa foto para mudar a ordem ou remover.`
+                      : `Fotos salvas (${existingImages.length}) — arraste para reordenar, ✕ para remover`}
                   </span>
                   <PhotoGrid
                     images={existingImages.map((img) => ({ ...img, previewUrl: img.url }))}
@@ -2885,7 +2935,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
                   grade passa a ser o ponto de adição. */}
               {images.length === 0 && existingImages.length === 0 && (
                 <div data-tour="imovel-fotos" style={{ background: "var(--sup-02, rgba(255,255,255,0.02))", border: "2px dashed var(--linha-10, rgba(255,255,255,0.1))", borderRadius: "16px", padding: "32px 24px", textAlign: "center" }}>
-                  <div style={{ color: "var(--tinta-20, rgba(255,255,255,0.2))", marginBottom: "14px" }}>
+                  <div style={{ color: "var(--tinta-20, rgba(255,255,255,0.2))", marginBottom: "14px", display: "flex", justifyContent: "center" }}>
                     <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
                       <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" />
                       <polyline points="21 15 16 10 5 21" />
@@ -2897,7 +2947,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
                   <p style={{ margin: "0 0 20px 0", fontSize: "13px", color: "var(--text-muted)" }}>
                     {bloquearSemFoto
                       ? "Envie ao menos uma foto do imóvel — a IA vai preencher título, descrição e os detalhes automaticamente a partir delas."
-                      : "Selecione ou arraste uma ou mais fotos para esta página."}
+                      : semMouse() ? "Escolha da galeria ou tire na hora. Dá para enviar várias de uma vez." : "Selecione ou arraste uma ou mais fotos para esta página."}
                   </p>
                   {/* A marca é aplicada no envio, não aqui — então a miniatura
                       da lista mostra a foto limpa. Sem este aviso, a pessoa só
@@ -2929,7 +2979,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
                 onMobiliar={mobiliar && ((i) => mobiliar(images[i], images[i].id))}
               />
               {mobiliar && existingImages.length + images.length > 0 && (
-                <p className="hint" style={{ marginTop: "-8px" }}>Cômodo vazio? Clique na poltrona da foto para mobiliar com IA.</p>
+                <p className="hint" style={{ marginTop: "-8px" }}>{semMouse() ? "Cômodo vazio? Toque na foto e escolha Mobiliar com IA." : "Cômodo vazio? Clique na poltrona da foto para mobiliar com IA."}</p>
               )}
               {mobiliando && <MobiliarFoto foto={mobiliando.foto} tenantSlug={tenantSlug} aoUsar={usarMobiliada} aoFechar={() => setMobiliando(null)} />}
 
@@ -2941,13 +2991,15 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
 
               {images.length > 1 && (
                 <p className="hint" style={{ marginTop: "-8px" }}>
-                  Arraste as fotos para reordenar. A primeira será a capa do anúncio.
+                  {semMouse()
+                    ? "Toque numa foto para usar como capa, mudar a ordem ou remover. A primeira é a capa do anúncio."
+                    : "Arraste as fotos para reordenar. A primeira será a capa do anúncio."}
                 </p>
               )}
 
               {canUse360 && temPanoramica && (
                 <p className="hint" style={{ marginTop: "-8px" }}>
-                  Foto panorâmica detectada — já marcamos como <strong style={{ color: "var(--accent)" }}>360°</strong> para o tour virtual. Clique no selo no canto da foto se quiser desativar.
+                  Foto panorâmica detectada — já marcamos como <strong style={{ color: "var(--accent)" }}>360°</strong> para o tour virtual. {semMouse() ? "Toque na foto" : "Clique no selo no canto da foto"} se quiser desativar.
                 </p>
               )}
 
@@ -3060,6 +3112,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
                     onClick={() => handleGerarCampoIA("title")}
                     disabled={gerando("title") || disabled}
                     title="Gerar título com IA"
+                    className="pf-varinha"
                     style={{
                       position: "absolute", right: "8px", top: "50%", transform: "translateY(-50%)",
                       background: "linear-gradient(135deg, #f09433, #dc2743, #bc1888)",
@@ -3109,6 +3162,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
                     onClick={() => handleGerarCampoIA("description")}
                     disabled={gerando("description") || disabled}
                     title="Gerar descrição com IA"
+                    className="pf-varinha"
                     style={{
                       position: "absolute", right: "8px", top: "12px",
                       background: "linear-gradient(135deg, #f09433, #dc2743, #bc1888)",
@@ -3198,7 +3252,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
             <>
               <Field tourId="imovel-cep" label="CEP" hint="Preencha o CEP para auto-completar o endereço.">
                 <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-                  <input style={{ ...inputStyle, maxWidth: "160px" }} placeholder="00000-000" value={form.cep} onChange={(e) => set("cep", formatCep(e.target.value))} onBlur={handleCepBlur} maxLength={9} disabled={disabled || cepLoading} />
+                  <input style={{ ...inputStyle, maxWidth: "160px" }} placeholder="00000-000" inputMode="numeric" autoComplete="postal-code" value={form.cep} onChange={(e) => set("cep", formatCep(e.target.value))} onBlur={handleCepBlur} maxLength={9} disabled={disabled || cepLoading} />
                   {cepLoading && <span style={{ fontSize: "13px", color: "var(--text-muted)" }}>Consultando...</span>}
                 </div>
               </Field>
@@ -3242,7 +3296,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
                 </span>
                 {/* Cobre da consulta do CEP até o fim da inferência por IA, sem piscar entre as duas etapas. */}
                 <ComSkeleton active={cepLoading || comodidadesLoading} radius="10px">
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: "8px" }}>
+                <div className="pf-marcas" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: "8px" }}>
                   {COMODIDADES.map((c) => {
                     const checked = Boolean(form.comodidades?.[c.key]);
                     return (
@@ -3293,16 +3347,16 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
               <div data-tour="imovel-quantidades" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "16px" }}>
                 {form.finalidade === "COMERCIAL" ? (
                   <>
-                    <Field label="Salas" error={fieldErrors.salas}><input style={withError("salas")} type="number" min="0" placeholder="0" value={form.salas} onChange={(e) => set("salas", e.target.value)} disabled={disabled} /></Field>
-                    <Field label="Banheiros" error={fieldErrors.banheiros}><input style={withError("banheiros")} type="number" min="0" placeholder="0" value={form.banheiros} onChange={(e) => set("banheiros", e.target.value)} disabled={disabled} /></Field>
+                    <Field label="Salas" error={fieldErrors.salas}><input style={withError("salas")} type="number" inputMode="numeric" min="0" placeholder="0" value={form.salas} onChange={(e) => set("salas", e.target.value)} disabled={disabled} /></Field>
+                    <Field label="Banheiros" error={fieldErrors.banheiros}><input style={withError("banheiros")} type="number" inputMode="numeric" min="0" placeholder="0" value={form.banheiros} onChange={(e) => set("banheiros", e.target.value)} disabled={disabled} /></Field>
                   </>
                 ) : (
                   <>
-                    <Field label="Quartos" error={fieldErrors.bedrooms}><input style={withError("bedrooms")} type="number" min="0" placeholder="0" value={form.bedrooms} onChange={(e) => set("bedrooms", e.target.value)} disabled={disabled} /></Field>
-                    <Field label="Suítes" error={fieldErrors.suites}><input style={withError("suites")} type="number" min="0" placeholder="0" value={form.suites} onChange={(e) => set("suites", e.target.value)} disabled={disabled} /></Field>
+                    <Field label="Quartos" error={fieldErrors.bedrooms}><input style={withError("bedrooms")} type="number" inputMode="numeric" min="0" placeholder="0" value={form.bedrooms} onChange={(e) => set("bedrooms", e.target.value)} disabled={disabled} /></Field>
+                    <Field label="Suítes" error={fieldErrors.suites}><input style={withError("suites")} type="number" inputMode="numeric" min="0" placeholder="0" value={form.suites} onChange={(e) => set("suites", e.target.value)} disabled={disabled} /></Field>
                   </>
                 )}
-                <Field label="Vagas de garagem" error={fieldErrors.parkingSpots}><input style={withError("parkingSpots")} type="number" min="0" placeholder="0" value={form.parkingSpots} onChange={(e) => set("parkingSpots", e.target.value)} disabled={disabled} /></Field>
+                <Field label="Vagas de garagem" error={fieldErrors.parkingSpots}><input style={withError("parkingSpots")} type="number" inputMode="numeric" min="0" placeholder="0" value={form.parkingSpots} onChange={(e) => set("parkingSpots", e.target.value)} disabled={disabled} /></Field>
               </div>
 
               {!tipoSelecionado && (
@@ -3313,7 +3367,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
               <div data-tour="imovel-areas" style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(areaFields.length, 3)}, 1fr)`, gap: "16px" }}>
                 {areaFields.map((field, idx) => (
                   <Field key={field} label={`${AREA_FIELDS[field]} (m²)`} required={idx === 0} error={fieldErrors[field]}>
-                    <input style={withError(field)} type="number" min="0" step="0.01" placeholder="0,00" value={form[field]} onChange={(e) => set(field, e.target.value)} disabled={disabled} />
+                    <input style={withError(field)} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0,00" value={form[field]} onChange={(e) => set(field, e.target.value)} disabled={disabled} />
                   </Field>
                 ))}
               </div>
@@ -3799,7 +3853,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
               ser verdadeiro, mas amarrar ao passo deixa isso dito em vez de
               subentendido. */}
           {displayStep < 3 && !(displayStep === 0 && bloquearSemFoto) && (
-            <div style={{ display: "flex", gap: "12px", marginTop: "8px", flexWrap: "wrap" }}>
+            <div className="pf-rodape" style={{ display: "flex", gap: "12px", marginTop: "8px", flexWrap: "wrap" }}>
               {displayStep > 0 && (
                 <button type="button" className="button-secondary" onClick={handleBack} disabled={disabled} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
@@ -3822,6 +3876,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
 
         {displayStep < 3 && !bloquearSemFoto && (
           <div
+            className="pf-previa-coluna"
             style={{
               width: "300px", maxWidth: "100%", flexShrink: 0,
               animation: (autoIA && !isEditing) ? "omnimob-reveal 0.55s cubic-bezier(.22,1,.36,1) both" : undefined,

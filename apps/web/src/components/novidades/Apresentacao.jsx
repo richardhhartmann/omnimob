@@ -35,7 +35,8 @@ export function montarSlides(c) {
 
 /* A régua: polegadas e pontos do PowerPoint, em CSS. */
 const u = (n) => `calc(var(--u) * ${n})`;
-const pt = (n) => `calc(var(--u) * ${n / 72})`;
+// No celular as duas variáveis achatam a escala: o texto pequeno cresce e o título gigante diminui.
+const pt = (n) => `calc(var(--u) * ${n / 72} * var(--pt-fator, 1) + var(--pt-base, 0px))`;
 /* A paleta da Omnimob: o quase-preto da landing, o índigo do Omnimob e o dourado da marca. */
 export const COR = {
   navy: "#0E0F1A", ardosia: "#1B1D2E", indigo: "#6366F1", indigoClaro: "#A5B4FC", dourado: "#D4AF37",
@@ -49,7 +50,7 @@ const caixa = (x, y, w, h, extra) => ({ position: "absolute", left: u(x), top: u
 
 function Icone({ nome, x, y, d, fundo = COR.indigo, cor = COR.branco }) {
   return (
-    <span style={caixa(x, y, d, d, { borderRadius: "50%", background: fundo, display: "grid", placeItems: "center" })}>
+    <span className="nov-icone" style={caixa(x, y, d, d, { borderRadius: "50%", background: fundo, display: "grid", placeItems: "center" })}>
       {desenharIcone(nome, { weight: "duotone", color: cor, style: { width: u(d * 0.56), height: u(d * 0.56) } })}
     </span>
   );
@@ -57,22 +58,22 @@ function Icone({ nome, x, y, d, fundo = COR.indigo, cor = COR.branco }) {
 function Circulos() {
   return (
     <>
-      <span style={caixa(8.6, -2.2, 7.2, 7.2, { borderRadius: "50%", background: COR.indigo, opacity: 0.2 })} />
-      <span style={caixa(10.6, 3.6, 5.2, 5.2, { borderRadius: "50%", background: COR.dourado, opacity: 0.16 })} />
+      <span className="nov-enfeite" style={caixa(8.6, -2.2, 7.2, 7.2, { borderRadius: "50%", background: COR.indigo, opacity: 0.2 })} />
+      <span className="nov-enfeite" style={caixa(10.6, 3.6, 5.2, 5.2, { borderRadius: "50%", background: COR.dourado, opacity: 0.16 })} />
     </>
   );
 }
 function Rodape({ c, numero }) {
   return (
     <>
-      <span style={caixa(M, 6.98, 6, 0.3, { fontSize: pt(10), color: COR.apagado })}>Omnimob · Novidades {rotulosDoPeriodo(c.mes).de}</span>
-      <span style={caixa(W - M - 0.6, 6.98, 0.6, 0.3, { fontSize: pt(10), color: COR.apagado, textAlign: "right" })}>{numero}</span>
+      <span className="nov-enfeite" style={caixa(M, 6.98, 6, 0.3, { fontSize: pt(10), color: COR.apagado })}>Omnimob · Novidades {rotulosDoPeriodo(c.mes).de}</span>
+      <span className="nov-enfeite" style={caixa(W - M - 0.6, 6.98, 0.6, 0.3, { fontSize: pt(10), color: COR.apagado, textAlign: "right" })}>{numero}</span>
     </>
   );
 }
 function Etiqueta({ icone, texto, x = M, y = 0.38, cor = COR.indigo, fundo = COR.lilas }) {
   return (
-    <span style={{ position: "absolute", left: u(x), top: u(y), height: u(0.34), padding: `0 ${u(0.14)}`, borderRadius: u(0.17), background: fundo, display: "inline-flex", alignItems: "center", gap: u(0.08), whiteSpace: "nowrap" }}>
+    <span className="nov-etiqueta" style={{ position: "absolute", left: u(x), top: u(y), height: u(0.34), padding: `0 ${u(0.14)}`, borderRadius: u(0.17), background: fundo, display: "inline-flex", alignItems: "center", gap: u(0.08), whiteSpace: "nowrap" }}>
       {desenharIcone(icone, { weight: "duotone", color: cor, style: { width: u(0.22), height: u(0.22) } })}
       <span style={{ fontSize: pt(10), fontWeight: 700, color: cor, letterSpacing: "0.08em", textTransform: "uppercase" }}>{texto}</span>
     </span>
@@ -89,7 +90,7 @@ function Tela({ item }) {
     const gap = 0.4, pad = 0.09;
     const larguraMax = (aw - gap * (urls.length - 1)) / urls.length - 2 * pad;
     return (
-      <span style={caixa(ax, ay, aw, ah, { display: "flex", alignItems: "center", justifyContent: "center", gap: u(gap) })}>
+      <span className="nov-tela" style={caixa(ax, ay, aw, ah, { display: "flex", alignItems: "center", justifyContent: "center", gap: u(gap) })}>
         {urls.map((src) => (
           <span key={src} style={{ background: COR.ardosia, borderRadius: u(0.1), padding: u(pad), boxShadow: "0 0.4em 1.2em rgba(0,0,0,.25)", display: "inline-flex", lineHeight: 0 }}>
             <img src={src} alt={`Tela: ${item.titulo}`} style={{ maxWidth: u(larguraMax), maxHeight: u(ah - 2 * pad), display: "block" }} />
@@ -99,7 +100,7 @@ function Tela({ item }) {
     );
   }
   return (
-    <span style={caixa(ax, ay, aw, ah, { background: COR.lilas, borderRadius: u(0.15) })}>
+    <span className="nov-enfeite" style={caixa(ax, ay, aw, ah, { background: COR.lilas, borderRadius: u(0.15) })}>
       <Icone nome={item.icone} x={aw / 2 - 1.05} y={1.0} d={2.1} />
       <span style={caixa(0, 3.3, aw, 0.55, { fontSize: pt(22), fontWeight: 700, color: COR.texto, textAlign: "center" })}>{item.titulo}</span>
       <span style={caixa(0, 3.85, aw, 0.4, { fontSize: pt(14), color: COR.apagado, textAlign: "center" })}>{item.onde}</span>
@@ -168,7 +169,7 @@ function SlideDaVez({ s, c, numero, irPara, editar }) {
           <Editavel style={caixa(M, 3.45, 9, 0.5, { fontSize: pt(20), color: COR.claro })} valor={c.subtitulo} max={60} mudar={ed((x, v) => ({ ...x, subtitulo: v }))} />
           <Editavel style={caixa(M, 4.15, 8.4, 1.0, { fontSize: pt(17), color: COR.branco })} valor={c.chamada} max={220} mudar={ed((x, v) => ({ ...x, chamada: v }))} />
           {[[paginas, paginas === 1 ? "novidade" : "novidades"], [listas, "correções e mudanças"]].filter(([n]) => n > 0).map(([n, r], i) => (
-            <span key={r}>
+            <span key={r} className="nov-par">
               <span style={caixa(M + i * 2.6, 5.45, 2.4, 0.85, { fontSize: pt(48), fontWeight: 700, color: COR.indigoClaro })}>{n}</span>
               <span style={caixa(M + i * 2.6, 6.28, 2.4, 0.35, { fontSize: pt(13), color: COR.claro })}>{r}</span>
             </span>
@@ -207,13 +208,13 @@ function SlideDaVez({ s, c, numero, irPara, editar }) {
           {s.secao.itens.filter(temPagina).map((it, i, todos) => {
             const passo = Math.min(0.62, 5.2 / todos.length), y = 1.25 + i * passo;
             return (
-              <span key={it.id}>
+              <span key={it.id} className="nov-par">
                 <Icone nome={it.icone} x={7.4} y={y} d={0.44} fundo={COR.ardosia} cor={COR.indigoClaro} />
                 <span style={caixa(8.0, y, 4.7, 0.44, { fontSize: pt(17), color: COR.branco, display: "flex", alignItems: "center" })}>{it.titulo}</span>
               </span>
             );
           })}
-          <span style={caixa(W - M - 0.6, 6.98, 0.6, 0.3, { fontSize: pt(10), color: COR.apagado, textAlign: "right" })}>{numero}</span>
+          <span className="nov-enfeite" style={caixa(W - M - 0.6, 6.98, 0.6, 0.3, { fontSize: pt(10), color: COR.apagado, textAlign: "right" })}>{numero}</span>
         </>
       ) : null}
 
@@ -228,12 +229,12 @@ function SlideDaVez({ s, c, numero, irPara, editar }) {
           <Editavel style={caixa(M, 2.08, 4.75, 1.3, { fontSize: pt(15), color: COR.texto, lineHeight: 1.3 })} valor={s.item.paraQue} max={320} mudar={noItem(s.item.id, (_, v) => ({ paraQue: v }))} />
           <span style={caixa(M, 3.48, 4.75, 0.3, { fontSize: pt(11), fontWeight: 700, color: COR.indigo, letterSpacing: "0.2em" })}>COMO USAR</span>
           {s.item.passos.slice(0, 3).map((p, i) => (
-            <span key={i}>
-              <span style={caixa(M, 3.89 + i * 0.7, 0.36, 0.36, { borderRadius: "50%", background: COR.indigo, color: COR.branco, fontSize: pt(12), fontWeight: 700, display: "grid", placeItems: "center" })}>{i + 1}</span>
+            <span key={i} className="nov-par">
+              <span className="nov-icone" style={caixa(M, 3.89 + i * 0.7, 0.36, 0.36, { borderRadius: "50%", background: COR.indigo, color: COR.branco, fontSize: pt(12), fontWeight: 700, display: "grid", placeItems: "center" })}>{i + 1}</span>
               <Editavel style={caixa(M + 0.5, 3.86 + i * 0.7, 4.25, 0.64, { fontSize: pt(13.5), color: COR.texto, lineHeight: 1.25 })} valor={p} max={170} mudar={noItem(s.item.id, (it, v) => ({ passos: it.passos.map((x, k) => (k === i ? v : x)) }))} />
             </span>
           ))}
-          <span style={caixa(M, 6.05, 4.75, 0.5, { background: COR.lilas, borderRadius: u(0.1), display: "flex", alignItems: "center", gap: u(0.12), padding: `0 ${u(0.14)}`, boxSizing: "border-box", fontSize: pt(12.5), color: COR.indigo })}>
+          <span className="nov-onde" style={caixa(M, 6.05, 4.75, 0.5, { background: COR.lilas, borderRadius: u(0.1), display: "flex", alignItems: "center", gap: u(0.12), padding: `0 ${u(0.14)}`, boxSizing: "border-box", fontSize: pt(12.5), color: COR.indigo })}>
             <MapPin weight="duotone" style={{ width: u(0.26), height: u(0.26), flex: "none" }} />
             <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               <b>Onde fica:</b> <Editavel valor={s.item.onde} max={90} mudar={noItem(s.item.id, (_, v) => ({ onde: v }))} />
@@ -249,7 +250,7 @@ function SlideDaVez({ s, c, numero, irPara, editar }) {
           <Etiqueta icone={s.icone} texto={s.rotulo} />
           <span style={caixa(M, 0.82, W - 2 * M, 0.75, { fontSize: pt(32), fontWeight: 700, color: COR.texto })}>{s.titulo}</span>
           {s.itens.map(({ item, secao }, i) => (
-            <span key={item.id} style={caixa(M, 1.8 + i * 1.18, W - 2 * M, 1.02, { background: COR.fundoCartao, border: `1px solid ${COR.borda}`, borderRadius: u(0.12) })}>
+            <span key={item.id} className="nov-item" style={caixa(M, 1.8 + i * 1.18, W - 2 * M, 1.02, { background: COR.fundoCartao, border: `1px solid ${COR.borda}`, borderRadius: u(0.12) })}>
               <Icone nome={item.icone} x={0.25} y={0.2} d={0.62} />
               <Editavel style={caixa(1.1, 0.14, 8.5, 0.4, { fontSize: pt(16), fontWeight: 700, color: COR.texto, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" })} valor={item.titulo} max={60} mudar={noItem(item.id, (_, v) => ({ titulo: v }))} />
               <Editavel style={caixa(1.1, 0.52, 8.5, 0.45, { fontSize: pt(12.5), color: COR.texto, lineHeight: 1.2, overflow: "hidden" })} valor={item.paraQue} max={320} mudar={noItem(item.id, (_, v) => ({ paraQue: v }))} />
@@ -286,11 +287,6 @@ const ESTILO = `
 .nov-seta--depois:hover:not(:disabled){ transform:translateX(3px); }
 .nov-seta:disabled{ opacity:.25; cursor:default; }
 .nov-seta:focus-visible{ outline:2px solid ${COR.indigoClaro}; outline-offset:3px; }
-@media (max-width: 640px){
-  .nov-linha{ gap:0; }
-  .nov-seta, .nov-seta:hover:not(:disabled){ position:absolute; z-index:3; top:50%; width:34px; height:34px; transform:translateY(-50%); }
-  .nov-seta--antes{ left:6px; } .nov-seta--depois{ right:6px; }
-}
 .nov-palco{ --u: calc(100cqw / 13.333); position:relative; width:100%; aspect-ratio:16/9; overflow:hidden; border-radius:12px; box-shadow:0 20px 60px rgba(0,0,0,.35); }
 .nov-slide{ position:absolute; inset:0; overflow:hidden; animation: nov-entra .22s ease-out; }
 .nov-slide span, .nov-slide b { box-sizing:border-box; }
@@ -306,6 +302,31 @@ const ESTILO = `
 .nov-pontos{ display:flex; gap:4px; flex-wrap:wrap; justify-content:center; max-width:60%; }
 .nov-pontos i{ width:6px; height:6px; border-radius:99px; background:rgba(148,163,184,.4); cursor:pointer; }
 .nov-pontos i.is-on{ background:${COR.indigoClaro}; width:16px; }
+/* No celular o slide não encolhe: as mesmas peças saem da posição fixa e viram uma folha de leitura,
+   na ordem em que foram escritas, com as setas embaixo. */
+@media (max-width: 640px){
+  .nov{ display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; }
+  .nov > *{ grid-column:1 / -1; }
+  .nov-linha{ display:contents; }
+  .nov-quadro{ grid-area:1 / 1 / 2 / -1; }
+  .nov-seta, .nov-seta:hover:not(:disabled){ width:44px; height:44px; transform:none; box-shadow:none; }
+  .nov-seta--antes{ grid-area:2 / 1; } .nov-seta--depois{ grid-area:2 / 3; } .nov-barra{ grid-area:2 / 2; font-size:15px; }
+  .nov-pontos, .nov-enfeite{ display:none !important; }
+  .nov-barra button{ min-height:44px; font-size:15px; }
+  .nov-palco{ --u:72px; --pt-fator:.5; --pt-base:8.5px; aspect-ratio:auto; }
+  .nov-slide{ position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:10px; min-height:min(420px, 58dvh); max-height:calc(100dvh - 160px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding:22px 18px; overflow:hidden auto; }
+  .nov-slide *{ position:static !important; }
+  .nov-slide span:not(.nov-icone){ width:auto !important; height:auto !important; white-space:normal !important; }
+  .nov-icone{ flex:none; }
+  .nov-etiqueta{ padding:5px 11px !important; }
+  .nov-par{ display:flex; align-items:center; gap:12px; }
+  .nov-onde{ padding:10px 12px !important; }
+  .nov-tela{ align-self:stretch; } .nov-tela span{ min-width:0; } .nov-tela img{ max-width:100% !important; max-height:none !important; }
+  .nov-item{ align-self:stretch; display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px 12px; padding:12px; }
+  .nov-item > span:not(.nov-icone){ grid-column:2; text-align:left !important; } .nov-item .nov-icone{ grid-row:1 / 4; }
+  .nov-cartao{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:2px 12px; width:100% !important; height:auto !important; padding:12px !important; }
+  .nov-cartao > :nth-child(1){ grid-area:1 / 1 / 3; } .nov-cartao > :nth-child(2){ grid-area:1 / 3 / 3; } .nov-cartao > :nth-child(n+3){ grid-column:2; }
+}
 @keyframes nov-entra{ from{ opacity:.35; } to{ opacity:1; } }
 @media (prefers-reduced-motion: reduce){ .nov-slide{ animation:none; } }
 `;

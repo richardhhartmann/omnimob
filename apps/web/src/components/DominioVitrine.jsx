@@ -340,7 +340,7 @@ const CSS = `
 .dv-opcao.is-ativa { border-color: #d4af37; background: rgba(212,175,55,0.10); }
 .dv-opcao.is-bloqueada { opacity: .55; cursor: not-allowed; }
 .dv-opcao__titulo { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; }
-.dv-opcao__end { font-family: ui-monospace, monospace; font-size: 12px; color: #d4af37; }
+.dv-opcao__end { font-family: ui-monospace, monospace; font-size: 12px; color: var(--accent); }
 .dv-opcao__nota { font-size: 12px; color: var(--tinta-60, rgba(255,255,255,0.6)); line-height: 1.45; }
 .dv-tag {
   font-style: normal; font-size: 10px; letter-spacing: .08em; text-transform: uppercase;

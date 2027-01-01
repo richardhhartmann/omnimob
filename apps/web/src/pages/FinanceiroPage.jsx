@@ -6,7 +6,7 @@ import { podeExcluir } from "../session";
 import { AcoesDoRelatorio } from "../components/AcoesDoRelatorio.jsx";
 import { BtnNovo } from "../components/ActionIcons";
 import { TabelaDaLista } from "../components/Lista.jsx";
-import { EmptyState, FilterTabs, SearchInput, StatCard, StatGrid } from "../components/adminUi";
+import { EmptyState, FilterTabs, FiltrosDaLista, SearchInput, StatCard, StatGrid } from "../components/adminUi";
 import { Modal } from "../components/Modal.jsx";
 import { Paginacao } from "../components/Paginacao.jsx";
 import { SelectCustom } from "../components/SelectCustom.jsx";
@@ -102,6 +102,7 @@ export function FinanceiroPage({ session }) {
         {vista === "contas" ? (
           <>
             <SearchInput value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Descrição, categoria, cliente ou imóvel" />
+            <FiltrosDaLista ativos={Object.keys(PADRAO).filter((c) => filtros[c] !== PADRAO[c]).length}>
             <SelectCustom size="sm" style={{ width: 150 }} value={filtros.tipo} options={[{ value: "", label: "Entradas e saídas" }, ...TIPOS]} onChange={(tipo) => mudarFiltros({ tipo })} ariaLabel="Tipo" />
             <SelectCustom size="sm" style={{ width: 160 }} value={filtros.situacao} options={SITUACOES} onChange={(situacao) => mudarFiltros({ situacao })} ariaLabel="Situação" />
             <SelectCustom size="sm" style={{ width: 160 }} value={filtros.categoria} options={[{ value: "", label: "Toda categoria" }, ...(dados?.categorias || []).map((c) => ({ value: c, label: c }))]} onChange={(categoria) => mudarFiltros({ categoria })} ariaLabel="Categoria" />
@@ -109,6 +110,7 @@ export function FinanceiroPage({ session }) {
               <label className="campo-periodo">Vence de <input type="date" value={filtros.de} onChange={(e) => mudarFiltros({ de: e.target.value })} /></label>
               <label className="campo-periodo">até <input type="date" value={filtros.ate} onChange={(e) => mudarFiltros({ ate: e.target.value })} /></label>
             </div>
+            </FiltrosDaLista>
           </>
         ) : null}
         <div className="lst-barra__fim">

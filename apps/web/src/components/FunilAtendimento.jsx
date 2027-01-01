@@ -32,10 +32,6 @@ function minutosLegiveis(min) {
 }
 
 function Periodo({ de, ate, mudar }) {
-  const campo = {
-    width: "auto", padding: "6px 10px", borderRadius: "8px", fontSize: "13px",
-    background: "var(--sup-05, rgba(255,255,255,0.05))", border: "1px solid var(--linha-12, rgba(255,255,255,0.12))", color: "inherit",
-  };
   const atalho = (dias) => (
     <button
       type="button"
@@ -46,12 +42,10 @@ function Periodo({ de, ate, mudar }) {
     </button>
   );
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "9px", flexWrap: "wrap" }}>
-      <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>Leads que chegaram de</span>
-      <input type="date" value={de} onChange={(e) => mudar({ de: e.target.value })} style={campo} />
-      <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>até</span>
-      <input type="date" value={ate} onChange={(e) => mudar({ ate: e.target.value })} style={campo} />
-      {atalho(30)}{atalho(90)}{atalho(365)}
+    <div className="campo-periodo-par">
+      <label className="campo-periodo">Leads que chegaram de <input type="date" value={de} onChange={(e) => mudar({ de: e.target.value })} /></label>
+      <label className="campo-periodo">até <input type="date" value={ate} onChange={(e) => mudar({ ate: e.target.value })} /></label>
+      <div className="campo-periodo-atalhos">{atalho(30)}{atalho(90)}{atalho(365)}</div>
     </div>
   );
 }
@@ -213,7 +207,7 @@ export function FunilAtendimento({ session }) {
           </div>
 
           {/* ── Por corretor ───────────────────────────────────────────── */}
-          <div className="glass-panel" style={{ padding: "22px 24px", overflowX: "auto" }}>
+          <div className="glass-panel por-corretor" style={{ padding: "22px 24px", overflowX: "auto" }}>
             <Cabecalho titulo="Por corretor" nota="Leads que chegaram no período, por quem é o responsável hoje." />
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px", minWidth: "560px" }}>
               <thead>
@@ -237,12 +231,12 @@ export function FunilAtendimento({ session }) {
                         <Link to="/relatorios?ver=leads&responsavel=sem" style={{ color: "inherit", textDecoration: "none" }}>{p.nome}</Link>
                       )}
                     </td>
-                    <td style={tdNum}>{p.total}</td>
-                    <td style={tdNum}>{p.abertos}</td>
-                    <td style={{ ...tdNum, color: p.parados > 0 ? "#f87171" : "var(--text-muted)", fontWeight: p.parados > 0 ? 700 : 400 }}>{p.parados}</td>
-                    <td style={{ ...tdNum, color: "#34d399" }}>{p.ganhos}</td>
-                    <td style={{ ...tdNum, color: "#fca5a5" }}>{p.perdidos}</td>
-                    <td style={tdNum}>{minutosLegiveis(p.tempoMedioPrimeiroContatoMin)}</td>
+                    <td data-rotulo="Leads" style={tdNum}>{p.total}</td>
+                    <td data-rotulo="Em aberto" style={tdNum}>{p.abertos}</td>
+                    <td data-rotulo="Parados" style={{ ...tdNum, color: p.parados > 0 ? "#f87171" : "var(--text-muted)", fontWeight: p.parados > 0 ? 700 : 400 }}>{p.parados}</td>
+                    <td data-rotulo="Ganhos" style={{ ...tdNum, color: "#34d399" }}>{p.ganhos}</td>
+                    <td data-rotulo="Perdidos" style={{ ...tdNum, color: "#fca5a5" }}>{p.perdidos}</td>
+                    <td data-rotulo="1º retorno" style={tdNum}>{minutosLegiveis(p.tempoMedioPrimeiroContatoMin)}</td>
                   </tr>
                 ))}
               </tbody>

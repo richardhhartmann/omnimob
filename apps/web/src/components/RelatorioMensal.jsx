@@ -183,7 +183,7 @@ export function RelatorioMensal({ session }) {
               <span style={{ fontSize: "11.5px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "7px" }}>
                 Imóveis mais vistos
               </span>
-              <div style={{ display: "grid", gap: "5px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "5px" }}>
                 {dados.destaques.map((d, i) => (
                   <div key={d.id} style={{ display: "flex", alignItems: "baseline", gap: "9px", fontSize: "13px" }}>
                     <span style={{ color: "var(--text-muted)", fontSize: "11px", minWidth: "14px" }}>{i + 1}.</span>

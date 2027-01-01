@@ -297,7 +297,9 @@ async function acervoDaVitrine(tenantId) {
    conta não é guardado em lugar nenhum, então não há link honesto a montar —
    e um link quebrado na vitrine é pior que a ausência do ícone. */
 function redesDoTenant(tenant) {
-  const whatsapp = String(tenant.whatsapp || "").replace(/\D/g, "");
+  const digitos = String(tenant.whatsapp || "").replace(/\D/g, "").replace(/^0+/, "");
+  // Sem o 55, o wa.me abre a conversa de um número de outro país (ver `numeroDoWhatsApp`, na web).
+  const whatsapp = digitos.length === 10 || digitos.length === 11 ? `55${digitos}` : digitos;
   return {
     whatsapp: whatsapp ? `https://wa.me/${whatsapp}` : "",
     facebook: tenant.facebookPageId ? `https://facebook.com/${tenant.facebookPageId}` : "",

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, MagnifyingGlass, Plus, SlidersHorizontal, Star, Trash } from "@phosphor-icons/react";
 import { Modal } from "./Modal.jsx";
 import { useConfirm } from "./ConfirmModal.jsx";
+import { noCelular } from "../utils/noCelular.js";
 import {
   MAXIMO_NOME, MAXIMO_SECOES, adicionarSecao, contarNaSecao, folhasDe, marcar, moverSecao, removerSecao, renomearSecao,
 } from "../utils/barraLateral";
@@ -57,6 +58,7 @@ export function PersonalizarBarra({ aberto, aoFechar, modulos, barra, aoMudar, s
   }
   const secao = barra.secoes.find((s) => s.id === selecionada) ?? null;
   const escolhidas = useMemo(() => new Set(secao?.itens ?? []), [secao]);
+  const celular = noCelular();
   const todosOsGrupos = useMemo(() => modulos.flatMap((m) => m.grupos), [modulos]);
 
   const selecionar = (id) => {
@@ -149,8 +151,8 @@ export function PersonalizarBarra({ aberto, aoFechar, modulos, barra, aoMudar, s
         aoFechar={aoFechar}
         largura={880}
         adorno={<span className="pbl-adorno" style={{ "--modulo-acento": acento }}><SlidersHorizontal size={20} weight="duotone" /></span>}
-        titulo="Personalizar barra lateral"
-        subtitulo="Crie seções com as telas que você mais usa e alterne entre elas e a barra inteira. Vale só para você."
+        titulo={celular ? "Personalizar o Menu" : "Personalizar barra lateral"}
+        subtitulo={`Crie seções com as telas que você mais usa e alterne entre elas e ${celular ? "o Menu inteiro" : "a barra inteira"}. Vale só para você.`}
         acoes={<>
           <span className="pbl-salvo">As mudanças são salvas sozinhas.</span>
           <button type="button" className="pbl-pronto" style={{ "--modulo-acento": acento }} onClick={aoFechar}>Pronto</button>
@@ -186,7 +188,7 @@ export function PersonalizarBarra({ aberto, aoFechar, modulos, barra, aoMudar, s
             {!secao ? (
               <div className="pbl-vazio">
                 <Star size={28} weight="duotone" />
-                <p><strong>Monte a sua barra.</strong> Crie uma seção — “Favoritos”, por exemplo — e marque as telas que entram nela. Depois é só alternar no topo da barra lateral.</p>
+                <p><strong>{celular ? "Monte o seu Menu." : "Monte a sua barra."}</strong> Crie uma seção — “Favoritos”, por exemplo — e marque as telas que entram nela. Depois é só alternar no topo {celular ? "do Menu" : "da barra lateral"}.</p>
                 <button type="button" className="pbl-pronto" onClick={criar}><Plus size={15} weight="bold" /> Criar a primeira seção</button>
               </div>
             ) : (

@@ -6,6 +6,7 @@ import { PageHeader, SearchInput, FilterTabs } from "../../components/adminUi";
 import { ESTAGIOS_FLOW, ESTAGIO_PERDIDO, reais, desdeQuando, canalRotulo } from "../../utils/flow";
 import { ModalTravaDeFechamento } from "../../components/flow/ModalTravaDeFechamento.jsx";
 import { SelectCustom } from "../../components/SelectCustom.jsx";
+import { semMouse } from "../../utils/noCelular.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
    O FUNIL — sete colunas, e o cartão se arrasta entre elas.
@@ -195,7 +196,9 @@ export function FunilPage({ session }) {
     <div data-tour="flow-funil">
       <PageHeader
         title="Funil de vendas"
-        subtitle="Abra um negócio no “+” da própria etapa. Arraste o cartão para mudar de fase — ou use o seletor dentro dele."
+        subtitle={semMouse()
+          ? "Deslize para ver as etapas. O seletor embaixo de cada cartão muda o negócio de fase."
+          : "Abra um negócio no “+” da própria etapa. Arraste o cartão para mudar de fase — ou use o seletor dentro dele."}
         /* Sem botão. Ver o cabeçalho do arquivo: o negócio nasce dentro da
            coluna, e um "Novo negócio" no topo voltaria a abri-lo sempre em Lead
            e sempre pelo formulário de dez campos. O formulário completo continua

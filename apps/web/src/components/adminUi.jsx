@@ -1,7 +1,9 @@
 // Utilitários e componentes compartilhados das páginas administrativas
 // (Clientes, Usuários, Cargos) — mantêm um visual consistente.
 
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { FunnelSimple } from "@phosphor-icons/react";
 import { Trilha } from "./Trilha.jsx";
 import { degrausAte } from "../utils/trilhaDoPainel";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
@@ -64,7 +66,7 @@ export function StatCard({ label, value, accent = "var(--accent)", icon }) {
 
 export function StatGrid({ children }) {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "14px", marginBottom: "20px" }}>
+    <div className="ui-numeros" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "14px", marginBottom: "20px" }}>
       {children}
     </div>
   );
@@ -88,10 +90,25 @@ export function FilterTabs({ value, onChange, options }) {
   );
 }
 
+/* Os filtros de uma lista. No computador ficam soltos na barra; no celular vão para trás de um
+   botão, porque abertos empurravam a lista para fora da tela. `ativos` é quantos estão em uso:
+   filtro ligado e escondido parece lista vazia. */
+export function FiltrosDaLista({ ativos = 0, children }) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <>
+      <button type="button" className={`filtros-botao${ativos ? " tem-filtro" : ""}`} aria-expanded={aberto} onClick={() => setAberto((v) => !v)}>
+        <FunnelSimple size={19} weight="bold" />Filtros{ativos ? <b>{ativos}</b> : null}
+      </button>
+      <div className={`filtros-caixa${aberto ? " is-aberta" : ""}`}>{children}</div>
+    </>
+  );
+}
+
 // Campo de busca com ícone de lupa.
 export function SearchInput({ value, onChange, placeholder, style }) {
   return (
-    <div style={{ position: "relative", flex: 1, minWidth: "220px", ...style }}>
+    <div className="ui-busca" style={{ position: "relative", flex: 1, minWidth: "220px", ...style }}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}>
         <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
       </svg>

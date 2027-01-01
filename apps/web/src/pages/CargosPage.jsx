@@ -21,6 +21,7 @@ import { degrausAte } from "../utils/trilhaDoPainel";
 import { useSaidaDaTela } from "../components/useSaidaDaTela";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
 import { mesmoId } from "../utils/mesmoId";
+import { noCelular } from "../utils/noCelular.js";
 
 /* Cada permissão carrega o ÍCONE do lugar que ela abre — o mesmo da barra
    lateral e do painel inicial. Marcar "Ver Relatórios" e reconhecer ali o
@@ -352,6 +353,19 @@ export function CargosPage({ session, onSessionUpdate }) {
        `"este cargo"` entre aspas como se fosse o nome. */
     const alvoDoAviso = nomeDoCargo ? `ao cargo "${nomeDoCargo}"` : "a este cargo";
     const risco = concessaoPendente ? PERMISSOES_DE_RISCO[concessaoPendente.key] : null;
+    /* No computador os botões moram ao lado do nome; no celular, no rodapé fixo que
+       todo cadastro tem: a lista de permissões ocupa várias telas. */
+    const celular = noCelular();
+    const botoes = (
+      <>
+        <button type="submit" data-tour="cargo-salvar" disabled={loading} style={{ width: "auto", padding: "10px 20px", flexShrink: 0 }}>
+          {loading ? "Salvando…" : editando ? "Salvar Alterações" : "Criar Cargo"}
+        </button>
+        <button type="button" className="button-secondary" onClick={sair} disabled={loading} style={{ width: "auto", padding: "10px 16px", flexShrink: 0 }}>
+          Cancelar
+        </button>
+      </>
+    );
 
     return (
       <section className="glass-panel" style={{ animation: "fadeIn 0.3s ease-in-out" }}>
@@ -382,12 +396,7 @@ export function CargosPage({ session, onSessionUpdate }) {
                 required disabled={loading}
               />
             </label>
-            <button type="submit" data-tour="cargo-salvar" disabled={loading} style={{ width: "auto", padding: "10px 20px", flexShrink: 0 }}>
-              {loading ? "Salvando…" : editando ? "Salvar Alterações" : "Criar Cargo"}
-            </button>
-            <button type="button" className="button-secondary" onClick={sair} disabled={loading} style={{ width: "auto", padding: "10px 16px", flexShrink: 0 }}>
-              Cancelar
-            </button>
+            {celular ? null : botoes}
           </div>
 
           <div style={{ marginTop: "16px" }}>
@@ -443,6 +452,7 @@ export function CargosPage({ session, onSessionUpdate }) {
               />
             )}
           </div>
+          {celular ? <div className="actions">{botoes}</div> : null}
         </form>
       </section>
     );

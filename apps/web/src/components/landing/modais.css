@@ -186,7 +186,7 @@ button:is(:hover, :focus-visible) {
   .lp .lm-lado > .lm-fechar { top: calc(32px - var(--faixa)); right: 12px; width: 44px; height: 44px; background: rgb(11 10 22 / 0.55); color: #fff; }
   .lm-qual { position: static; margin: 20px var(--lados) 0; font-size: 14px; }
   .lm-qual::after { content: ""; display: block; height: 4px; margin-top: 9px; border-radius: 2px; background: linear-gradient(90deg, var(--latao) calc(var(--feito) * 100%), var(--linha) 0); }
-  .lm-corpo { gap: 1.1em; padding: 20px var(--lados); }
+  .lm-corpo { gap: 1.1em; padding: 20px var(--lados); scroll-padding: 84px 0 20px; }
   .lm-corpo h2 { padding: 0; font-size: 1.85em; }
   .lm-pe { gap: 10px; padding: 12px var(--lados) calc(12px + env(safe-area-inset-bottom)); }
   .lp .lm-pe .lp-botao { flex: 1; min-height: 50px; margin: 0; padding-inline: 12px; }

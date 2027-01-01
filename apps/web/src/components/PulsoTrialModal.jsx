@@ -734,7 +734,7 @@ const CSS = `
 .pt-eyebrow {
   position: relative; display: block; margin-bottom: 9px;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #d4af37;
+  font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent);
 }
 .pt-titulo {
   position: relative; margin: 0 0 10px; font-size: 21px; font-weight: 700; letter-spacing: -0.02em;

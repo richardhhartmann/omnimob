@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { formatCep, formatCpfCnpj, formatCreci, formatPhone, onlyDigits } from "../utils/masks";
 import { uploadLogoWithBackgroundRemoval } from "../utils/uploadToCloudinary";
+import { semMouse } from "../utils/noCelular";
 import { SelectCustom } from "./SelectCustom.jsx";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -62,6 +63,7 @@ export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoNomear, voltar, c
   const [cepBuscando, setCepBuscando] = useState(false);
   const [logoSubindo, setLogoSubindo] = useState(false);
   const arquivoRef = useRef(null);
+  const corpoRef = useRef(null);
 
   /* Nome, e-mail e telefone já vieram do formulário do teste e estão gravados
      no tenant desde o provisionamento — então não perguntamos de novo: lemos e
@@ -175,6 +177,7 @@ export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoNomear, voltar, c
   async function salvar() {
     if (faltando.size) {
       setErro(`Preencha para continuar: ${rotuloDoQueFalta.join(", ")}.`);
+      corpoRef.current?.querySelector(".is-faltando :is(input, button)")?.focus();
       return;
     }
     setSalvando(true);
@@ -206,7 +209,7 @@ export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoNomear, voltar, c
 
   return (
     <>
-    <div className="lm-corpo">
+    <div className="lm-corpo" ref={corpoRef}>
       {children}
       <div className="pi-grade">
         <Campo rotulo="Nome da imobiliária" largo obrigatorio faltando={faltando.has("name")}>
@@ -361,12 +364,13 @@ export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoNomear, voltar, c
         {voltar}
         {/* Desligado enquanto faltar campo, com o motivo no `title`. O clique
             ainda é validado dentro do `salvar` — o botão desligado orienta,
-            não protege: o Enter num campo passaria por cima dele. */}
+            não protege: o Enter num campo passaria por cima dele. No toque
+            não há `title`: o botão fica ligado e leva ao campo que falta. */}
         <button
           type="button"
           className="lp-botao"
           onClick={salvar}
-          disabled={ocupado || faltando.size > 0}
+          disabled={ocupado || (faltando.size > 0 && !semMouse())}
           title={faltando.size ? `Falta preencher: ${rotuloDoQueFalta.join(", ")}` : undefined}
         >
           {salvando ? "Salvando…" : "Continuar"}

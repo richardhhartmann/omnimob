@@ -5,7 +5,7 @@ import { api } from "../api";
 import { SelectCustom } from "../components/SelectCustom.jsx";
 import { AcoesDoRelatorio } from "../components/AcoesDoRelatorio.jsx";
 import { Paginacao } from "../components/Paginacao.jsx";
-import { SearchInput } from "../components/adminUi";
+import { FiltrosDaLista, SearchInput } from "../components/adminUi";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -228,6 +228,7 @@ export function AuditoriaPage({ session }) {
             painel: a lista do `<select>` nativo é desenhada pelo navegador,
             sempre clara, e abre como janela de outro programa sobre o tema
             escuro. Ver o cabeçalho de `SelectCustom`. */}
+        <FiltrosDaLista ativos={["acao", "entidade", "usuarioId", "desde", "ate"].filter((c) => filtros[c]).length}>
         <SelectCustom
           size="sm"
           value={filtros.acao}
@@ -280,6 +281,7 @@ export function AuditoriaPage({ session }) {
           <label className="campo-periodo">De <input type="date" value={filtros.desde} onChange={(e) => setFiltros((f) => ({ ...f, desde: e.target.value }))} /></label>
           <label className="campo-periodo">até <input type="date" value={filtros.ate} onChange={(e) => setFiltros((f) => ({ ...f, ate: e.target.value }))} /></label>
         </div>
+        </FiltrosDaLista>
 
         {temFiltro ? (
           <button type="button" className="btn-secundario" onClick={limparFiltros}>

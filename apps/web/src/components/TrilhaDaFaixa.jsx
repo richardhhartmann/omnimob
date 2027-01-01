@@ -1,3 +1,5 @@
+import { useLocation } from "react-router-dom";
+import { CaretLeft } from "@phosphor-icons/react";
 import { Trilha } from "./Trilha.jsx";
 import { useDegrausDoPainel } from "../utils/contextoDeCabecalho.jsx";
 
@@ -22,14 +24,33 @@ import { useDegrausDoPainel } from "../utils/contextoDeCabecalho.jsx";
 
    Continua valendo a regra de antes: só a partir de DOIS degraus. Um degrau é a
    própria tela, e o nome dela já está no cabeçalho logo abaixo.
+
+   No celular o caminho inteiro não cabe: fica o degrau de cima, como botão de
+   voltar, no lugar da marca. Tela de primeiro nível não o tem: acima dela só há o
+   Início, que já está na barra de baixo. Os leads também não: moram dentro dos
+   relatórios, mas ali têm botão próprio.
    ──────────────────────────────────────────────────────────────────────────── */
 
 export function TrilhaDaFaixa() {
+  const { pathname, search } = useLocation();
   const degraus = useDegrausDoPainel();
   if (degraus.length <= 1) return null;
+  /* O relatório aberto mora em `?ver=` e não tem degrau próprio: acima dele está o último. */
+  const ultimo = degraus[degraus.length - 1];
+  const ver = new URLSearchParams(search).get("ver");
+  const dentroDoUltimo = ultimo.chave === pathname && ver && ver !== "leads";
+  const acima = dentroDoUltimo ? ultimo : degraus.length > 2 ? degraus[degraus.length - 2] : null;
   return (
-    <div className="ds-topbar__trilha">
-      <Trilha itens={degraus} />
-    </div>
+    <>
+      {acima ? (
+        <button type="button" className="ds-voltar" onClick={acima.aoIr}>
+          <CaretLeft size={20} weight="bold" />
+          <span>{acima.rotulo}</span>
+        </button>
+      ) : null}
+      <div className="ds-topbar__trilha">
+        <Trilha itens={degraus} />
+      </div>
+    </>
   );
 }

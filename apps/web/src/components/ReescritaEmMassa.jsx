@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { api } from "../api";
 import { planoLiberaIA } from "../utils/planos";
+import { Modal } from "./Modal.jsx";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Reescrita em massa das descrições — Premium.
@@ -99,28 +100,34 @@ export function ReescritaEmMassa({ session, properties, aoConcluir }) {
         <IconeFaisca /> Reescrever descrições com IA
       </button>
 
-      {aberto ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Reescrever descrições com IA"
-          style={{
-            position: "fixed", inset: 0, zIndex: 1200, display: "grid", placeItems: "center",
-            background: "rgba(0,0,0,0.62)", padding: "20px",
-          }}
-          onClick={(e) => { if (e.target === e.currentTarget && !ocupado) setAberto(false); }}
-        >
-          <div className="glass-panel" style={{ width: "min(820px, 100%)", maxHeight: "86vh", display: "flex", flexDirection: "column", padding: "24px" }}>
-            <h3 style={{ margin: "0 0 4px", fontSize: "19px", fontWeight: 700 }}>
-              {passo === "escolher" ? "Quais imóveis reescrever?" : "Confira antes de salvar"}
-            </h3>
-            <p style={{ margin: "0 0 16px", fontSize: "13px", color: "var(--text-muted)" }}>
-              {passo === "escolher"
-                ? `A IA reescreve a descrição de cada um a partir da ficha. Até ${TETO} por vez.`
-                : "Marque o que quer manter. O que estiver desmarcado fica como está."}
-            </p>
-
-            <div style={{ flex: 1, overflowY: "auto", minHeight: 0, display: "grid", gap: "8px" }}>
+      <Modal
+        aberto={aberto}
+        aoFechar={() => setAberto(false)}
+        ocupado={ocupado}
+        largura={820}
+        titulo={passo === "escolher" ? "Quais imóveis reescrever?" : "Confira antes de salvar"}
+        subtitulo={passo === "escolher"
+          ? `A IA reescreve a descrição de cada um a partir da ficha. Até ${TETO} por vez.`
+          : "Marque o que quer manter. O que estiver desmarcado fica como está."}
+        acoes={
+          <>
+            {erro ? <p role="alert" style={{ width: "100%", margin: 0, fontSize: "13px", color: "#ef4444" }}>{erro}</p> : null}
+            <button type="button" className="btn-secundario" disabled={ocupado} onClick={() => setAberto(false)}>
+              Cancelar
+            </button>
+            {passo === "escolher" ? (
+              <button type="button" className="btn-principal" disabled={ocupado || !escolhidos.length} onClick={gerar}>
+                {ocupado ? "Escrevendo…" : `Reescrever ${escolhidos.length || ""}`.trim()}
+              </button>
+            ) : (
+              <button type="button" className="btn-principal" disabled={ocupado || !aceitosCount} onClick={aplicar}>
+                {ocupado ? "Salvando…" : `Salvar ${aceitosCount}`}
+              </button>
+            )}
+          </>
+        }
+      >
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "8px" }}>
               {passo === "escolher"
                 ? properties.map((p) => {
                     const marcado = Boolean(marcados[p.id]);
@@ -141,7 +148,7 @@ export function ReescritaEmMassa({ session, properties, aoConcluir }) {
                           checked={marcado}
                           disabled={cheio}
                           onChange={(e) => setMarcados((m) => ({ ...m, [p.id]: e.target.checked }))}
-                          style={{ width: "auto", margin: 0 }}
+                          style={{ margin: 0, flex: "none" }}
                         />
                         <span style={{ flex: 1, minWidth: 0, fontSize: "13.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {p.title}
@@ -160,7 +167,7 @@ export function ReescritaEmMassa({ session, properties, aoConcluir }) {
                             type="checkbox"
                             checked={Boolean(aceitos[r.id])}
                             onChange={(e) => setAceitos((a) => ({ ...a, [r.id]: e.target.checked }))}
-                            style={{ width: "auto", margin: 0 }}
+                            style={{ margin: 0, flex: "none" }}
                           />
                         )}
                         <strong style={{ fontSize: "13.5px", flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -174,7 +181,7 @@ export function ReescritaEmMassa({ session, properties, aoConcluir }) {
                       {r.erro ? (
                         <p style={{ margin: 0, fontSize: "12px", color: "#fca5a5" }}>{r.erro}</p>
                       ) : (
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                        <div className="ia-antes-depois" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                           <div>
                             <span style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.1em", color: "var(--text-muted)" }}>ANTES</span>
                             <p style={{ margin: "4px 0 0", fontSize: "12px", lineHeight: 1.55, color: "var(--text-muted)", maxHeight: "128px", overflowY: "auto" }}>
@@ -192,26 +199,7 @@ export function ReescritaEmMassa({ session, properties, aoConcluir }) {
                     </div>
                   ))}
             </div>
-
-            {erro ? <p style={{ margin: "12px 0 0", fontSize: "12.5px", color: "#fca5a5" }}>{erro}</p> : null}
-
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "18px" }}>
-              <button type="button" className="button-secondary" style={{ width: "auto", padding: "9px 18px" }} disabled={ocupado} onClick={() => setAberto(false)}>
-                Cancelar
-              </button>
-              {passo === "escolher" ? (
-                <button type="button" style={{ width: "auto", padding: "9px 18px" }} disabled={ocupado || !escolhidos.length} onClick={gerar}>
-                  {ocupado ? "Escrevendo…" : `Reescrever ${escolhidos.length || ""}`.trim()}
-                </button>
-              ) : (
-                <button type="button" style={{ width: "auto", padding: "9px 18px" }} disabled={ocupado || !aceitosCount} onClick={aplicar}>
-                  {ocupado ? "Salvando…" : `Salvar ${aceitosCount}`}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      ) : null}
+      </Modal>
     </>
   );
 }
