@@ -1596,9 +1596,7 @@ tenantRouter.get(
       return res.json({
         status: cobranca.status,
         valor: cobranca.valor,
-        /* Só quando ESTA chamada ativou. Quando o webhook chegou primeiro, o
-           motivo é `JA_APLICADO` e não há data para devolver — a tela lê o
-           `status`, que é o que ela precisa para comemorar. */
+        // Vem também quando o webhook chegou primeiro: a tela mostra "Vale até" nos dois casos.
         ate,
       });
     } catch (err) {

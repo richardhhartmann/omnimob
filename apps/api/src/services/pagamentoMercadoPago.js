@@ -475,10 +475,11 @@ export function lerWebhook({ corpo, assinatura, requestId, idDaQuery, agora = Da
    ele nem chega (localhost não recebe webhook). Sem o segundo caminho, a tela
    giraria para sempre numa cobrança já paga.
 
-   Duas chamadas com o mesmo pagamento não podem cobrar duas vezes o calendário,
-   e é isso que `cobrancaId` guarda: se a conta já foi ativada por ESTE
-   pagamento, não há nada a fazer. Comparação por id, e não uma janela de tempo,
-   porque o provedor reenvia o mesmo aviso por horas.
+   Duas chamadas com o mesmo pagamento não podem contar duas vezes o calendário.
+   `cobrancaId` guarda o ÚLTIMO pagamento que ativou, e o histórico, todos os
+   anteriores: sem o histórico, consultar de novo um Pix antigo depois do
+   seguinte renovava a conta outra vez. Comparação por id, e não uma janela de
+   tempo, porque o provedor reenvia o mesmo aviso por horas.
 
    Devolve `{ aplicado, motivo }` em vez de lançar: nenhum dos dois chamadores
    pode virar erro por causa disto — o webhook precisa responder 200 e a tela
@@ -491,10 +492,18 @@ export async function aplicarCobrancaAprovada(cobranca) {
 
   const tenant = await prisma.tenant.findUnique({
     where: { id: cobranca.tenantId },
-    select: { id: true, slug: true, cobrancaId: true, proximoVencimento: true },
+    select: {
+      id: true,
+      slug: true,
+      cobrancaId: true,
+      proximoVencimento: true,
+      pagamentos: { where: { provedor: "MERCADO_PAGO", externoId: cobranca.cobrancaId }, select: { id: true } },
+    },
   });
   if (!tenant) return { aplicado: false, motivo: "TENANT_NAO_ENCONTRADO" };
-  if (tenant.cobrancaId === cobranca.cobrancaId) return { aplicado: false, motivo: "JA_APLICADO" };
+  if (tenant.cobrancaId === cobranca.cobrancaId || tenant.pagamentos.length) {
+    return { aplicado: false, motivo: "JA_APLICADO", ate: tenant.proximoVencimento };
+  }
 
   /* O prazo conta a partir do vencimento atual quando ele ainda está no futuro:
      quem renova em setembro com o plano válido até outubro não pode perder o
@@ -515,13 +524,12 @@ export async function aplicarCobrancaAprovada(cobranca) {
     ...(valor > 0 ? { valorMensal: Math.round((valor / meses) * 100) / 100 } : {}),
     proximoVencimento: vencimento,
     ...(cobranca.pacote ? { modulos: modulosDoPacote(cobranca.pacote) } : {}),
-  });
-
-  /* O carimbo do pagamento que ativou. É ele que torna esta função idempotente,
-     e é por onde o suporte responde "que cobrança pagou este ano?". */
-  await prisma.tenant.update({
-    where: { id: tenant.id },
-    data: { cobrancaId: cobranca.cobrancaId, cobrancaProvedor: "MERCADO_PAGO" },
+    /* O carimbo do pagamento que ativou, na MESMA gravação do vencimento. Em duas,
+       a outra confirmação podia cair no meio, ver o vencimento novo sem o
+       carimbo e somar o período de novo. É também por onde o suporte responde
+       "que cobrança pagou este ano?". */
+    cobrancaId: cobranca.cobrancaId,
+    cobrancaProvedor: "MERCADO_PAGO",
   });
 
   /* E a linha no histórico, que é o que a imobiliária vai LER. Depois de
