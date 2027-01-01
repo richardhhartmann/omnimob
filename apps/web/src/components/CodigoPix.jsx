@@ -28,6 +28,8 @@ export const comoPagarNoPix = () => (semMouse()
   ? "Copie o código, abra o app do seu banco e escolha Pix Copia e Cola."
   : "Abra o app do seu banco, escolha Pix e leia o código.");
 
+export const PIX_NAO_RENOVA = "O Pix não renova sozinho: quando estiver perto de vencer, é preciso gerar um novo código. Avisamos por e-mail antes.";
+
 export function CodigoPix({ pix }) {
   const [copiado, setCopiado] = useState(false);
   if (!pix) return null;
