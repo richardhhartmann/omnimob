@@ -9,7 +9,7 @@ import {
 import { ouvirPedidoDeAssinatura } from "../utils/pulsoTrial";
 import { PLANOS } from "../utils/planos";
 import { ToggleDoFlow } from "./ToggleDoFlow.jsx";
-import { CodigoPix, comoPagarNoPix, useEsperaDoPix, CODIGO_PIX_CSS } from "./CodigoPix.jsx";
+import { CodigoPix, comoPagarNoPix, useEsperaDoPix, CODIGO_PIX_CSS, PIX_NAO_RENOVA } from "./CodigoPix.jsx";
 import { SkeletonPagamento } from "./Skeleton.jsx";
 import { AbasDePagamento, ABAS_PAGAMENTO_CSS } from "./AbasDePagamento.jsx";
 import { carregarStripe, stripeConfigurado, chavesDaMesmaConta, APARENCIA_STRIPE } from "../utils/stripe";
@@ -892,7 +892,7 @@ export function TrialAviso({ tenantSlug, podeAssinar, testaFlow = false, aoAssin
                   </div>
                   {concluido.proximoVencimento ? (
                     <div className="tv-resumo__linha">
-                      <span>Próxima cobrança</span>
+                      <span>{meio === "pix" ? "Vale até" : "Próxima cobrança"}</span>
                       <strong>
                         {new Date(concluido.proximoVencimento).toLocaleDateString("pt-BR")}
                       </strong>
@@ -912,8 +912,9 @@ export function TrialAviso({ tenantSlug, podeAssinar, testaFlow = false, aoAssin
                 ) : null}
 
                 <p className="tv-texto tv-texto--fraco">
-                  A cobrança é mensal e automática. Para cancelar ou trocar o cartão, é só falar com
-                  a gente.
+                  {meio === "pix"
+                    ? PIX_NAO_RENOVA
+                    : `A cobrança é ${periodoDe(concluido.plano)} e automática. Para cancelar ou trocar o cartão, é só falar com a gente.`}
                 </p>
 
                 <div className="tv-acoes tv-acoes--centro">
