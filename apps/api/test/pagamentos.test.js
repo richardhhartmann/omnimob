@@ -12,6 +12,7 @@ import {
   historicoDoTenant,
   ultimoPagamento,
 } from "../src/services/pagamentos.js";
+import { aplicarCobrancaAprovada } from "../src/services/pagamentoMercadoPago.js";
 
 /* ── O que esta suíte guarda ─────────────────────────────────────────────────
 
@@ -102,6 +103,50 @@ test("o mesmo pagamento chegando duas vezes é UMA linha", async () => {
 
   const historico = await historicoDoTenant(t.id);
   assert.equal(historico.length, 1, "três chegadas do mesmo pagamento viraram mais de uma linha");
+});
+
+const pixAnual = (t, id) => ({
+  status: "aprovado", tenantId: t.id, cobrancaId: `${id}-${t.id}`,
+  periodo: "anual", plano: "BASICO", valor: 891, aprovadoEm: new Date(),
+});
+
+const vencimentoDe = async (t) =>
+  (await prisma.tenant.findUnique({ where: { id: t.id }, select: { proximoVencimento: true } })).proximoVencimento;
+
+test("o mesmo Pix confirmado pelos dois lados ao mesmo tempo renova uma vez só", async () => {
+  const t = await criarTenant("dois-lados");
+  const pix = pixAnual(t, "pix");
+
+  /* A segunda confirmação no pior instante: assim que a primeira acaba de
+     gravar. Com o vencimento e a marca do pagamento em gravações separadas, ela
+     via o vencimento novo sem a marca e somava outro ano. */
+  const gravar = prisma.tenant.update;
+  let segunda;
+  prisma.tenant.update = async (args) => {
+    prisma.tenant.update = gravar;
+    const gravado = await gravar(args);
+    segunda = await aplicarCobrancaAprovada(pix);
+    return gravado;
+  };
+  const primeira = await aplicarCobrancaAprovada(pix).finally(() => { prisma.tenant.update = gravar; });
+
+  assert.equal(primeira.aplicado, true);
+  assert.equal(segunda.motivo, "JA_APLICADO");
+  assert.deepEqual(await vencimentoDe(t), primeira.ate);
+  // Quem chega depois também recebe a data: é dela que sai o "Vale até" da tela.
+  assert.deepEqual(segunda.ate, primeira.ate);
+});
+
+test("um Pix antigo consultado de novo, depois do seguinte, não renova outra vez", async () => {
+  const t = await criarTenant("pix-antigo");
+  await aplicarCobrancaAprovada(pixAnual(t, "primeiro"));
+  const segundo = await aplicarCobrancaAprovada(pixAnual(t, "segundo"));
+
+  const deNovo = await aplicarCobrancaAprovada(pixAnual(t, "primeiro"));
+
+  assert.equal(deNovo.motivo, "JA_APLICADO");
+  assert.deepEqual(await vencimentoDe(t), segundo.ate, "o mesmo pagamento contou duas vezes");
+  assert.equal((await historicoDoTenant(t.id)).length, 2);
 });
 
 test("o reenvio ATUALIZA o estado — estorno não vira linha nova", async () => {

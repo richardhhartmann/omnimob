@@ -512,7 +512,7 @@ export async function registrarPesquisa({ tenantId, autor = "", sentimento = nul
 }
 
 /** Converte um trial em cliente pagante. É só virar a chave. */
-export async function fidelizarTrial(tenantId, { plano, valorMensal, proximoVencimento, modulos, assinaturaId } = {}) {
+export async function fidelizarTrial(tenantId, { plano, valorMensal, proximoVencimento, modulos, assinaturaId, cobrancaId, cobrancaProvedor } = {}) {
   const prisma = getGlobalPrisma();
   return prisma.tenant.update({
     where: { id: tenantId },
@@ -542,6 +542,7 @@ export async function fidelizarTrial(tenantId, { plano, valorMensal, proximoVenc
          sem criar assinatura nova, e apagar o id existente cortaria o caminho de
          volta justamente de quem acabou de voltar. */
       ...(assinaturaId ? { assinaturaId } : {}),
+      ...(cobrancaId ? { cobrancaId, cobrancaProvedor } : {}),
     },
   });
 }
