@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { DotsThree, LinkSimple, ClockCounterClockwise, Layout, ArrowCounterClockwise, Rewind } from "@phosphor-icons/react";
+import { DotsThree, LinkSimple, ClockCounterClockwise, Layout, ArrowCounterClockwise, Rewind, Eye } from "@phosphor-icons/react";
 
 /* ────────────────────────────────────────────────────────────────────────────
    O MENU DE AÇÕES RARAS.
@@ -109,4 +109,4 @@ export function MenuDoEditor({ itens }) {
   );
 }
 
-export const ICONES = { LinkSimple, ClockCounterClockwise, Layout, ArrowCounterClockwise, Rewind };
+export const ICONES = { LinkSimple, ClockCounterClockwise, Layout, ArrowCounterClockwise, Rewind, Eye };

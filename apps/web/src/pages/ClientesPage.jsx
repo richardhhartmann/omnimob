@@ -8,7 +8,7 @@ import { useConfirm } from "../components/ConfirmModal";
 import { AcoesDoRelatorio } from "../components/AcoesDoRelatorio.jsx";
 import { Avatar, Chip, EmptyState, FilterTabs, SearchInput, StatCard, StatGrid, StatusPill } from "../components/adminUi";
 import { SkeletonFormulario, SkeletonStats, SkeletonListRows } from "../components/Skeleton";
-import { formatCep, formatCpf, formatPhone, formatRg, onlyDigits } from "../utils/masks";
+import { formatCep, formatCpf, formatPhone, formatRg, numeroDoWhatsApp, onlyDigits } from "../utils/masks";
 import { ConviteDeCriacao } from "../components/ConviteDeCriacao.jsx";
 import { UserCirclePlus, PlusCircle, PencilSimple, CalendarPlus, CheckCircle, Prohibit, Trash } from "@phosphor-icons/react";
 import { degrausAte } from "../utils/trilhaDoPainel";
@@ -364,7 +364,7 @@ export function ClientesPage({ session }) {
             <label>WhatsApp<input data-tour="cliente-whatsapp" placeholder="(00) 00000-0000" inputMode="tel" value={form.whatsapp} onChange={(e) => setField("whatsapp", formatPhone(e.target.value))} disabled={loading} /></label>
           </div>
 
-          <label className="form-marca" style={{ opacity: form.whatsapp ? 1 : 0.6 }}>
+          <label className="form-marca" style={{ opacity: form.whatsapp ? 1 : 0.8 }}>
             <input type="checkbox" checked={form.aceitaDivulgacao} onChange={(e) => setField("aceitaDivulgacao", e.target.checked)} disabled={loading || !form.whatsapp} />
             <span>
               Recebe divulgações de imóveis pelo WhatsApp
@@ -495,7 +495,7 @@ export function ClientesPage({ session }) {
               <span className="lst-nome"><Avatar name={c.nome} size={34} /><span>{c.nome}{c.cpf ? <small>CPF {c.cpf}</small> : null}</span></span>
             ) },
             { key: "contato", titulo: "Contato", celula: (c) => {
-              const whats = onlyDigits(c.whatsapp || c.telefone || "");
+              const whats = numeroDoWhatsApp(c.whatsapp || c.telefone);
               return (
                 <span className="lst-chips">
                   {whats ? <Chip color="#25d366" href={`https://wa.me/${whats}`}><IconWhats /> {c.whatsapp || c.telefone}</Chip> : null}

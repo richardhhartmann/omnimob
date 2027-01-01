@@ -9,7 +9,7 @@ import {
 import { ouvirPedidoDeAssinatura } from "../utils/pulsoTrial";
 import { PLANOS } from "../utils/planos";
 import { ToggleDoFlow } from "./ToggleDoFlow.jsx";
-import { CodigoPix, useEsperaDoPix, CODIGO_PIX_CSS } from "./CodigoPix.jsx";
+import { CodigoPix, comoPagarNoPix, useEsperaDoPix, CODIGO_PIX_CSS } from "./CodigoPix.jsx";
 import { SkeletonPagamento } from "./Skeleton.jsx";
 import { AbasDePagamento, ABAS_PAGAMENTO_CSS } from "./AbasDePagamento.jsx";
 import { carregarStripe, stripeConfigurado, chavesDaMesmaConta, APARENCIA_STRIPE } from "../utils/stripe";
@@ -732,7 +732,7 @@ export function TrialAviso({ tenantSlug, podeAssinar, testaFlow = false, aoAssin
                       pix ? (
                         <>
                           <p className="tv-texto">
-                            Abra o app do seu banco, escolha Pix e leia o código abaixo. Assim que
+                            {comoPagarNoPix()} Assim que
                             o pagamento cair, esta tela muda sozinha — pode levar alguns segundos.
                           </p>
                           <CodigoPix pix={pix} />
@@ -1054,7 +1054,7 @@ html[data-tema-painel="claro"] .tv-veu {
   --tv-tinta: #0f172a;
   --tv-tinta-2: #334155;
   --tv-tinta-3: #64748b;
-  --tv-tinta-4: #94a3b8;
+  --tv-tinta-4: #64748b;
   --tv-linha: rgba(15,23,42,0.12);
   --tv-preenche: rgba(15,23,42,0.04);
   --tv-preenche-fraco: rgba(15,23,42,0.025);
@@ -1117,7 +1117,7 @@ html[data-tema-painel="claro"] .tv-caixa {
 .tv-eyebrow {
   display: block; margin-bottom: 10px;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #d4af37;
+  font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent);
 }
 .tv-titulo {
   margin: 0 0 10px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em;
@@ -1152,7 +1152,7 @@ html[data-tema-painel="claro"] .tv-caixa {
 .tv-plano__nome { font-size: 14px; font-weight: 700; color: var(--tv-tinta); }
 .tv-plano__tag {
   font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 8px; letter-spacing: 0.1em;
-  padding: 2px 7px; border-radius: 999px; color: #d4af37;
+  padding: 2px 7px; border-radius: 999px; color: var(--accent);
   background: rgba(212,175,55,0.12); border: 1px solid rgba(212,175,55,0.3);
 }
 .tv-plano__preco { font-size: 12.5px; font-weight: 600; color: var(--accent); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -1227,7 +1227,7 @@ html[data-tema-painel="claro"] .tv-caixa {
 }
 .tv-resumo__linha {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 11px 14px; background: #10141d; text-align: left;
+  padding: 11px 14px; background: var(--tv-fundo); text-align: left;
 }
 .tv-resumo__linha span { font-size: 12px; color: var(--tv-tinta-4); }
 .tv-resumo__linha strong { font-size: 13.5px; font-weight: 600; color: var(--tv-tinta); }
@@ -1253,7 +1253,7 @@ html[data-tema-painel="claro"] .tv-caixa {
 .tv-btn:hover { background: var(--sup-07, rgba(255,255,255,0.07)); color: var(--tv-tinta); box-shadow: none; transform: none; }
 .tv-btn:active { scale: 1; }
 .tv-btn--primario { background: var(--tv-tinta); border-color: var(--tv-tinta); color: var(--tv-fundo); }
-.tv-btn--primario:hover { background: #fff; color: var(--tv-fundo); }
+.tv-btn--primario:hover { background: var(--tv-tinta); color: var(--tv-fundo); filter: brightness(1.15); }
 .tv-btn:disabled { opacity: 0.5; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {

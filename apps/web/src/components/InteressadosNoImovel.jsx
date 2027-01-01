@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Target } from "@phosphor-icons/react";
 import { api } from "../api";
+import { numeroDoWhatsApp } from "../utils/masks.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
    "Quem da minha carteira estava esperando por isto?"
@@ -43,7 +44,7 @@ export function InteressadosNoImovel({ propertyId, tenantSlug }) {
 
       <ul className="int-lista">
         {lista.map((i) => {
-          const whats = (i.cliente?.whatsapp || i.cliente?.telefone || "").replace(/\D/g, "");
+          const whats = numeroDoWhatsApp(i.cliente?.whatsapp || i.cliente?.telefone);
           return (
             <li key={i.perfilId} className="int-item">
               <div className="int-item__quem">

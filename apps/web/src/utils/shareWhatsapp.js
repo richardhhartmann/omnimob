@@ -13,7 +13,19 @@
 // não é controlável pela Web Share API.
 const MAX_IMAGENS = 10; // limite defensivo para não estourar a partilha
 
-export async function shareWhatsapp({ text, imageUrls = [], title }) {
+/* No iPhone a folha de compartilhar só abre logo depois de um toque, e juntar as fotos demora
+   mais que isso: ele recusa com NotAllowedError e a pessoa não vê nada acontecer. `pedirToque`
+   mostra um botão e diz se ela tocou; é esse toque que abre a folha na segunda vez. */
+export async function compartilhar(dados, pedirToque) {
+  try {
+    await navigator.share(dados);
+  } catch (err) {
+    if (err?.name !== "NotAllowedError" || !pedirToque) throw err;
+    if (await pedirToque()) await navigator.share(dados);
+  }
+}
+
+export async function shareWhatsapp({ text, imageUrls = [], title, pedirToque }) {
   const podeCompartilhar = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const urls = (Array.isArray(imageUrls) ? imageUrls : [imageUrls]).filter(Boolean).slice(0, MAX_IMAGENS);
 
@@ -23,7 +35,7 @@ export async function shareWhatsapp({ text, imageUrls = [], title }) {
       const baixadas = await Promise.all(urls.map((u, i) => urlParaArquivo(u, i).catch(() => null)));
       const files = baixadas.filter(Boolean);
       if (files.length > 0 && navigator.canShare?.({ files })) {
-        await navigator.share({ title, text, files });
+        await compartilhar({ title, text, files }, pedirToque);
         return;
       }
     } catch (err) {
@@ -35,7 +47,7 @@ export async function shareWhatsapp({ text, imageUrls = [], title }) {
   // 2) Web Share API só com texto (emoji preservado, sem imagem).
   if (podeCompartilhar) {
     try {
-      await navigator.share({ title, text });
+      await compartilhar({ title, text }, pedirToque);
       return;
     } catch (err) {
       if (err?.name === "AbortError") return;

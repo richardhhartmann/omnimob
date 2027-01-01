@@ -1,3 +1,5 @@
+import { numeroDoWhatsApp } from "../../../utils/masks.js";
+
 export const DADOS_BUSCA_PADRAO = {
   subtitulo: "Conte o que procura e abrimos uma conversa com a equipe já com o seu perfil de busca.",
   negocios: ["Comprar", "Alugar"],
@@ -155,10 +157,7 @@ export function linhasParaItens(texto, campos) {
    digitado uma vez, nas configurações, e é dali que todo botão o lê. Antes, o
    botão abria o wa.me vazio e a pessoa concluía que o cadastro não valeu. */
 export function numeroWhatsAppDaVitrine(dados) {
-  const digitos = String(dados?.contato?.whatsapp || "").replace(/\D/g, "");
-  if (!digitos) return "";
-  // Número nacional (DDD + 8/9 dígitos) ganha o DDI; quem já digitou o 55, não.
-  return digitos.length === 10 || digitos.length === 11 ? `55${digitos}` : digitos;
+  return numeroDoWhatsApp(dados?.contato?.whatsapp);
 }
 
 /** O endereço é WhatsApp sem número? ("https://wa.me/", "wa.me", vazio…) */

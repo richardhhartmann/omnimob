@@ -5,6 +5,12 @@ export function onlyDigits(value) {
   return String(value ?? "").replace(/\D/g, "");
 }
 
+// Só os dígitos, com o 55: sem ele o wa.me abre a conversa de um número de outro país.
+export function numeroDoWhatsApp(telefone) {
+  const d = onlyDigits(telefone).replace(/^0+/, "");
+  return d.length === 10 || d.length === 11 ? `55${d}` : d;
+}
+
 // CPF: 000.000.000-00
 export function formatCpf(value) {
   const d = onlyDigits(value).slice(0, 11);

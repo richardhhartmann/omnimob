@@ -207,7 +207,7 @@ function MetricCard({ icon, label, value, color, subtitle }) {
         </div>
       </div>
       <div>
-        <span style={{ fontSize: "32px", fontWeight: "700", color: "#fff", letterSpacing: "-1px", lineHeight: 1 }}>
+        <span style={{ fontSize: "32px", fontWeight: "700", color: "var(--text-main)", letterSpacing: "-1px", lineHeight: 1 }}>
           {value}
         </span>
         {subtitle && (
@@ -409,7 +409,7 @@ export function PropertyInsightsPage({ session }) {
               </div>
             )}
 
-            <p style={{ margin: 0, fontSize: "22px", fontWeight: "700", letterSpacing: "-0.5px", color: "#fff" }}>
+            <p style={{ margin: 0, fontSize: "22px", fontWeight: "700", letterSpacing: "-0.5px", color: "var(--text-main)" }}>
               {formatPrice(property?.price)}
             </p>
 
@@ -497,7 +497,7 @@ export function PropertyInsightsPage({ session }) {
       {property ? <InteressadosNoImovel propertyId={property.id} tenantSlug={tenantSlug} /> : null}
 
       <Section title="Detalhes do Ativo">
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 32px" }}>
+        <div className="ficha-dupla" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 32px" }}>
           {detalhes.map(([label, val]) => (
             <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "12px", paddingBottom: "10px", borderBottom: "1px solid var(--linha-05, rgba(255,255,255,0.05))" }}>
               <span style={{ fontSize: "12px", color: "var(--text-muted)", fontWeight: "500", flexShrink: 0 }}>{label}</span>

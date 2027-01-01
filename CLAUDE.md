@@ -811,7 +811,8 @@ esbuild que já vem dentro do Vite, então nenhuma dependência nova entrou.
 | `test/mira.test.js` | onde a peça cai: acima, abaixo ou ao lado, e a vaga aberta pela prévia sem mudar a decisão |
 | `test/chaveDaTela.test.js` | a lista e o cadastro da mesma tela dividem a chave: abrir um registro não recria a página |
 | `test/naHora.test.js` | a lista que muda no clique: a recusa do servidor desfaz só aquela mudança |
-| `test/barraInferior.test.js` | as quatro telas da barra do celular: só as que o cargo alcança |
+| `test/barraInferior.test.js` | as quatro telas da barra do celular: só as que o cargo alcança, com os leads na frente |
+| `test/whatsapp.test.js` | o link do WhatsApp leva o 55 uma vez só (sem ele abre a conversa de outro país), e o compartilhar do iPhone pede um segundo toque em vez de falhar |
 | `test/avisoNoNavegador.test.js` | o `sw.js`: aviso sem dado de cliente, e o clique não tira ninguém de uma tela com trabalho |
 | `test/agenda.test.js` | as contas de semana e mês no fuso de Brasília, e o prazo da inatividade |
 | `test/buscaDeAtalhos.test.jsx` | as telas e ações da busca: só as do cargo e do módulo, sem acento e em qualquer ordem |
@@ -1202,7 +1203,9 @@ sexta"). Usado no assistente e nas Configurações.
 **Modelo obrigatório no assistente de boas-vindas:** `ModeloDaVitrinePasso`
 lista os MESMOS `BUILDER_TEMPLATES` do editor mais "Em branco", grava por
 `PUT /me` e marca `showcaseConfig.modeloEscolhido`; conta com ficha mas sem
-modelo vai direto a esse passo em vez de fechar.
+modelo vai direto a esse passo em vez de fechar. A gravação já leva o documento
+do Puck (`traduzirParaPuck`): pelo formato de coordenadas, a página nascia
+espremida no celular até alguém publicar pelo editor.
 
 ### `showcaseConfig` (formato gravado)
 
@@ -1295,19 +1298,35 @@ para responder (ver o PR da tarefa).
 > envolve o `Suspense` (não o contrário: o Suspense espera, não captura) e
 > oferece recarregar em vez de deixar a tela em branco.
 
-**O painel no celular (≤640px)** troca a barra lateral por uma gaveta e ganha a
+**O painel no celular (≤640px)** troca a barra lateral pela
 `components/BarraInferior.jsx` (quatro telas + Menu, escolhidas por
-`utils/barraInferior.js` da mesma lista da lateral). Dá para instalar como
-aplicativo: o `manifest.webmanifest` é posto só pelo `AdminLayout`, porque a
-vitrine é da imobiliária, e não da Omnimob. O `public/sw.js` **só avisa de lead**:
-não guarda página nenhuma, para um deploy nunca ficar preso no navegador.
+`utils/barraInferior.js` da mesma lista da lateral); o Menu é a própria lateral,
+aberta por cima da tela. É a mesma tela com outro desenho: as regras moram em
+`components/painelNoCelular.css` e não valem acima de 640px. Tela nova segue o
+que já está lá:
+- menu, lista de opções e janela sobem de baixo; filtro fica atrás de um botão
+  (`FiltrosDaLista`, em `adminUi.jsx`); alvo de toque tem 44px;
+- campo com letra menor que 16px faz o iPhone ampliar a página ao tocar;
+- não há hover nem arrasto confiável: o que depende deles pergunta `semMouse()`
+  (`utils/noCelular.js`) e ganha outro caminho;
+- o tour não roda abaixo de 900px (`cabeOTour()`), e nenhum texto pode prometê-lo;
+- o Safari do iPhone não imprime iframe: PDF e impressão saem da própria página
+  (`.folha-de-impressao`, em `utils/exportar.js`);
+- a URL do cadastro de imóvel leva `?rascunho=`, porque o iPhone recarrega a aba
+  que ficou em segundo plano.
+
+Dá para instalar como aplicativo: o `manifest.webmanifest` é posto só pelo
+`AdminLayout`, porque a vitrine é da imobiliária, e não da Omnimob. O
+`public/sw.js` **só avisa de lead**: não guarda página nenhuma, para um deploy
+nunca ficar preso no navegador.
 
 **A lista muda no clique (`utils/naHora.js`).** Ativar, baixar e excluir mexem na
 tela antes de o servidor responder, e a recusa desfaz só aquela mudança. Não
 serve para o que o servidor CALCULA (criar, importar): ali a lista recarrega.
 
 **Identidade do painel, no jeito do shadcn** ("IDENTIDADE DO PAINEL", fim do
-`styles.css`): seta em vez de mãozinha (só link tem mãozinha), botão que não
+`styles.css`): seta em vez de mãozinha (só link de texto tem mãozinha; o que
+tem cara de item de menu ou de botão, não), botão que não
 sobe nem encolhe e botão secundário sem contorno nem fundo — o fundo aparece no
 hover, em `color-mix` com a cor do texto. Botão novo segue isso; não volte a pôr
 `cursor: pointer` nem borda tingida. O brilho de borda que seguia o ponteiro saiu.
@@ -1320,7 +1339,8 @@ acento cheio, escura no escuro e branca no claro (branco sobre o dourado dá
 Cor nova do painel é `var(--accent)` ou `color-mix(in srgb, var(--accent) N%,
 transparent)`: hex com sufixo de opacidade (`${cor}22`) quebra quando a cor é
 variável, e foi por isso que `StatCard`, `Chip` e `CartaoDeMenu` passaram a
-`color-mix`. Ficam de fora o que não lê variável (atributo de SVG, `<input
+`color-mix`. Vermelho, âmbar e verde claros somem no tema claro: a classe nova
+entra em "As cores de ESTADO, no tema claro", no `styles.css`. Ficam de fora o que não lê variável (atributo de SVG, `<input
 type="color">`, Stripe, canvas), a cor da IMOBILIÁRIA (`primaryColor`, que pinta
 o selo e o avatar) e as cores de categoria (estágio, plano, status). A fonte do
 painel é a **Schibsted Grotesk** (`--fonte-painel`); landing, login e vitrine

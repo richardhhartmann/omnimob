@@ -8,6 +8,7 @@ import { abrirChamado, avisarQueChamadosMudaram, CATEGORIAS_CHAMADO, EMAIL_SUPOR
 import { api } from "../api";
 import { uploadToCloudinary } from "../utils/uploadToCloudinary";
 import { capturarTela, printComoArquivo } from "../utils/capturarTela";
+import { semMouse } from "../utils/noCelular.js";
 import { comprimirImagem, imagensDaAreaDeTransferencia } from "../utils/imagemDoChamado";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -502,7 +503,7 @@ export function AjudaModal({ open, passoInicial = "menu", onClose, tourDaTela, a
                     <small>
                       {imagens.length
                         ? `${imagens.length} de ${MAXIMO_DE_IMAGENS}`
-                        : `Opcional — até ${MAXIMO_DE_IMAGENS} imagens, ou cole com Ctrl+V`}
+                        : `Opcional — até ${MAXIMO_DE_IMAGENS} imagens${semMouse() ? "" : ", ou cole com Ctrl+V"}`}
                     </small>
                     {imagens.map((img, i) => (
                       <span key={img.dataUrl.slice(-24) + i} className="aj-miniatura">

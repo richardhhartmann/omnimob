@@ -119,7 +119,7 @@ export function RegistrarVenda({ session, aoRegistrar }) {
   }
 
   return (
-    <form onSubmit={salvar} style={{ padding: "18px", borderRadius: "12px", background: "var(--sup-03, rgba(255,255,255,0.03))", border: "1px solid var(--linha-09, rgba(255,255,255,0.09))", marginBottom: "18px" }}>
+    <form className="venda-form" onSubmit={salvar} style={{ flex: "1 1 100%", padding: "18px", borderRadius: "12px", background: "var(--sup-03, rgba(255,255,255,0.03))", border: "1px solid var(--linha-09, rgba(255,255,255,0.09))", marginBottom: "18px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}>
         <strong style={{ fontSize: "14.5px" }}>Registrar venda ou locação</strong>
         <button type="button" onClick={() => setAberto(false)} style={{ width: "auto", padding: "4px 10px", borderRadius: "999px", fontSize: "12px", background: "none", border: "1px solid var(--linha-12, rgba(255,255,255,0.12))", color: "var(--text-muted)", cursor: "pointer" }}>

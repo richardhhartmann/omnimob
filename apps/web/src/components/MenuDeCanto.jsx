@@ -52,8 +52,9 @@ const LARGURA_DO_BALAO = 260;
  * @param {number} [badge]  contador no próprio "⋮", para o item ser notado sem hover
  * @param {boolean} [naLinha] ações de uma linha de lista: o "⋮" fica à vista, o botão
  *   direito na linha abre o mesmo menu sob o ponteiro, e cada ação tem uma letra
+ * @param {Function} [Icone]  no lugar do "⋮", quando o menu é de um assunto só
  */
-export function MenuDeCanto({ itens, rotulo = "Mais opções", className = "", badge = 0, aoAlternarAberto, naLinha = false }) {
+export function MenuDeCanto({ itens, rotulo = "Mais opções", className = "", badge = 0, aoAlternarAberto, naLinha = false, Icone = DotsThreeVertical }) {
   const [aberto, setAberto] = useState(false);
   const [ponto, setPonto] = useState(null); // onde o botão direito foi apertado
   const [posicao, setPosicao] = useState(null);
@@ -211,12 +212,15 @@ export function MenuDeCanto({ itens, rotulo = "Mais opções", className = "", b
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); setPonto(null); setAberto((v) => !v); }}
         onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
       >
-        <DotsThreeVertical size={16} weight="bold" />
+        <Icone size={16} weight="bold" />
         {badge > 0 ? <span className="mkb__pip" aria-hidden="true" /> : null}
       </button>
 
       {aberto && posicao
         ? createPortal(
+            <>
+            {/* O clique no véu não pode chegar à linha da lista, que é mãe dele na árvore do React. */}
+            <div className="folha-veu" onClick={(e) => { e.stopPropagation(); setAberto(false); }} aria-hidden="true" />
             <div
               ref={balaoRef}
               className="mkb-balao"
@@ -250,7 +254,8 @@ export function MenuDeCanto({ itens, rotulo = "Mais opções", className = "", b
                   {teclas?.has(o.key) ? <kbd className="mkb-linha__tecla" aria-hidden="true">{teclas.get(o.key).toUpperCase()}</kbd> : null}
                 </button>
               ))}
-            </div>,
+            </div>
+            </>,
             document.body,
           )
         : null}

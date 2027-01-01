@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { api } from "../api";
+import { noCelular } from "../utils/noCelular";
 import { useConfirm } from "./ConfirmModal";
 import { IconeCheck, IconeX } from "./Icones.jsx";
 
@@ -353,6 +354,9 @@ export function ApiDoTenant({ session }) {
           <code>?formato=xml</code> para receber XML.
         </p>
 
+        {/* No celular a lista fica fechada: são duas telas de rolagem antes do que se usa dali. */}
+        <details className="api-lista" open={!noCelular()}>
+        <summary className="button-secondary">Ver os endereços</summary>
         {endpoints.map((g) => (
           <div key={g.grupo} className="api-grupo">
             <span className="api-grupo__nome">{g.grupo}</span>
@@ -375,6 +379,7 @@ export function ApiDoTenant({ session }) {
           <pre>{exemplo}</pre>
           <BotaoCopiar texto={exemplo} />
         </div>
+        </details>
       </div>
 
       {/* ── Chaves ────────────────────────────────────────────────────────── */}

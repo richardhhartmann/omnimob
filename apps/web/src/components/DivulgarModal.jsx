@@ -178,7 +178,10 @@ export function DivulgarModal({ property, tenantSlug, onClose, onSuccess }) {
        o domínio da imobiliária quando ela tem um. */
     const vitrineUrl = linkDoImovel(property.id);
     const text = captions.whatsapp || `🏠 ${property.title}\n🔗 ${vitrineUrl}`;
-    shareWhatsapp({ text, imageUrls: coverUrls, title: property.title });
+    shareWhatsapp({
+      text, imageUrls: coverUrls, title: property.title,
+      pedirToque: () => confirm("As fotos e o texto estão prontos. Toque em Compartilhar e escolha o WhatsApp.", "Compartilhar", "primary"),
+    });
   }
 
   const fbPosts = publications.filter((p) => p.channel === "FACEBOOK");

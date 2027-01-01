@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { EnvelopeSimple, FilePdf, FileXls } from "@phosphor-icons/react";
+import { DownloadSimple, EnvelopeSimple, FilePdf, FileXls } from "@phosphor-icons/react";
 import { api } from "../api";
+import { MenuDeCanto } from "./MenuDeCanto.jsx";
 import { Modal } from "./Modal.jsx";
 import { SelectCustom } from "./SelectCustom.jsx";
 import { baixarExcel, imprimir } from "../utils/exportar.js";
+import { noCelular } from "../utils/noCelular.js";
 import { planoLiberaRelatorioMensal } from "../utils/planos.js";
 
 /* Excel, PDF e "receber por e-mail", iguais em todo relatório.
@@ -53,14 +55,17 @@ export function AcoesDoRelatorio({ session, chave, filtros = {}, semEmail = fals
   });
   const cancelar = () => com("agendar", async () => { await api.cancelarRelatorio(slug, chave); setAgenda(null); showToast?.("Envio cancelado."); });
 
-  const botao = (nome, Icon, rotulo, acao) => (
-    <button type="button" className="btn-secundario is-icone" onClick={acao} disabled={Boolean(ocupado)} title={rotulo} aria-label={rotulo} aria-busy={ocupado === nome}><Icon size={19} /></button>
-  );
+  const acoes = [
+    { key: "excel", Icone: FileXls, rotulo: "Baixar em Excel", aoClicar: () => exportar("excel") },
+    { key: "pdf", Icone: FilePdf, rotulo: "Baixar em PDF", aoClicar: () => exportar("pdf") },
+    semEmail || !planoLiberaRelatorioMensal(session?.tenant?.plano) ? null : { key: "email", Icone: EnvelopeSimple, rotulo: "Receber por e-mail", aoClicar: abrirAgenda },
+  ].filter(Boolean);
   return (
     <div className="acoes-relatorio">
-      {botao("excel", FileXls, "Baixar em Excel", () => exportar("excel"))}
-      {botao("pdf", FilePdf, "Baixar em PDF", () => exportar("pdf"))}
-      {semEmail || !planoLiberaRelatorioMensal(session?.tenant?.plano) ? null : botao("email", EnvelopeSimple, "Receber por e-mail", abrirAgenda)}
+      {/* No celular três ícones viram um menu com os nomes: sem mouse não há dica que os explique. */}
+      {noCelular() ? <MenuDeCanto itens={acoes} Icone={DownloadSimple} rotulo="Baixar ou receber esta lista" /> : acoes.map(({ key, Icone, rotulo, aoClicar }) => (
+        <button key={key} type="button" className="btn-secundario is-icone" onClick={aoClicar} disabled={Boolean(ocupado)} title={rotulo} aria-label={rotulo} aria-busy={ocupado === key}><Icone size={19} /></button>
+      ))}
       <Modal
         aberto={Boolean(agenda)} aoFechar={() => setAgenda(null)} ocupado={ocupado === "agendar"} largura={440}
         titulo="Receber este relatório por e-mail" subtitulo="Vai para o e-mail do seu usuário, no horário de Brasília."

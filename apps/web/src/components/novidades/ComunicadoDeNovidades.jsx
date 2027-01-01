@@ -152,5 +152,10 @@ const CSS = `
 .cn-fechar { margin-left: auto; width: 36px; height: 36px; padding: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #fff; background: rgba(14,15,26,0.8); border: 1px solid rgba(148,163,184,0.35); }
 .cn-fechar:hover { border-color: #a5b4fc; }
 .cn-carregando { color: #cbd5e1; text-align: center; padding: 80px 0; }
-@media (max-width: 640px) { .cn-veu { padding: 10px; } }
+@media (max-width: 640px) {
+  .cn-veu { background: rgba(5,6,12,0.94); padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); }
+  .cn-topo { font-size: 15px; }
+  .cn-semanas { min-width: 0; min-height: 44px; font-size: 16px; }
+  .cn-fechar { flex: none; width: 44px; height: 44px; }
+}
 `;

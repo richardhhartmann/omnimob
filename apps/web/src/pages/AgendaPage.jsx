@@ -9,6 +9,7 @@ import { Modal } from "../components/Modal.jsx";
 import { SelectCustom } from "../components/SelectCustom.jsx";
 import { chaveDoDia, diasDaVista, horaDe, intervalo, porDia, somarDias } from "../utils/agenda.js";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
+import { numeroDoWhatsApp } from "../utils/masks.js";
 import { useChegada, useFiltrosLembrados } from "../utils/filtrosLembrados.js";
 
 /* A agenda da equipe: visita, reunião e vistoria. Cada um vê a sua; quem
@@ -79,7 +80,7 @@ export function AgendaPage({ session }) {
   return (
     <div className="casca-relatorio">
       {erro ? <div className="error" style={{ marginBottom: 16 }}>{erro}</div> : null}
-      <div className="lst-barra">
+      <div className="lst-barra agenda-barra">
         <button type="button" className="btn-secundario" onClick={() => andar(-1)} aria-label={vista === "semana" ? "Semana anterior" : "Mês anterior"}>‹</button>
         <button type="button" className="btn-secundario" onClick={() => setRef(new Date())}>Hoje</button>
         <button type="button" className="btn-secundario" onClick={() => andar(1)} aria-label={vista === "semana" ? "Próxima semana" : "Próximo mês"}>›</button>
@@ -173,7 +174,7 @@ function FormularioDoCompromisso({ slug, inicial, equipe, aoSalvar, aoFechar }) 
           {listas.imoveis.length ? <label>Imóvel<SelectCustom value={f.propertyId} onChange={set("propertyId")} ariaLabel="Imóvel" options={[{ value: "", label: "Nenhum" }, ...listas.imoveis.map((p) => ({ value: p.id, label: p.title, description: p.city }))]} /></label> : null}
         </div>
         <label>Observação<textarea rows={2} maxLength={2000} value={f.observacao} onChange={set("observacao")} /></label>
-        {telefone.length >= 10 ? <a href={`https://wa.me/${telefone.length <= 11 ? "55" : ""}${telefone}`} target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a> : null}
+        {telefone.length >= 10 ? <a href={`https://wa.me/${numeroDoWhatsApp(telefone)}`} target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a> : null}
       </form>
     </Modal>
   );

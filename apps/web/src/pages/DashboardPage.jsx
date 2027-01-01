@@ -300,7 +300,7 @@ export function ImovelListPage({ session }) {
       {/* Só no Premium — o componente devolve null nos outros planos. Fica
           acima da lista porque age sobre ela, e não sobre um imóvel. */}
       {properties.length > 0 ? (
-        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "14px" }}>
+        <div className="acervo-ia" style={{ display: "flex", justifyContent: "flex-end", marginBottom: "14px" }}>
           <ReescritaEmMassa
             session={session}
             properties={properties}

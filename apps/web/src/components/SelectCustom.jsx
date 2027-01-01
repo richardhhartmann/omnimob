@@ -222,7 +222,7 @@ export function SelectCustom({
               {selecionado.label}
             </span>
             {selecionado.description && (
-              <span style={{ fontSize: "12px", color: MUTED, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>
+              <span className="sel-apoio" style={{ fontSize: "12px", color: MUTED, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>
                 · {selecionado.description}
               </span>
             )}
@@ -238,6 +238,9 @@ export function SelectCustom({
       </button>
 
       {aberto && pos && createPortal(
+        <>
+        {/* No celular a lista sobe de baixo, sobre este véu; no computador ele não existe. */}
+        <div className="folha-veu" onClick={fechar} aria-hidden="true" />
         <div
           className="sel-menu"
           ref={menuRef}
@@ -322,7 +325,8 @@ export function SelectCustom({
             );
           })}
           </ul>
-        </div>,
+        </div>
+        </>,
         rootRef.current.closest("dialog[open]") ?? document.body,
       )}
     </div>

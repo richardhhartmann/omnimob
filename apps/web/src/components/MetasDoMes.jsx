@@ -5,6 +5,7 @@ import { api } from "../api";
 import { CascaDeRelatorio } from "./CascaDeRelatorio.jsx";
 import { hojeISO } from "../utils/filtrosLembrados.js";
 import { lerValor } from "../utils/dinheiro.js";
+import { noCelular } from "../utils/noCelular.js";
 
 /* A meta de cada corretor no mês, contra o que ele já fechou. Quem vê
    relatórios acompanha; quem gerencia a equipe (`verPainelGestor`) define. */
@@ -51,14 +52,14 @@ export function MetasDoMes({ session }) {
       ]}
       filtros={<label className="campo-periodo">Mês <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} /></label>}
     >
-      <div className="glass-panel tabela-painel">
+      <div className={`glass-panel tabela-painel${noCelular() ? " lst-tabela" : ""}`}>
         <table>
           <thead><tr><th>Corretor</th><th className="n">Meta</th><th className="n">Realizado</th><th>Atingido</th></tr></thead>
           <tbody>
             {(dados?.corretores || []).map((c) => (
               <tr key={c.usuarioId}>
                 <td>{c.nome}</td>
-                <td className="n">
+                <td className="n" data-rotulo="Meta">
                   {define ? (
                     <input
                       key={`${mes}-${c.meta}`} className="campo-meta" inputMode="decimal" placeholder="Sem meta" aria-label={`Meta de ${c.nome}`} disabled={gravando === c.usuarioId}
@@ -66,8 +67,8 @@ export function MetasDoMes({ session }) {
                     />
                   ) : c.meta ? brl(c.meta) : "—"}
                 </td>
-                <td className="n">{brl(c.realizado)}</td>
-                <td>
+                <td className="n" data-rotulo="Realizado">{brl(c.realizado)}</td>
+                <td data-rotulo="Atingido">
                   <div className="barra-meta">
                     <span role="progressbar" aria-label={`Atingido por ${c.nome}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round((c.atingido || 0) * 100))}><i style={{ width: `${Math.min(100, (c.atingido || 0) * 100)}%`, background: c.atingido >= 1 ? "#10b981" : undefined }} /></span>
                     {pct(c.atingido)}

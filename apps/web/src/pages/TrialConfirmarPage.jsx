@@ -150,14 +150,14 @@ Vitrine: ${baseDaVitrine({ slug: dados.slug })}`;
 
 const CSS = `${MODAL_CSS}
 .tc-pagina {
-  min-height: 100vh; display: grid; place-items: center; gap: 26px;
+  min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; gap: 26px;
   align-content: center; padding: 30px 22px;
 }
 .tc-marca img { height: 34px; display: block; opacity: 0.9; }
 .tc-caixa { animation: none; }
 .tc-centro { display: grid; justify-items: center; text-align: center; gap: 12px; }
 .tc-centro .pm-sub { margin-top: 0; }
-.dl-root .tc-link { display: inline-flex; align-items: center; text-decoration: none; margin-top: 6px; }
+.dl-root .tc-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; margin-top: 6px; }
 
 .tc-girando {
   width: 34px; height: 34px; border-radius: 999px; margin-bottom: 4px;
@@ -195,6 +195,12 @@ const CSS = `${MODAL_CSS}
 }
 .tm-acoes { width: 100%; justify-content: center; }
 
+@media (max-width: 640px) {
+  .tm-linha { grid-template-columns: 72px 1fr; }
+  .tm-chave { font-size: 12px; letter-spacing: 0; }
+  .tm-valor { font-size: 15px; }
+  .tm-aviso { font-size: 14px; line-height: 1.5; }
+}
 @media (prefers-reduced-motion: reduce) { .tc-girando { animation-duration: 2.4s; } }
 `;
 

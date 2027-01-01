@@ -44,16 +44,10 @@ function SemPlano() {
 
 /** Filtro de período compartilhado. */
 function Periodo({ de, ate, setDe, setAte }) {
-  const campo = {
-    width: "auto", padding: "6px 10px", borderRadius: "8px", fontSize: "13px",
-    background: "var(--sup-05, rgba(255,255,255,0.05))", border: "1px solid var(--linha-12, rgba(255,255,255,0.12))", color: "inherit",
-  };
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "9px", flexWrap: "wrap" }}>
-      <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>Período</span>
-      <input type="date" value={de} onChange={(e) => setDe(e.target.value)} style={campo} />
-      <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>até</span>
-      <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} style={campo} />
+    <div className="campo-periodo-par">
+      <label className="campo-periodo">Período <input type="date" value={de} onChange={(e) => setDe(e.target.value)} /></label>
+      <label className="campo-periodo">até <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} /></label>
     </div>
   );
 }

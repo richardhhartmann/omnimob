@@ -79,7 +79,7 @@ export function paginaDeImpressao({ titulo, colunas, linhas }, { imobiliaria = "
   const emitido = `emitido em ${new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`;
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>
 @page { size: A4 ${colunas.length > 6 ? "landscape" : "portrait"}; margin: 12mm; }
-body { font: 10px/1.4 system-ui, sans-serif; color: #111; margin: 0; } h1 { font-size: 17px; margin: 0 0 2px; } p { margin: 0 0 12px; color: #555; }
+body, :host { font: 10px/1.4 system-ui, sans-serif; color: #111; margin: 0; } h1 { font-size: 17px; margin: 0 0 2px; } p { margin: 0 0 12px; color: #555; }
 table { width: 100%; border-collapse: collapse; } thead { display: table-header-group; } tr { break-inside: avoid; }
 th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #ddd; vertical-align: top; overflow-wrap: anywhere; } th { border-bottom: 1.5px solid #111; } .n { text-align: right; white-space: nowrap; }
 </style></head><body><h1>${esc(titulo)}</h1><p>${[imobiliaria, periodo, emitido].filter(Boolean).map(esc).join(" · ")}</p>
@@ -87,13 +87,27 @@ th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #ddd; vert
 ${linhas.length > mostradas.length ? `<p style="margin-top:12px">Mostrando as primeiras ${MAX_LINHAS_PDF.toLocaleString("pt-BR")} de ${linhas.length.toLocaleString("pt-BR")} linhas. O Excel traz todas.</p>` : ""}</body></html>`;
 }
 
+/* O Safari do iPhone e do iPad (que se apresenta como Mac) não imprime um quadro: sai a página em
+   volta dele, ou uma folha em branco. Lá a folha entra na própria página, e o CSS só a mostra no papel
+   (`.folha-de-impressao`). O aviso de fim chega antes da hora, então quem a tira é o próximo toque. */
+function imprimirNaPagina(html) {
+  const pagina = new DOMParser().parseFromString(html, "text/html");
+  const folha = Object.assign(document.createElement("div"), { className: "folha-de-impressao" });
+  folha.attachShadow({ mode: "open" }).append(pagina.querySelector("style"), ...pagina.body.childNodes);
+  document.body.append(folha);
+  window.print();
+  window.addEventListener("pointerdown", () => folha.remove(), { once: true, capture: true });
+}
+
 /* Num quadro escondido, e não numa janela nova: depois da espera do servidor o
    navegador bloquearia a janela. */
 export function imprimir(relatorio, contexto) {
+  const html = paginaDeImpressao(relatorio, contexto);
+  if (/iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) return imprimirNaPagina(html);
   const quadro = document.createElement("iframe");
   quadro.setAttribute("aria-hidden", "true");
   quadro.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden";
-  quadro.srcdoc = paginaDeImpressao(relatorio, contexto);
+  quadro.srcdoc = html;
   quadro.onload = () => {
     quadro.contentWindow.onafterprint = () => setTimeout(() => quadro.remove(), 500);
     quadro.contentWindow.focus();

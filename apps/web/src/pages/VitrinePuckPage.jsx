@@ -28,6 +28,7 @@ import { BUILDER_TEMPLATES } from "../components/builder/data/templates";
 import { PreviaDoModelo } from "../components/builder/data/PreviaDoModelo.jsx";
 import { baseDaVitrine } from "../utils/enderecoVitrine";
 import { temCaixaPorCima } from "../utils/caixaPorCima";
+import { noCelular, semMouse } from "../utils/noCelular.js";
 import { EditorEsqueleto } from "../components/builder/EditorEsqueleto.jsx";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -151,6 +152,9 @@ const SOBRESCRITAS = {
     </>
   ),
 };
+
+/* Sem teclado, quem desfaz é a seta do cabeçalho. */
+const DESFAZER = semMouse() ? "a seta de desfazer" : "Ctrl + Z";
 
 /* ── OS TAMANHOS DE TELA DA PRÉVIA ─────────────────────────────────────────
    Aparelhos de verdade, e não os "Small/Medium/Large" de fábrica do Puck (360,
@@ -594,14 +598,14 @@ export function VitrinePuckPage() {
   }
 
   async function aplicarModelo(modelo) {
-    if (!(await confirm(`"${modelo.name}" troca a página inteira, inclusive os textos que você escreveu nas peças. Dá para voltar com Ctrl + Z.`, "Aplicar modelo", "primary"))) return;
+    if (!(await confirm(`"${modelo.name}" troca a página inteira, inclusive os textos que você escreveu nas peças. Dá para voltar com ${DESFAZER}.`, "Aplicar modelo", "primary"))) return;
     /* O modelo é um `showcaseConfig`, e vira documento pelo MESMO tradutor da
        abertura. Um segundo caminho produziria páginas com estrutura diferente
        conforme a origem. */
     const { data } = traduzirParaPuck({ ...carga.configCru, ...modelo.config });
     trocarDocumento(data);
     setGaveta(null);
-    setRecado(`Modelo "${modelo.name}" aplicado no rascunho. Ctrl + Z desfaz.`);
+    setRecado(`Modelo "${modelo.name}" aplicado no rascunho. Para voltar atrás, use ${DESFAZER}.`);
   }
 
   /* Restaurar NÃO publica: a versão volta como rascunho, e a pessoa confere. */
@@ -631,13 +635,13 @@ export function VitrinePuckPage() {
   }
 
   async function voltarAoComeco() {
-    if (!(await confirm("A página volta a ser como era antes da sua primeira edição aqui. O que está no ar não muda até você publicar, e dá para voltar com Ctrl + Z.", "Voltar à primeira versão"))) return;
+    if (!(await confirm(`A página volta a ser como era antes da sua primeira edição aqui. O que está no ar não muda até você publicar, e dá para voltar com ${DESFAZER}.`, "Voltar à primeira versão"))) return;
     /* Volta ao que o formato de coordenadas descreve — que continua gravado
        ao lado do documento, intocado. Não é 'apagar tudo': é desfazer a
        edição feita no editor novo, que é o arrependimento real. */
     const { data } = traduzirParaPuck(carga.configCru);
     trocarDocumento(data);
-    setRecado("O rascunho voltou à primeira versão. Ctrl + Z desfaz.");
+    setRecado(`O rascunho voltou à primeira versão. Para voltar atrás, use ${DESFAZER}.`);
   }
 
   async function copiarLink() {
@@ -651,6 +655,8 @@ export function VitrinePuckPage() {
   }
 
   const ACOES = [
+    /* No celular o botão "Visualizar" não cabe ao lado do Publicar, e mora aqui. */
+    ...(noCelular() ? [{ rotulo: "Visualizar", ajuda: "A página como um visitante veria, sem publicar", Icone: ICONES.Eye, acao: () => void visualizar() }] : []),
     { rotulo: linkCopiado ? "Link copiado" : "Copiar link da vitrine", ajuda: baseDaVitrine(carga.tenant),
       Icone: ICONES.LinkSimple, acao: copiarLink },
     { rotulo: "Modelos de página", ajuda: "Trocar a montagem inteira por uma pronta",
@@ -797,7 +803,7 @@ export function VitrinePuckPage() {
 
           {gaveta === "modelos" ? (
             <div className="puck-gaveta__corpo">
-              <p>Trocam a página inteira, inclusive os textos das peças. Se não gostar, Ctrl + Z traz a de antes.</p>
+              <p>Trocam a página inteira, inclusive os textos das peças. Se não gostar, {DESFAZER} traz a de antes.</p>
               {BUILDER_TEMPLATES.map((modelo) => (
                 <button key={modelo.id} type="button" className="puck-gaveta__item puck-gaveta__item--modelo" onClick={() => void aplicarModelo(modelo)}>
                   {/* A página em miniatura; passe o mouse para ver no celular. */}

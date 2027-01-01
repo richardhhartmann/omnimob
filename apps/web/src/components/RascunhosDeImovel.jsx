@@ -109,6 +109,7 @@ export function ModalRascunhosDeImovel({ aberto, aoFechar, tenantSlug, rascunhos
                     type="button"
                     className="rsc-descartar"
                     title="Descartar"
+                    aria-label="Descartar"
                     disabled={removendo === r.chave}
                     onClick={() => descartar(r)}
                   >

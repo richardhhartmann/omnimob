@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { PLANOS } from "../utils/planos";
 import { ToggleDoFlow } from "../components/ToggleDoFlow.jsx";
-import { CodigoPix, useEsperaDoPix, CODIGO_PIX_CSS } from "../components/CodigoPix.jsx";
+import { CodigoPix, comoPagarNoPix, useEsperaDoPix, CODIGO_PIX_CSS } from "../components/CodigoPix.jsx";
 import { SkeletonPagamento } from "../components/Skeleton.jsx";
 import { AbasDePagamento, ABAS_PAGAMENTO_CSS } from "../components/AbasDePagamento.jsx";
 import { carregarStripe, stripeConfigurado, APARENCIA_STRIPE } from "../utils/stripe";
@@ -357,7 +357,7 @@ export function ContaSuspensaPage({ session, onLogout }) {
               pix ? (
                 <>
                   <p className="cs-texto">
-                    Abra o app do seu banco, escolha Pix e leia o código abaixo. Assim que o
+                    {comoPagarNoPix()} Assim que o
                     pagamento cair, o ambiente volta sozinho — pode levar alguns segundos.
                   </p>
                   <CodigoPix pix={pix} />

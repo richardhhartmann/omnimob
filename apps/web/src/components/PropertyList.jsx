@@ -9,7 +9,7 @@ import { tipoContratoInfo } from "../utils/tiposContrato.js";
 import { SelectCustom } from "./SelectCustom.jsx";
 import { AcoesDoRelatorio } from "./AcoesDoRelatorio.jsx";
 import { SkeletonCards } from "./Skeleton";
-import { EmptyState, FilterTabs, SearchInput } from "./adminUi.jsx";
+import { EmptyState, FilterTabs, FiltrosDaLista, SearchInput } from "./adminUi.jsx";
 import { BtnNovo } from "./ActionIcons.jsx";
 import { ExcluirImovel } from "./ExcluirImovel.jsx";
 import { ConviteDeCriacao } from "./ConviteDeCriacao.jsx";
@@ -130,8 +130,8 @@ function PropertyCarousel({ images = [] }) {
       <img key={urls[safe]} src={urls[safe]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", animation: "fadeIn 0.3s ease" }} />
       {urls.length > 1 && (
         <>
-          <button type="button" onClick={prev} style={{ ...chevron, left: "8px" }}>‹</button>
-          <button type="button" onClick={next} style={{ ...chevron, right: "8px" }}>›</button>
+          <button type="button" className="foto-seta" aria-label="Foto anterior" onClick={prev} style={{ ...chevron, left: "8px" }}>‹</button>
+          <button type="button" className="foto-seta" aria-label="Próxima foto" onClick={next} style={{ ...chevron, right: "8px" }}>›</button>
           <span style={{ position: "absolute", bottom: "8px", left: "50%", transform: "translateX(-50%)", background: "rgba(0,0,0,0.5)", color: "#fff", fontSize: "10px", fontWeight: "600", padding: "2px 8px", borderRadius: "999px" }}>
             {safe + 1}/{urls.length}
           </span>
@@ -260,6 +260,7 @@ export function PropertyList({
       <div data-tour="portfolio-cabecalho" />
       <div data-tour="portfolio-filtros" className="lst-barra" style={acervoVazio ? { display: "none" } : undefined}>
         <SearchInput value={filtros.busca} onChange={(e) => onFiltrar("busca", e.target.value)} placeholder="Buscar por título, endereço, bairro ou cidade…" />
+        <FiltrosDaLista ativos={["tipo", "cidade", "quartos", "precoMin", "precoMax"].filter((c) => filtros[c]).length}>
         <SelectCustom
           size="sm" style={{ width: 150 }} ariaLabel="Tipo"
           value={filtros.tipo}
@@ -287,6 +288,7 @@ export function PropertyList({
         />
         <input type="number" style={{ width: 156 }} aria-label="Preço mínimo" placeholder="Preço mínimo" value={filtros.precoMin} onChange={(e) => onFiltrar("precoMin", e.target.value)} />
         <input type="number" style={{ width: 156 }} aria-label="Preço máximo" placeholder="Preço máximo" value={filtros.precoMax} onChange={(e) => onFiltrar("precoMax", e.target.value)} />
+        </FiltrosDaLista>
         <div className="lst-barra__fim">
           <FilterTabs value={viewMode} onChange={setViewMode} options={[{ key: "grid", label: "Cartões" }, { key: "list", label: "Lista" }]} />
           <AcoesDoRelatorio session={session} chave="imoveis" filtros={filtros} />

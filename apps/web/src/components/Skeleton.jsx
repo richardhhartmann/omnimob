@@ -9,7 +9,7 @@ export function Skeleton({ width = "100%", height = 14, radius = 8, style }) {
 // Linha de KPIs/estatísticas (topo de Clientes, Leads…).
 export function SkeletonStats({ count = 4, minWidth = 190 }) {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${minWidth}px, 1fr))`, gap: "16px", marginBottom: "24px" }}>
+    <div className="ui-numeros" style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${minWidth}px, 1fr))`, gap: "16px", marginBottom: "24px" }}>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="glass-panel" style={{ padding: "18px 20px", display: "flex", alignItems: "center", gap: "14px" }}>
           <Skeleton width={40} height={40} radius={11} />

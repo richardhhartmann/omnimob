@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
-import { CalendarPlus } from "@phosphor-icons/react";
+import { CalendarPlus, Phone } from "@phosphor-icons/react";
 import { api } from "../api";
 import { naHora } from "../utils/naHora.js";
 import { LeadAtendimento, ESTAGIOS, corDoEstagio, rotuloDoEstagio } from "../components/LeadAtendimento.jsx";
-import { Avatar, EmptyState } from "../components/adminUi";
+import { Avatar, EmptyState, FiltrosDaLista } from "../components/adminUi";
 import { useConfirm } from "../components/ConfirmModal";
 import { SelectCustom } from "../components/SelectCustom";
 import { SkeletonListRows } from "../components/Skeleton";
@@ -13,6 +13,8 @@ import { gravarNoTenant, CHAVES } from "../utils/chaveDoTenant";
 import { CascaDeRelatorio } from "../components/CascaDeRelatorio.jsx";
 import { Paginacao } from "../components/Paginacao.jsx";
 import { useValorAtrasado } from "../utils/useValorAtrasado.js";
+import { numeroDoWhatsApp } from "../utils/masks.js";
+import { noCelular } from "../utils/noCelular.js";
 import { useChegada, useFiltrosLembrados } from "../utils/filtrosLembrados.js";
 
 function formatDate(iso) {
@@ -226,7 +228,7 @@ export function LeadsPage({ session }) {
   }
 
   function openWhatsApp(lead) {
-    const phone = (lead.phone || "").replace(/\D/g, "");
+    const phone = numeroDoWhatsApp(lead.phone);
     const msg = `Olá ${lead.name || ""}! Tudo bem? Vi que você demonstrou interesse no imóvel "${lead.property?.title || ""}".`;
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg.trim())}`, "_blank");
   }
@@ -284,7 +286,7 @@ export function LeadsPage({ session }) {
       } }}
       filtros={
         <>
-        <div style={{ position: "relative", flex: 1, minWidth: "220px" }}>
+        <div className="ui-busca" style={{ position: "relative", flex: 1, minWidth: "220px" }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
           <input
             placeholder="Buscar..."
@@ -293,6 +295,7 @@ export function LeadsPage({ session }) {
             style={{ ...inputStyle, paddingLeft: "36px" }}
           />
         </div>
+        <FiltrosDaLista ativos={[propertyFilter, estagioFiltro, responsavelFiltro, sortOrder !== "recent", contactFilter !== "all"].filter(Boolean).length}>
         <SelectCustom
           value={propertyFilter}
           placeholder="Todos os imóveis"
@@ -330,26 +333,8 @@ export function LeadsPage({ session }) {
           ]}
           onChange={setSortOrder}
         />
-        {/* Só os parados. Vermelho quando ligado: é um alerta, não um filtro
-            como os outros — e a contagem no botão diz se vale clicar. */}
-        <button
-          type="button"
-          onClick={alternarParados}
-          aria-pressed={paradosFiltro}
-          title={`Leads abertos sem nenhum registro há mais de ${rotuloPrazo}`}
-          style={{
-            width: "auto", padding: "8px 14px", borderRadius: "10px", fontSize: "13px", fontWeight: 600, cursor: "pointer",
-            display: "inline-flex", alignItems: "center", gap: "7px", flexShrink: 0,
-            background: paradosFiltro ? "rgba(248,113,113,0.22)" : "var(--sup-05, rgba(255,255,255,0.05))",
-            border: `1px solid ${paradosFiltro ? "rgba(248,113,113,0.6)" : "var(--linha-12, rgba(255,255,255,0.12))"}`,
-            color: paradosFiltro ? "#fca5a5" : (stats.parados > 0 ? "#f87171" : "var(--text-muted)"),
-            transition: "all 0.2s",
-          }}
-        >
-          <IconRelogio /> Parados{stats.parados > 0 ? ` (${stats.parados})` : ""}
-        </button>
         {/* Filtro de contato */}
-        <div style={{ display: "flex", background: "var(--codigo-fundo, rgba(0,0,0,0.2))", borderRadius: "10px", padding: "3px", border: "1px solid var(--linha-08, rgba(255,255,255,0.08))" }}>
+        <div className="ui-segmentado" style={{ display: "flex", background: "var(--codigo-fundo, rgba(0,0,0,0.2))", borderRadius: "10px", padding: "3px", border: "1px solid var(--linha-08, rgba(255,255,255,0.08))" }}>
           {[
             { key: "all", label: "Todos" },
             { key: "whatsapp", label: "WhatsApp" },
@@ -370,6 +355,25 @@ export function LeadsPage({ session }) {
             </button>
           ))}
         </div>
+        </FiltrosDaLista>
+        {/* Só os parados. Vermelho quando ligado: é um alerta, não um filtro
+            como os outros — e a contagem no botão diz se vale clicar. */}
+        <button
+          type="button"
+          onClick={alternarParados}
+          aria-pressed={paradosFiltro}
+          title={`Leads abertos sem nenhum registro há mais de ${rotuloPrazo}`}
+          style={{
+            width: "auto", padding: "8px 14px", borderRadius: "10px", fontSize: "13px", fontWeight: 600, cursor: "pointer",
+            display: "inline-flex", alignItems: "center", gap: "7px", flexShrink: 0,
+            background: paradosFiltro ? "rgba(248,113,113,0.22)" : "var(--sup-05, rgba(255,255,255,0.05))",
+            border: `1px solid ${paradosFiltro ? "rgba(248,113,113,0.6)" : "var(--linha-12, rgba(255,255,255,0.12))"}`,
+            color: paradosFiltro ? "#fca5a5" : (stats.parados > 0 ? "#f87171" : "var(--text-muted)"),
+            transition: "all 0.2s",
+          }}
+        >
+          <IconRelogio /> Parados{stats.parados > 0 ? ` (${stats.parados})` : ""}
+        </button>
         </>
       }
     >
@@ -402,11 +406,11 @@ export function LeadsPage({ session }) {
       {!loading && pageItems.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           {pageItems.map((lead) => {
-            const phoneDigits = (lead.phone || "").replace(/\D/g, "");
+            const numero = numeroDoWhatsApp(lead.phone);
             return (
               <div
                 key={lead.id}
-                className="glass-panel"
+                className="glass-panel lead-cartao"
                 style={{ padding: "16px 18px", display: "flex", gap: "16px", alignItems: "flex-start", transition: "border-color 0.2s, transform 0.2s" }}
                 onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-2px)"; }}
                 onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; }}
@@ -415,8 +419,8 @@ export function LeadsPage({ session }) {
                 <Avatar name={lead.name} size={44} />
 
                 {/* Conteúdo */}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", marginBottom: "8px" }}>
+                <div className="lead-cartao__corpo" style={{ flex: 1, minWidth: 0 }}>
+                  <div className="lead-cartao__topo" style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", marginBottom: "8px" }}>
                     <span style={{ fontSize: "15px", fontWeight: "600" }}>
                       {lead.name || <span style={{ color: "var(--text-muted)", fontWeight: "400" }}>Sem nome</span>}
                     </span>
@@ -430,6 +434,7 @@ export function LeadsPage({ session }) {
                         numa lista de trinta cartões, é a informação que decide
                         se vale parar neste — e ela precisa ser lida de relance. */}
                     <span
+                      className="lead-cartao__estagio"
                       style={{
                         fontSize: "11px", fontWeight: 700,
                         padding: "2px 8px", borderRadius: "999px",
@@ -466,10 +471,11 @@ export function LeadsPage({ session }) {
                   </div>
 
                   {/* Chips de contato + imóvel */}
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: lead.message ? "10px" : 0 }}>
+                  <div className="lead-cartao__chips" style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: lead.message ? "10px" : 0 }}>
+                    {/* No celular o número liga: o WhatsApp já é o botão do cartão. */}
                     {lead.phone ? (
-                      <a href={`https://wa.me/${phoneDigits}`} target="_blank" rel="noreferrer" style={chipStyle("#25d366")}>
-                        <IconWhats /> {lead.phone}
+                      <a {...(noCelular() ? { href: `tel:+${numero}` } : { href: `https://wa.me/${numero}`, target: "_blank", rel: "noreferrer" })} style={chipStyle("#25d366")}>
+                        {noCelular() ? <Phone size={15} weight="fill" /> : <IconWhats />} {lead.phone}
                       </a>
                     ) : null}
                     {lead.email ? (
@@ -515,11 +521,11 @@ export function LeadsPage({ session }) {
                 </div>
 
                 {/* Ações */}
-                <div style={{ display: "flex", gap: "6px", flexShrink: 0 }}>
+                <div className="lead-cartao__acoes" style={{ display: "flex", gap: "6px", flexShrink: 0 }}>
                   {lead.phone ? (
                     <button type="button" className="btn-whatsapp" onClick={() => openWhatsApp(lead)} title="Responder no WhatsApp"
                       style={actionStyle("#25d366")}>
-                      <IconWhats />
+                      <IconWhats /><span className="so-no-celular">WhatsApp</span>
                     </button>
                   ) : null}
                   {(lead.phone || lead.email) ? (

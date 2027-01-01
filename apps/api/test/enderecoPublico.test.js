@@ -5,6 +5,7 @@ import express from "express";
 import { apagarImobiliaria, criarImobiliariaDeTeste, limparRestos, prisma } from "./helpers.js";
 import { publicRouter } from "../src/routes/publicRoutes.js";
 import { montarFeedVRSync } from "../src/services/feedPortais.js";
+import { dadosDaVitrine } from "../src/services/dadosDaVitrine.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
    O endereço oculto some do PAYLOAD, não só da tela.
@@ -140,4 +141,12 @@ test("o padrão de um imóvel novo é NÃO publicar o endereço", async () => {
     },
   });
   assert.equal(novo.exibirEnderecoCompleto, false);
+});
+
+test("o WhatsApp da vitrine leva o código do país, uma vez só", async () => {
+  // Sem o 55, o wa.me abre a conversa de um número de outro país.
+  const link = async (whatsapp) => (await dadosDaVitrine({ ...T.tenant, id: `sem-cache-${whatsapp}`, whatsapp })).redes.whatsapp;
+  assert.equal(await link("(11) 99999-8888"), "https://wa.me/5511999998888");
+  assert.equal(await link("+55 11 99999-8888"), "https://wa.me/5511999998888");
+  assert.equal(await link(""), "");
 });

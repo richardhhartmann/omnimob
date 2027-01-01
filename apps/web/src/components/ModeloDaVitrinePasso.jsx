@@ -3,6 +3,7 @@ import { api } from "../api";
 import { BUILDER_TEMPLATES } from "./builder/data/templates";
 import { PreviaDoModelo } from "./builder/data/PreviaDoModelo.jsx";
 import { normalizeShowcaseConfig } from "../utils/showcaseConfig";
+import { traduzirParaPuck } from "../puck/traduzirConfig";
 
 /* ────────────────────────────────────────────────────────────────────────────
    O passo do MODELO da vitrine, no assistente de boas-vindas.
@@ -19,9 +20,11 @@ import { normalizeShowcaseConfig } from "../utils/showcaseConfig";
    cabeçalho, grade de imóveis e rodapé, sem peça nenhuma — para quem prefere
    montar do zero.
 
-   A gravação é a MESMA da vitrine: `PUT /me` com o `showcaseConfig`. O
-   documento do editor novo (`puck`), se houver, sai junto — senão a vitrine
-   continuaria desenhando pelo documento antigo e a escolha não apareceria.
+   A gravação é a MESMA da vitrine: `PUT /me` com o `showcaseConfig`, já com o
+   documento do editor novo (`puck`) traduzido do modelo — o que a primeira
+   publicação faria. Sem ele a página ia ao ar pelo formato de coordenadas, que
+   no celular copia as posições do computador: duas peças espremidas lado a lado
+   e texto colado na borda até alguém publicar pelo editor.
    ──────────────────────────────────────────────────────────────────────────── */
 
 export const MODELO_EM_BRANCO = {
@@ -39,7 +42,8 @@ export function configDoModelo(atual, modelo) {
   const { puck, ...semPuck } = base;
   /* `modeloEscolhido` é a marca de que este passo foi cumprido: é por ela que
      a recepção seguinte (teste → assinante) não pede a escolha de novo. */
-  return { ...semPuck, ...modelo.config, modeloEscolhido: modelo.id };
+  const novo = { ...semPuck, ...modelo.config, modeloEscolhido: modelo.id };
+  return { ...novo, puck: traduzirParaPuck(novo).data };
 }
 
 export function ModeloDaVitrinePasso({ tenantSlug, configAtual, aoConcluir, aoAtualizarTenant, voltar, children }) {
