@@ -19,11 +19,11 @@ import { Cadeado, Documento, Secao } from "../../components/publicas/Documento.j
 
    O conteúdo abaixo descreve o que o sistema FAZ DE VERDADE. Cada terceiro
    listado está no código: Cloudinary (upload direto do navegador), Stripe
-   (cobrança), Resend (e-mail), Google Gemini (geração de texto), Meta (Graph
+   e Mercado Pago (cobrança), Resend (e-mail), Google Gemini (geração de texto), Meta (Graph
    API), Supabase (banco), Vercel e Render (hospedagem).
    ──────────────────────────────────────────────────────────────────────────── */
 
-const ATUALIZADO = "18 de agosto de 2026";
+const ATUALIZADO = "1º de janeiro de 2027";
 
 /* Cada linha é um serviço que o código realmente chama. Manter a lista colada
    à realidade é o que separa uma política de um texto genérico — e é ela que
@@ -32,6 +32,7 @@ const TERCEIROS = [
   ["Supabase", "Banco de dados (PostgreSQL)", "Todos os dados da plataforma", "Brasil / EUA"],
   ["Cloudinary", "Armazenamento de imagens", "Fotos de imóveis e logotipos", "EUA"],
   ["Stripe", "Cobrança de assinaturas", "Nome, e-mail e dados de pagamento do contratante", "EUA"],
+  ["Mercado Pago", "Cobrança por Pix", "Nome, e-mail e CPF ou CNPJ do contratante", "Brasil"],
   ["Resend", "Envio de e-mails", "E-mail e nome do destinatário", "EUA"],
   ["Google (Gemini)", "Geração de texto por IA", "Descrição e características do imóvel", "EUA"],
   ["Meta (Facebook/Instagram)", "Publicação em redes sociais", "Conteúdo do anúncio publicado", "EUA"],

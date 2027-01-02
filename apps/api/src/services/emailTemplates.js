@@ -880,7 +880,7 @@ export function emailVencimentoProximo({ imobiliaria, dias, vence, plano, renova
         "Se o cartão mudou de número ou está perto de expirar, vale conferir antes: é o motivo mais comum de uma renovação falhar.",
       ]
     : [
-        "Seu pagamento é por Pix, e o Pix não renova sozinho: é preciso entrar no painel e gerar um novo código.",
+        "Seu plano não renova sozinho: para continuar, é preciso entrar no painel e gerar um Pix.",
         "Leva menos de um minuto, e o acesso continua sem interrupção nenhuma.",
       ];
 
@@ -900,7 +900,7 @@ export function emailVencimentoProximo({ imobiliaria, dias, vence, plano, renova
     cena: "entardecer",
     preheader: renovaSozinho
       ? `Renovação automática ${quando}. Só confira o cartão.`
-      : `Vence ${quando}. O Pix não renova sozinho.`,
+      : `Vence ${quando}, e não renova sozinho.`,
     conteudo: [
       etiqueta(renovaSozinho ? "Renovação próxima" : "Vencimento próximo"),
       titulo(
@@ -918,8 +918,8 @@ export function emailVencimentoProximo({ imobiliaria, dias, vence, plano, renova
               "Só vale conferir se ele não mudou de número nem está perto de expirar.",
           )
         : aviso(
-            "Seu pagamento é por Pix, e o Pix não renova sozinho. " +
-              "Entre no painel e gere um novo código. Leva menos de um minuto, e o acesso segue sem interrupção.",
+            "Seu plano não renova sozinho. " +
+              "Para continuar, entre no painel e gere um Pix. Leva menos de um minuto, e o acesso segue sem interrupção.",
             { atencao: true },
           ),
       raiz

@@ -7,6 +7,7 @@ import {
   normalizarPeriodo,
   normalizarPacote,
   modulosDoPacote,
+  encerrarOutrasAssinaturas,
 } from "./pagamentoService.js";
 import { planoInfo } from "../middlewares/planoMiddleware.js";
 
@@ -531,6 +532,9 @@ export async function aplicarCobrancaAprovada(cobranca) {
     cobrancaId: cobranca.cobrancaId,
     cobrancaProvedor: "MERCADO_PAGO",
   });
+
+  // Quem trocou o cartão pelo Pix não pode ser cobrado nos dois.
+  await encerrarOutrasAssinaturas(tenant.slug);
 
   /* E a linha no histórico, que é o que a imobiliária vai LER. Depois de
      liberar o acesso, nunca antes: anotar não pode atrasar nem derrubar a

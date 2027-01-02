@@ -1244,6 +1244,8 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
           tipo: "error",
           texto: "Parte do cancelamento não foi concluída. Fale com o time para confirmar que nada continuará sendo cobrado.",
         });
+      } else {
+        setCobranca((c) => c && { ...c, renovaSozinho: false });
       }
     } catch (err) {
       setConfirmarCancelamento(null);
@@ -1501,7 +1503,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
         descricao={
           confirmarCancelamento?.validoAte
             ? `Seu acesso continua igual até ${formatarData(confirmarCancelamento.validoAte)}. Depois dessa data a conta deixa de ser cobrada e o painel fica indisponível.`
-            : "Seu acesso continua até o fim do período já pago. Depois disso a conta deixa de ser cobrada e o painel fica indisponível."
+            : "O último período pago já terminou: a cobrança para, e a vitrine e o painel ficam indisponíveis assim que você cancelar."
         }
         riscos={[
           "A vitrine pública sai do ar no fim do período — quem tiver o link deixa de encontrar seus imóveis.",
@@ -2202,7 +2204,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
                         <p style={{ margin: "5px 0 0", fontSize: "12px", color: "var(--text-muted)", lineHeight: 1.6 }}>
                           {cobranca?.renovaSozinho
                             ? "A mudança vale na hora dentro do painel, e a diferença proporcional aos dias que faltam entra na sua próxima fatura."
-                            : "A mudança vale na hora dentro do painel. Como seu pagamento é por Pix, o período que você já pagou continua valendo até o fim — o novo valor passa a valer no próximo pagamento."}
+                            : "A mudança vale na hora dentro do painel. Como sua conta não tem cobrança automática, o período que você já pagou continua valendo até o fim — o novo valor passa a valer no próximo pagamento."}
                         </p>
                       </div>
 
@@ -2394,7 +2396,7 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
                       <p style={{ margin: "5px 0 12px", fontSize: "12px", color: "var(--text-muted)", lineHeight: 1.6 }}>
                         {cobranca?.renovaSozinho
                           ? "Você continua com acesso normal até o fim do período já pago — nada é interrompido hoje, e nenhuma nova cobrança é feita depois disso."
-                          : "Seu pagamento é por Pix e não se renova sozinho: para encerrar, basta não gerar o próximo código. O acesso continua normal até o fim do período já pago, e nada é cobrado depois disso."}
+                          : "Sua conta não tem cobrança automática: para encerrar, basta não pagar o próximo período. O acesso continua normal até o fim do período já pago, e nada é cobrado depois disso."}
                       </p>
                       {/* O botão só existe quando há assinatura para cancelar.
                           Sem ela a rota recusaria, e a recusa chegaria como

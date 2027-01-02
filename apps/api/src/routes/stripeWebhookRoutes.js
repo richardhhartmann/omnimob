@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { Router } from "express";
 import { prisma } from "../db.js";
-import { registrarPagamento } from "../services/pagamentos.js";
+import { assinaturaEmVigor, registrarPagamento } from "../services/pagamentos.js";
 import { avisarPagamentoRecusado } from "../services/avisosPorEmail.js";
 
 /**
@@ -182,7 +182,7 @@ stripeWebhookRouter.post("/", async (req, res) => {
 
                `?? undefined` e não `|| null`: fatura sem assinatura (cobrança
                avulsa) não pode APAGAR o id que já está lá. */
-            ...(idDaAssinatura(objeto) ? { assinaturaId: idDaAssinatura(objeto) } : {}),
+            ...(idDaAssinatura(objeto) ? { assinaturaId: idDaAssinatura(objeto), cobrancaProvedor: null } : {}),
           },
         });
         /* A linha do histórico, que é o que a imobiliária vai LER. Depois do
@@ -228,10 +228,14 @@ stripeWebhookRouter.post("/", async (req, res) => {
            curso normal, e a assinatura incompleta o provedor expira sozinho. */
         const atual = await prisma.tenant.findUnique({
           where: { id: tenantId },
-          select: { statusPagamento: true },
+          select: { statusPagamento: true, assinaturaId: true, cobrancaProvedor: true, proximoVencimento: true },
         });
         if (atual?.statusPagamento !== "EM_DIA") {
           console.warn(`[stripe] cobrança falhou para ${tenantId}, que não estava EM_DIA — nada a rebaixar.`);
+          break;
+        }
+        if (!assinaturaEmVigor(atual, idDaAssinatura(objeto))) {
+          console.warn(`[stripe] cobrança de uma assinatura antiga falhou para ${tenantId} — nada a rebaixar.`);
           break;
         }
         await prisma.tenant.update({
@@ -246,9 +250,18 @@ stripeWebhookRouter.post("/", async (req, res) => {
       // Assinatura encerrada (cancelamento ou fim das retentativas).
       case "customer.subscription.deleted": {
         if (!tenantId) break;
+        const atual = await prisma.tenant.findUnique({
+          where: { id: tenantId },
+          select: { assinaturaId: true, cobrancaProvedor: true, proximoVencimento: true },
+        });
+        if (!assinaturaEmVigor(atual, objeto.id)) {
+          console.warn(`[stripe] acabou uma assinatura antiga de ${tenantId} — a conta segue como está.`);
+          break;
+        }
         await prisma.tenant.update({
           where: { id: tenantId },
-          data: { statusPagamento: "CANCELADO" },
+          // O id sai junto: reativada à mão, a conta não pode dizer que renova sozinha.
+          data: { statusPagamento: "CANCELADO", assinaturaId: null },
         });
         console.warn(`[stripe] assinatura cancelada — tenant ${tenantId}.`);
         break;
