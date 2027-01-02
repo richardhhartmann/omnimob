@@ -128,7 +128,7 @@ export function SecaoFlow({ session, Secao, showToast }) {
     <>
       {/* O acento do módulo, e não um verde só desta tela — ver `FLOW_ACENTO`. */}
       <Secao cor={FLOW_ACENTO} titulo="Assinatura digital" icone={<CheckCircle size={16} weight="fill" />}>
-        <p className="config-nota">
+        <p className="api-ajuda">
           A conta é sua, no provedor que você contratar — os contratos saem em nome da sua
           imobiliária, não da Omnimob. Sem isto configurado, o Omniflow gera a minuta preenchida mas não
           consegue mandá-la para assinatura.
@@ -204,7 +204,7 @@ export function SecaoFlow({ session, Secao, showToast }) {
       </Secao>
 
       <Secao cor="#d4af37" titulo="Política de comissão" icone={<CheckCircle size={16} weight="fill" />}>
-        <p className="config-nota">
+        <p className="api-ajuda">
           O padrão da casa. Cada negócio pode ter percentuais próprios, e o que você mudar aqui vale
           só para os <strong>próximos</strong> — negócio já fechado congelou os dele, e a conta do
           corretor não é reescrita para trás.

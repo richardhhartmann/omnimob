@@ -1913,19 +1913,20 @@ export function ConfiguracaoPage({ session, onSessionUpdate }) {
 
           {tab === "atalhos" && (
             <Secao cor="#94a3b8" titulo="Atalhos de teclado" icone={<Keyboard size={16} />}>
-              <label className="pt-opcao" style={{ marginBottom: "14px" }}>
+              <label style={{ display: "flex", alignItems: "flex-start", gap: "12px", marginBottom: "14px", padding: "14px 16px", borderRadius: "12px", background: "var(--sup-02, rgba(255,255,255,0.02))", border: "1px solid var(--linha-08, rgba(255,255,255,0.08))", cursor: "pointer" }}>
                 <input
                   type="checkbox"
                   className="sw"
                   checked={atalhosLigados}
                   onChange={(e) => alternarAtalhos(e.target.checked)}
+                  style={{ marginTop: "2px" }}
                 />
-                <span className="pt-opcao__rotulo">
-                  Usar atalhos de teclado
-                  <small>
+                <span style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
+                  <span style={{ fontSize: "13px", fontWeight: 600 }}>Usar atalhos de teclado</span>
+                  <span style={{ fontSize: "12px", color: "var(--text-muted)", lineHeight: 1.5 }}>
                     Desligado, nenhuma tecla funciona e as teclas somem de perto dos botões.
                     Vale para a imobiliária inteira.
-                  </small>
+                  </span>
                 </span>
               </label>
 
