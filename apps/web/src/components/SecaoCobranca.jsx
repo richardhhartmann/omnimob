@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Receipt, ArrowSquareOut } from "@phosphor-icons/react";
 import { api } from "../api";
 import { Skeleton } from "./Skeleton";
-import { CodigoPix, comoPagarNoPix, useEsperaDoPix, CODIGO_PIX_CSS, PIX_NAO_RENOVA } from "./CodigoPix.jsx";
+import { CodigoPix, comoPagarNoPix, useEsperaDoPix, CODIGO_PIX_CSS } from "./CodigoPix.jsx";
 import { ReciboDoPagamento } from "./ReciboDoPagamento.jsx";
 import { planoInfo } from "../utils/planos";
 
@@ -231,7 +231,7 @@ export function SecaoCobranca({ session, Secao }) {
           <span style={{ fontSize: "12.5px", color: "var(--text-muted)", lineHeight: 1.55 }}>
             {situacao?.renovaSozinho
               ? "A cobrança sai sozinha no cartão cadastrado. Se ele mudar de número ou expirar, a renovação falha — é o motivo mais comum de uma conta cair."
-              : PIX_NAO_RENOVA}
+              : "Seu plano não renova sozinho: quando estiver perto de vencer, é preciso gerar um Pix. Avisamos por e-mail antes."}
           </span>
         </span>
       </div>

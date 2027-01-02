@@ -163,3 +163,16 @@ export async function ultimoPagamento(tenantId) {
 export function renovaSozinho(tenant) {
   return Boolean(tenant?.assinaturaId) && !tenant?.cobrancaProvedor;
 }
+
+/**
+ * O que acontece com ESTA assinatura do Stripe (recusa, fim) ainda decide a
+ * situação da conta?
+ *
+ * Não, quando um Pix pago cobre a conta ou quando ela já trocou de assinatura.
+ * O Stripe avisa do fim da antiga dias depois, e sem esta pergunta o aviso
+ * cancelava — e trancava no login — quem tinha acabado de pagar.
+ */
+export function assinaturaEmVigor(tenant, assinaturaId, agora = new Date()) {
+  if (tenant?.cobrancaProvedor && tenant.proximoVencimento > agora) return false;
+  return !tenant?.assinaturaId || !assinaturaId || tenant.assinaturaId === assinaturaId;
+}

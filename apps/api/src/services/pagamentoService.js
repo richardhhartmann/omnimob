@@ -416,10 +416,10 @@ export async function criarAssinatura({ tenant, plano, periodo, pacote, tokenPag
       expand: ["latest_invoice.payment_intent"],
       metadata: { tenantId: tenant.id, slug: tenant.slug, plano, periodo: periodoEscolhido },
     },
-    /* O período entra na chave de idempotência: sem ele, quem assinasse o
-       mensal e trocasse para o anual no mesmo tenant receberia de volta a
-       assinatura ANTERIOR, silenciosamente, em vez de uma nova. */
-    idempotencia: `assinatura-${tenant.id}-${plano}-${periodoEscolhido}`,
+    /* O preço (plano, período e pacote) e o cartão entram na chave. Sem o
+       cartão, a segunda tentativa depois de uma recusa repetia a chave com
+       outro corpo, e o Stripe a recusava por 24 horas. */
+    idempotencia: `assinatura-${tenant.id}-${preco}-${tokenPagamento}`,
   });
 
   const intent = assinatura?.latest_invoice?.payment_intent;
@@ -839,16 +839,23 @@ export async function cancelarAssinatura(assinaturaId) {
  *
  * @returns {{ configurado, encontradas, agendadas: Array<{id, terminaEm}>, falhas }}
  */
-export async function agendarCancelamentoDoSlug(slug) {
+export async function agendarCancelamentoDoSlug(slug, { exceto = null } = {}) {
   const vazio = { configurado: false, encontradas: 0, agendadas: [], falhas: [] };
   if (!pagamentoConfigurado() || !slug) return vazio;
 
-  const lista = await stripe("/subscriptions?limit=100&status=active", { method: "GET" });
-  const alvos = (lista?.data || []).filter((s) => s.metadata?.slug === slug);
+  const alvos = (await assinaturasDoSlug(slug)).filter((s) => s.id !== exceto);
 
   const resultado = { configurado: true, encontradas: alvos.length, agendadas: [], falhas: [] };
   for (const assinatura of alvos) {
     try {
+      /* Com uma cobrança recusada em aberto não há período pago a respeitar, e
+         o Stripe seguiria tentando o cartão por semanas: essa termina já. */
+      if (!["active", "trialing"].includes(assinatura.status)) {
+        // eslint-disable-next-line no-await-in-loop
+        await stripe(`/subscriptions/${assinatura.id}`, { method: "DELETE" });
+        resultado.agendadas.push({ id: assinatura.id, terminaEm: null });
+        continue;
+      }
       // eslint-disable-next-line no-await-in-loop
       const atualizada = await stripe(`/subscriptions/${assinatura.id}`, {
         dados: { cancel_at_period_end: true },
@@ -872,6 +879,36 @@ export async function agendarCancelamentoDoSlug(slug) {
   return resultado;
 }
 
+/* As assinaturas que ainda podem cobrar. Sem `status`, o Stripe devolve todas
+   menos as canceladas: a que está com o cartão recusado também precisa aparecer. */
+const QUE_COBRAM = ["active", "trialing", "past_due", "unpaid"];
+
+async function assinaturasDoSlug(slug) {
+  const achadas = [];
+  let depois = "";
+  do {
+    // eslint-disable-next-line no-await-in-loop
+    const pagina = await stripe(`/subscriptions?limit=100${depois}`, { method: "GET" });
+    const itens = pagina?.data || [];
+    achadas.push(...itens.filter((s) => s.metadata?.slug === slug && QUE_COBRAM.includes(s.status)));
+    depois = pagina?.has_more && itens.length ? `&starting_after=${itens.at(-1).id}` : "";
+  } while (depois);
+  return achadas;
+}
+
+/**
+ * A conta foi paga de outro jeito (Pix, ou outro cartão): as assinaturas que
+ * sobraram não podem cobrar de novo. Nunca lança — o pagamento já valeu.
+ */
+export async function encerrarOutrasAssinaturas(slug, { exceto = null } = {}) {
+  try {
+    const { falhas } = await agendarCancelamentoDoSlug(slug, { exceto });
+    for (const f of falhas) console.error(`[pagamento] ${slug}: a assinatura ${f.id} continua viva e pode cobrar de novo — ${f.motivo}`);
+  } catch (erro) {
+    console.error(`[pagamento] ${slug}: não consegui conferir as assinaturas antigas, que podem cobrar de novo —`, erro.message);
+  }
+}
+
 /* ─── Limpeza por slug ────────────────────────────────────────────────────────
  * Cancela IMEDIATAMENTE toda assinatura ativa marcada com este slug. É o que o
  * script `npm run stripe:limpar -- --slug=…` faz, extraído para cá porque agora
@@ -892,8 +929,7 @@ export async function cancelarAssinaturasDoSlug(slug, { ensaio = false } = {}) {
   const vazio = { configurado: false, ensaio, encontradas: 0, canceladas: [], falhas: [] };
   if (!pagamentoConfigurado() || !slug) return vazio;
 
-  const lista = await stripe("/subscriptions?limit=100&status=active", { method: "GET" });
-  const alvos = (lista?.data || []).filter((s) => s.metadata?.slug === slug);
+  const alvos = await assinaturasDoSlug(slug);
 
   const resultado = { configurado: true, ensaio, encontradas: alvos.length, canceladas: [], falhas: [] };
   if (ensaio) return resultado;
@@ -1180,6 +1216,7 @@ async function acharAssinatura(tenant) {
 const MOTIVOS = {
   SEM_PROVEDOR: "A cobrança automática não está configurada nesta instalação.",
   SEM_ASSINATURA: "Não encontramos uma assinatura ativa desta conta no provedor. O valor será acertado pelo nosso time.",
+  CANCELADA: "A assinatura já está cancelada e não haverá nova cobrança.",
   ESTADO: "A assinatura está com uma cobrança em aberto. O valor será ajustado assim que ela liquidar.",
   SEM_PRECO: "Ainda não há preço cadastrado para esta combinação de plano e módulos. O valor será acertado pelo nosso time.",
   IGUAL: "O valor da assinatura não mudou.",
@@ -1208,6 +1245,8 @@ export async function ajustarAssinatura({ tenant, plano, pacote }) {
   if (!achado) return { ajustada: false, motivo: MOTIVOS.SEM_ASSINATURA };
 
   const { assinatura, veioDaBusca } = achado;
+  // Sem o id na resposta: quem chama o gravaria, e a conta voltaria a dizer que renova sozinha.
+  if (assinatura.cancel_at_period_end) return { ajustada: false, motivo: MOTIVOS.CANCELADA };
   if (!AJUSTAVEIS.includes(assinatura.status)) {
     return { ajustada: false, motivo: MOTIVOS.ESTADO, assinaturaId: assinatura.id };
   }

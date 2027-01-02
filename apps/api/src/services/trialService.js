@@ -541,7 +541,8 @@ export async function fidelizarTrial(tenantId, { plano, valorMensal, proximoVenc
          Só grava quando vem: uma reativação de conta suspensa passa por aqui
          sem criar assinatura nova, e apagar o id existente cortaria o caminho de
          volta justamente de quem acabou de voltar. */
-      ...(assinaturaId ? { assinaturaId } : {}),
+      // Assinou no cartão: a marca do Pix sai junto, senão a conta segue dizendo que não renova sozinha.
+      ...(assinaturaId ? { assinaturaId, cobrancaProvedor: null } : {}),
       ...(cobrancaId ? { cobrancaId, cobrancaProvedor } : {}),
     },
   });

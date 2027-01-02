@@ -9954,7 +9954,7 @@ main[data-tema="claro"] .ea-conflito, html[data-tema-painel="claro"] .ea-conflit
 /* A grade dos cartões. `auto-fill` com um mínimo pequeno: é uma maquete, então
    ela encolhe para caber no modal de 560px sem virar uma coluna só. */
 .ea-tela__palco {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 8px; padding: 12px 13px 14px;
 }
 

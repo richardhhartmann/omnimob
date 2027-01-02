@@ -27,6 +27,7 @@ import {
   precosDosPlanos,
   valorDoPlano,
   agendarCancelamentoDoSlug,
+  encerrarOutrasAssinaturas,
   normalizarPeriodo,
 } from "../services/pagamentoService.js";
 import {
@@ -1534,7 +1535,7 @@ tenantRouter.post(
   requireTenantMesmoSuspenso,
   requirePermissao("verConfiguracoes"),
   async (req, res) => {
-    const { plano, periodo, pacote } = req.body || {};
+    const { plano, periodo } = req.body || {};
     if (!["BASICO", "PROFISSIONAL", "PREMIUM"].includes(plano)) {
       return res.status(400).json({ error: "Plano inválido." });
     }
@@ -1548,6 +1549,9 @@ tenantRouter.post(
       const tenant = await prisma.tenant.findUnique({ where: { id: req.tenant.id } });
       if (!tenant) return res.status(404).json({ error: "Tenant não encontrado." });
 
+      /* Sem pacote no pedido vale o que a conta já tem: é o caso de "adiantar
+         pagamento". Cair no HUB cobrava menos e, pago, tirava o Omniflow. */
+      const pacote = req.body.pacote || (modulosDoTenant(tenant).includes("FLOW") ? "HUB_FLOW" : "HUB");
       const cobranca = await criarCobrancaPix({ tenant, plano, periodo, pacote });
       return res.json(cobranca);
     } catch (err) {
@@ -1649,6 +1653,8 @@ tenantRouter.post(
            temos o id na mão sem precisar procurar no provedor. */
         assinaturaId: assinatura.assinaturaId,
       });
+      // Quem voltou com outro cartão não pode seguir sendo cobrado no antigo.
+      await encerrarOutrasAssinaturas(tenant.slug, { exceto: assinatura.assinaturaId });
 
       /* Confirmação por escrito: a tela de comemoração some quando a pessoa
          fecha, e ela precisa ter em algum lugar o que contratou e quando cai a
@@ -1765,11 +1771,14 @@ tenantRouter.post(
         });
       }
 
+      // Com a cobrança recusada o vencimento já passou: não há data a prometer.
+      const jaPagoAte = tenant.proximoVencimento > new Date() ? tenant.proximoVencimento : null;
+
       if (!req.body?.confirmar) {
         return res.status(409).json({
           code: "CONFIRMAR_CANCELAMENTO",
           planoAtual: tenant.plano || "BASICO",
-          validoAte: tenant.proximoVencimento,
+          validoAte: jaPagoAte,
         });
       }
 
@@ -1807,7 +1816,13 @@ tenantRouter.post(
       const validoAte = resultado.agendadas
         .map((a) => a.terminaEm)
         .filter(Boolean)
-        .sort((a, b) => b - a)[0] || tenant.proximoVencimento;
+        .sort((a, b) => b - a)[0] || jaPagoAte;
+
+      /* Daqui em diante nada renova sozinho. Com o id guardado, a tela e o
+         e-mail de vencimento prometiam uma renovação que não viria. */
+      if (!resultado.falhas.length) {
+        await prisma.tenant.update({ where: { id: tenant.id }, data: { assinaturaId: null } });
+      }
 
       avisarCancelamento(tenant.id, validoAte);
       return res.json({

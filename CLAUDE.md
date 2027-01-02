@@ -303,6 +303,7 @@ de função pura os pegaria. Cada arquivo cria imobiliárias descartáveis com s
 | `test/documentacaoApi.test.js` | a especificação descreve a API que existe — rota nova sem documentação, ou documentação apontando para rota morta, falha aqui |
 | `test/enderecoPublico.test.js` | o endereço oculto some do PAYLOAD, não só da tela. Verifica o texto cru da resposta, o CEP junto, e o feed seguindo a mesma marcação |
 | `test/pagamentos.test.js` | o histórico de A não aparece para B, e o mesmo pagamento chegando três vezes é UMA linha. Os dois defeitos são silenciosos: um vaza, o outro faz o cliente achar que foi cobrado três vezes. E o mesmo Pix renova uma vez só: confirmado pelos dois lados ao mesmo tempo, ou consultado de novo depois do seguinte |
+| `test/trocaDePagamento.test.js` | quem troca entre cartão e Pix (Stripe e Mercado Pago simulados): a assinatura antiga é encerrada e o fim dela não derruba quem já pagou de outro jeito; quem cancelou não lê que renova sozinho; adiantar o Pix não tira o Omniflow |
 | `test/avisoDeLead.test.js` | o e-mail de lead novo: vai para a imobiliária e para o responsável, nunca para os da B; o lead de portal sem imóvel também avisa; o texto do visitante sai escapado |
 | `test/emails.test.js` | os e-mails automáticos: todo modelo monta sem buraco e escapa o texto do cliente; o agendado sai uma vez; o link do teste entra direto |
 | `test/leadsParados.test.js` | a régua de "lead parado" — recém-chegado não é parado, ganho nunca é, e o evento usado para medir não vaza na resposta. **Não toca no banco** |

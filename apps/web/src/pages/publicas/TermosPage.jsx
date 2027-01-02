@@ -7,7 +7,7 @@ import { Carimbo, Documento, Secao } from "../../components/publicas/Documento.j
    O par da Política de Privacidade: aquela diz o que fazemos com os dados,
    este diz o que cada lado deve ao outro. Escrito a partir do que a plataforma
    realmente oferece — teste grátis com prazo, planos com limites por recurso,
-   assinatura mensal ou anual pelo Stripe, vitrine em subdomínio ou domínio
+   cobrança mensal ou anual (cartão, boleto ou Pix), vitrine em subdomínio ou domínio
    próprio, publicação em redes sociais e geração de texto por IA.
 
    O ponto que mais importa e que quase nunca aparece nesses documentos: quem
@@ -17,7 +17,7 @@ import { Carimbo, Documento, Secao } from "../../components/publicas/Documento.j
    lidade de imóvel que nunca viu.
    ──────────────────────────────────────────────────────────────────────────── */
 
-const ATUALIZADO = "18 de agosto de 2026";
+const ATUALIZADO = "1º de janeiro de 2027";
 
 export function TermosPage() {
   return (
@@ -76,8 +76,9 @@ export function TermosPage() {
       <Secao titulo="4. Planos, pagamento e reajuste">
         <ul>
           <li>Os planos e o que cada um inclui estão descritos na <Link to="/">página inicial</Link> e valem a partir da contratação.</li>
-          <li>A cobrança é <strong>mensal ou anual</strong>, conforme a escolha, e renova automaticamente até o cancelamento.</li>
-          <li>Os pagamentos são processados pelo <strong>Stripe</strong>. Os dados do cartão ficam com ele; a Omnimob não os armazena.</li>
+          <li>A cobrança é <strong>mensal ou anual</strong>, conforme a escolha.</li>
+          <li>No <strong>cartão</strong> e no <strong>boleto</strong>, a assinatura renova automaticamente até o cancelamento. No <strong>Pix</strong>, nada é cobrado sozinho: o plano vale até o fim do período pago e, para continuar, é preciso gerar um novo Pix no painel.</li>
+          <li>Cartão e boleto são processados pelo <strong>Stripe</strong>, e o Pix, pelo <strong>Mercado Pago</strong>. Os dados do cartão ficam com o Stripe; a Omnimob não os armazena.</li>
           <li>Trocar de plano vale <strong>na hora</strong> nos recursos. A cobrança se ajusta no ciclo seguinte.</li>
           <li>Preços podem ser reajustados com aviso prévio de 30 dias por e-mail. Você pode cancelar antes de o novo valor entrar em vigor.</li>
         </ul>

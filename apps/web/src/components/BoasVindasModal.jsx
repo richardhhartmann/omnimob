@@ -404,7 +404,7 @@ export function BoasVindasModal({ tenantSlug, tenantId, aoResolver, aoAtualizarT
                       <b>{new Date(dados.proximaCobranca || dados.expiraEm).toLocaleDateString("pt-BR")}</b>
                       {dados.renovaSozinho
                         ? ", automática no cartão."
-                        : ". O Pix não renova sozinho, e avisamos por e-mail antes de vencer."}
+                        : ". Ele não renova sozinho, e avisamos por e-mail antes de vencer."}
                     </p>
                   ) : null}
                 </div>
