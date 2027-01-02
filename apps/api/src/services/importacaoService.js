@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "../db.js";
 import { senhaTemporaria } from "./provisioningService.js";
+import { contratoDaBase, contratosDoTenant } from "./catalogosDoImovel.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Importação de dados vindos de outra plataforma.
@@ -64,6 +65,13 @@ export function numero(v) {
 export function inteiro(v) {
   const n = numero(v);
   return n == null ? null : Math.max(0, Math.round(n));
+}
+
+/** Metragem. Aqui "62.5" é sessenta e dois e meio: só três casas depois do ponto são milhar. */
+export function area(v) {
+  const cru = texto(v);
+  const n = /^\d+\.\d+$/.test(cru) && !/^\d{1,3}\.\d{3}$/.test(cru) ? Number(cru) : numero(v);
+  return n > 0 ? n : null;
 }
 
 /* Só entra no gravado o que a planilha REALMENTE trouxe.
@@ -141,11 +149,40 @@ export async function importarClientes(tenantId, linhas = []) {
    de imóvel governa filtro e atributo na vitrine, e deixar a planilha inventar
    encheria o cadastro de "Apto", "APTO" e "Apartamento " como coisas
    diferentes. O que não casar entra sem tipo, e a prévia avisa. */
+const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
 function casarTipo(valor, tipos) {
   const alvo = texto(valor).toLowerCase();
   if (!alvo) return null;
-  const norm = (s) => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   return tipos.find((t) => norm(t.descricao) === norm(alvo))?.id || null;
+}
+
+/* O tipo de contrato vem como o enum (VRSync, API) ou como o nome do catálogo. */
+function casarContrato(valor, contratos) {
+  const alvo = norm(texto(valor));
+  if (!alvo) return null;
+  return contratos.find((c) => norm(c.nome) === alvo) || contratoDaBase(contratos, texto(valor).toUpperCase());
+}
+
+const AREAS = ["squareFootage", "areaTerreno", "areaConstruida", "areaPrivativa", "areaTotal"];
+
+/* O resto da ficha. Ao contrário dos campos de cima, aqui o VAZIO não apaga: a
+   releitura automática de um feed que não traz vagas zeraria as que a pessoa
+   digitou no painel. */
+function restoDaFicha(bruta) {
+  const dados = {};
+  if (texto(bruta.cep)) dados.cep = texto(bruta.cep);
+  for (const campo of ["suites", "salas", "banheiros", "parkingSpots"]) {
+    if (texto(bruta[campo])) dados[campo] = inteiro(bruta[campo]) ?? 0;
+  }
+  for (const campo of AREAS) {
+    const n = area(bruta[campo]);
+    if (n) dados[campo] = n;
+  }
+  // `squareFootage` é a área dos cartões e da busca; o feed só traz as outras.
+  const principal = dados.areaPrivativa || dados.areaConstruida || dados.areaTotal || dados.areaTerreno;
+  if (!dados.squareFootage && principal) dados.squareFootage = principal;
+  return dados;
 }
 
 export async function importarImoveis(tenantId, linhas = []) {
@@ -156,6 +193,7 @@ export async function importarImoveis(tenantId, linhas = []) {
     where: { tenantId },
     select: { id: true, descricao: true },
   });
+  const contratos = await contratosDoTenant(tenantId);
 
   for (const [i, bruta] of linhas.entries()) {
     const nLinha = bruta.__linha ?? i + 1;
@@ -183,6 +221,7 @@ export async function importarImoveis(tenantId, linhas = []) {
         bedrooms: (v) => inteiro(v) ?? 0,
         origemExterna: (v) => texto(v) || null,
       }),
+      ...restoDaFicha(bruta),
     };
     if ("tipoImovel" in bruta) dados.tipoImovelId = casarTipo(bruta.tipoImovel, tipos);
 
@@ -190,6 +229,10 @@ export async function importarImoveis(tenantId, linhas = []) {
       const existente = dados.origemExterna
         ? await prisma.property.findFirst({ where: { tenantId, origemExterna: dados.origemExterna } })
         : null;
+
+      // O tipo que a imobiliária já escolheu vale mais que o do feed, que só sabe venda ou aluguel.
+      const contrato = existente?.tipoContrato ? null : casarContrato(bruta.tipoContrato, contratos);
+      if (contrato) Object.assign(dados, { contratoId: contrato.id, tipoContrato: contrato.base });
 
       const imovel = existente
         /* O `status` fica de fora do update de propósito: quem já revisou e
@@ -266,7 +309,6 @@ export async function importarUsuarios(tenantId, linhas = [], { slug, cargoPadra
     where: { tenantId },
     select: { id: true, descricao: true },
   });
-  const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
   for (const [i, bruta] of linhas.entries()) {
     const nLinha = bruta.__linha ?? i + 1;

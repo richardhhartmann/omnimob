@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useBotaoDeNovo } from "../../utils/registroDeNovo";
 import { TeclaDeAtalho } from "../../components/ContextoDeAtalhos.jsx";
 import { useOutletContext } from "react-router-dom";
-import { Plus, Copy, Trash, Broadcast, CheckCircle, XCircle, Eye } from "@phosphor-icons/react";
+import { Plus, Copy, PencilSimple, Trash, Broadcast, CheckCircle, XCircle, Eye } from "@phosphor-icons/react";
 import { api } from "../../api";
 import { PageHeader, EmptyState } from "../../components/adminUi";
 import { ConviteDeCriacao } from "../../components/ConviteDeCriacao";
@@ -29,6 +29,8 @@ import { useConfirm } from "../../components/ConfirmModal";
    semanas estão perdidos.
    ──────────────────────────────────────────────────────────────────────────── */
 
+const NOVA = { nome: "", canal: "ZAP", abrirNegocio: true };
+
 export function CaptacaoPage({ session }) {
   const { confirm, modal } = useConfirm();
   /* O "N" desta tela clica ESTE botao — as telas do Flow nao usam o `BtnNovo`,
@@ -42,7 +44,7 @@ export function CaptacaoPage({ session }) {
   const [eventos, setEventos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [criando, setCriando] = useState(false);
-  const [nova, setNova] = useState({ nome: "", canal: "ZAP", abrirNegocio: true });
+  const [nova, setNova] = useState(NOVA); // com `id`, é uma que já existe
 
   const carregar = useCallback(() => {
     if (!tenantSlug) return;
@@ -57,17 +59,20 @@ export function CaptacaoPage({ session }) {
 
   useEffect(() => { carregar(); }, [carregar]);
 
+  const fechar = () => { setCriando(false); setNova(NOVA); };
+
   async function criar(e) {
     e.preventDefault();
     if (!nova.nome.trim()) { showToast?.("Dê um nome à fonte.", "error"); return; }
     try {
-      await api.criarFonteCaptacao(tenantSlug, nova);
-      setNova({ nome: "", canal: "ZAP", abrirNegocio: true });
-      setCriando(false);
-      showToast?.("Fonte criada. Copie a URL e cole no painel do portal.");
+      const { id, ...campos } = nova;
+      if (id) await api.salvarFonteCaptacao(tenantSlug, id, campos);
+      else await api.criarFonteCaptacao(tenantSlug, campos);
+      fechar();
+      showToast?.(id ? "Fonte atualizada. A URL continua a mesma." : "Fonte criada. Copie a URL e cole no painel do portal.");
       carregar();
     } catch (err) {
-      showToast?.(err.message || "Não consegui criar a fonte.", "error");
+      showToast?.(err.message || "Não consegui salvar a fonte.", "error");
     }
   }
 
@@ -161,8 +166,8 @@ export function CaptacaoPage({ session }) {
             </span>
           </label>
           <div className="flow-form__acoes">
-            <button type="submit" className="btn-primary">Criar fonte</button>
-            <button type="button" className="flow-btn-fantasma" onClick={() => setCriando(false)}>Cancelar</button>
+            <button type="submit" className="btn-primary">{nova.id ? "Salvar" : "Criar fonte"}</button>
+            <button type="button" className="flow-btn-fantasma" onClick={fechar}>Cancelar</button>
           </div>
         </form>
       ) : null}
@@ -238,7 +243,11 @@ export function CaptacaoPage({ session }) {
                 <span className="flow-fonte__acoes">
                   {!f.abrirNegocio ? <em>só registra lead</em> : null}
                   <button
-                    type="button" className="is-perigo"
+                    type="button" aria-label={`Editar ${f.nome}`} title="Editar"
+                    onClick={() => { setNova({ id: f.id, nome: f.nome, canal: f.canal, abrirNegocio: f.abrirNegocio }); setCriando(true); window.scrollTo(0, 0); }}
+                  ><PencilSimple size={13} /></button>
+                  <button
+                    type="button" className="is-perigo" aria-label={`Remover ${f.nome}`} title="Remover"
                     onClick={async () => {
                       if (!(await confirm(`O portal deixa de conseguir entregar leads por "${f.nome}": a URL para de responder.`, "Remover fonte"))) return;
                       try { await api.removerFonteCaptacao(tenantSlug, f.id); carregar(); }

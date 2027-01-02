@@ -7,7 +7,7 @@ import { useConfirm } from "./ConfirmModal";
 import { loadSession } from "../session.js";
 import { COMODIDADES, EMPTY_COMODIDADES } from "../utils/comodidades.js";
 import { planoLiberaIA, planoLiberaPortais, planoLiberaRedes, planoLiberaTour360 } from "../utils/planos.js";
-import { tipoContratoInfo, tiposContratoAtivos } from "../utils/tiposContrato.js";
+import { AREAS_DE_FABRICA } from "../utils/camposDeArea.js";
 import { MobiliarFoto } from "./MobiliarFoto.jsx";
 import { Panorama360 } from "./Panorama360.jsx";
 import { SelectCustom } from "./SelectCustom.jsx";
@@ -76,6 +76,8 @@ function fileParaBase64Reduzido(file, maxDim = 1024, quality = 0.75) {
 
 const EMPTY = {
   tipoImovelId: "",
+  // O tipo do catálogo da imobiliária, e a base dele (a que os portais e a IA entendem).
+  contratoId: "",
   tipoContrato: "",
   atributosIds: [],
   title: "",
@@ -127,13 +129,7 @@ const STEPS = [
 // Instagram (carrossel: até 20), Facebook (carrossel: 10) e WhatsApp (~30).
 const MAX_FOTOS = 20;
 
-const AREA_FIELDS = {
-  areaTerreno: "Área do terreno",
-  areaConstruida: "Área construída",
-  areaPrivativa: "Área privativa",
-  areaTotal: "Área total",
-};
-const TODAS_AREAS = ["areaTerreno", "areaConstruida", "areaPrivativa", "areaTotal"];
+const TODAS_AREAS = AREAS_DE_FABRICA.map((a) => a.chave);
 
 const TIPO_AREAS = {
   "casa": ["areaTerreno", "areaConstruida"],
@@ -166,26 +162,25 @@ function metragemExibicao(form) {
   return (v != null ? v : form.squareFootage) || "";
 }
 
-function areasParaTipo(descricao) {
-  if (!descricao) return TODAS_AREAS;
-  return TIPO_AREAS[normalizarTipo(descricao)] || TODAS_AREAS;
+function areasParaTipo(descricao, todas) {
+  return (descricao && TIPO_AREAS[normalizarTipo(descricao)]) || todas;
 }
 
 const FIELD_STEP = {
   title: 0, description: 0, tipoImovelId: 0, tipoContrato: 0, price: 0,
   address: 1, neighborhood: 1, city: 1, state: 1,
   bedrooms: 2, parkingSpots: 2, suites: 2, salas: 2, banheiros: 2,
-  areaTerreno: 2, areaConstruida: 2, areaPrivativa: 2, areaTotal: 2,
 };
+// Campo fora da lista é metragem, que mora nos Detalhes: a imobiliária cria as suas.
+const passoDoCampo = (campo) => FIELD_STEP[campo] ?? 2;
 
 const FIELD_LABELS = {
   title: "Título", description: "Descrição", tipoImovelId: "Tipo de imóvel", tipoContrato: "Tipo de contrato", price: "Preço",
   address: "Endereço", neighborhood: "Bairro", city: "Cidade", state: "Estado (UF)",
   bedrooms: "Quartos", parkingSpots: "Vagas", suites: "Suítes", salas: "Salas", banheiros: "Banheiros",
-  ...AREA_FIELDS,
 };
 
-function getValidationErrors(form, areaFields = TODAS_AREAS) {
+function getValidationErrors(form, areaFields, nomeDaArea) {
   const fe = {};
 
   if (!form.title || form.title.trim().length < 3) fe.title = "Informe um título com ao menos 3 caracteres.";
@@ -206,15 +201,15 @@ function getValidationErrors(form, areaFields = TODAS_AREAS) {
     const n = Number(form[field]);
     if (!Number.isInteger(n) || n < 0) fe[field] = `${label} deve ser um número inteiro ≥ 0.`;
   }
-  for (const field of TODAS_AREAS) {
+  for (const field of areaFields) {
     if (form[field] === "" || form[field] == null) continue;
     const n = parseFloat(form[field]);
-    if (!Number.isFinite(n) || n < 0) fe[field] = `Informe um valor válido para ${AREA_FIELDS[field]} (m²).`;
+    if (!Number.isFinite(n) || n < 0) fe[field] = `Informe um valor válido para ${nomeDaArea(field)} (m²).`;
   }
   const principal = areaFields[0];
   if (principal && !fe[principal]) {
     const v = parseFloat(form[principal]);
-    if (!Number.isFinite(v) || v <= 0) fe[principal] = `Informe a ${AREA_FIELDS[principal].toLowerCase()} (m²).`;
+    if (!Number.isFinite(v) || v <= 0) fe[principal] = `Preencha este campo: ${nomeDaArea(principal)} (m²).`;
   }
 
   return fe;
@@ -376,7 +371,7 @@ function AtributosSection({ atributos, selecionados, onChange, disabled }) {
   );
 }
 
-function PropertyPreviewCard({ form, previewItems, cardRef }) {
+function PropertyPreviewCard({ form, contrato: contratoPreview, previewItems, cardRef }) {
   const [idx, setIdx] = useState(0);
   const previewUrls = previewItems.map((it) => it.url);
   const current360 = Boolean(previewItems[idx]?.is360); // foto atual é panorâmica 360°?
@@ -397,7 +392,6 @@ function PropertyPreviewCard({ form, previewItems, cardRef }) {
   const hasStats = areaExibicao || form.bedrooms || form.suites || form.salas || form.banheiros || form.parkingSpots;
   const statusLabel = { ACTIVE: "Ativo", INACTIVE: "Inativo", DRAFT: "Rascunho" }[form.status] || "Rascunho";
   const statusColor = { ACTIVE: "#10b981", INACTIVE: "#ef4444", DRAFT: "#f59e0b" }[form.status] || "#f59e0b";
-  const contratoPreview = tipoContratoInfo(form.tipoContrato);
   const currentUrl = previewUrls[idx] || null;
 
   function prev(e) { e.stopPropagation(); setIdx((i) => (i - 1 + previewUrls.length) % previewUrls.length); }
@@ -455,7 +449,7 @@ function PropertyPreviewCard({ form, previewItems, cardRef }) {
           )}
           {contratoPreview && (
             <span style={{ position: "absolute", top: "10px", right: "10px", fontSize: "11px", fontWeight: "700", color: "#fff", background: contratoPreview.cor, backdropFilter: "blur(4px)", padding: "3px 8px", borderRadius: "999px" }}>
-              {contratoPreview.label}
+              {contratoPreview.nome}
             </span>
           )}
           {form.aceitaPermuta && (
@@ -1506,20 +1500,17 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
       .catch(() => setAvisoDosTipos("Não consegui carregar as categorias. Recarregue a página."));
   }, [tenantSlug]);
 
-  // Tipos de contrato liberados pela imobiliária. Vem do perfil do tenant (e
-  // não da sessão) porque a parametrização pode mudar depois do login.
-  const [tiposContratoTenant, setTiposContratoTenant] = useState(null);
+  // Tipos de contrato e campos de área que a imobiliária definiu.
+  const [catalogos, setCatalogos] = useState({ contratos: [], areas: AREAS_DE_FABRICA });
   useEffect(() => {
     if (!tenantSlug) return;
-    api.getTenantProfile(tenantSlug)
-      .then((t) => setTiposContratoTenant(t?.tiposContrato ?? null))
-      .catch(() => {});
+    api.catalogosDoImovel(tenantSlug).then(setCatalogos)
+      .catch(() => setError("Não consegui carregar os tipos de contrato. Recarregue a página."));
   }, [tenantSlug]);
 
-  const contratosDisponiveis = useMemo(
-    () => tiposContratoAtivos({ tiposContrato: tiposContratoTenant }),
-    [tiposContratoTenant],
-  );
+  // Rascunho e imóvel antigos só têm a base: valem como o tipo de fábrica dela.
+  const contratoEscolhido = catalogos.contratos.find((c) => c.id === Number(form.contratoId))
+    || (form.tipoContrato ? catalogos.contratos.find((c) => c.chave === form.tipoContrato) : null);
 
   useEffect(() => {
     return () => { images.forEach((img) => URL.revokeObjectURL(img.previewUrl)); };
@@ -1567,7 +1558,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
     const vitrineUrl = linkDoImovel(savedPropertyId);
     const whatsapp = session?.tenant?.whatsapp || "";
 
-    const contratoLabel = tipoContratoInfo(form.tipoContrato)?.label || "";
+    const contratoLabel = contratoEscolhido?.nome || "";
 
     const lines = [
       `🏠 ${form.title}`,
@@ -1783,7 +1774,9 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
       areaPrivativa: initialData.areaPrivativa != null ? String(initialData.areaPrivativa) : "",
       areaTotal: initialData.areaTotal != null ? String(initialData.areaTotal) : "",
       andamento: initialData.andamento || "",
+      contratoId: initialData.contratoId || "",
       tipoContrato: initialData.tipoContrato || "",
+      ...Object.fromEntries(Object.entries(initialData.areasExtras || {}).map(([chave, v]) => [chave, String(v)])),
       aceitaPermuta: Boolean(initialData.aceitaPermuta),
       // Ausente nos imóveis anteriores ao campo: o padrão é publicar.
       publicarPortais: initialData.publicarPortais !== false,
@@ -1912,18 +1905,21 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
   const tipoSelecionado = tipos.find((t) => String(t.id) === String(form.tipoImovelId));
   // A IA gera a partir das fotos, então os botões só aparecem com ao menos uma foto.
   const temFotos = images.length > 0 || existingImages.length > 0;
+  const nomeDaArea = (chave) => catalogos.areas.find((a) => a.chave === chave)?.nome || "Área";
   const areaFields = (() => {
+    const todas = catalogos.areas.map((a) => a.chave);
     const fromDB = tipoSelecionado?.areaFields;
-    if (Array.isArray(fromDB) && fromDB.length > 0) return fromDB;
-    return areasParaTipo(tipoSelecionado?.descricao);
+    const doTipo = Array.isArray(fromDB) && fromDB.length > 0 ? fromDB : areasParaTipo(tipoSelecionado?.descricao, todas);
+    const existentes = doTipo.filter((chave) => todas.includes(chave));
+    return existentes.length ? existentes : todas;
   })();
 
   // No CADASTRO (não-edição) o avanço entre passos é travado: só se pode ir para
   // frente com os campos obrigatórios do passo atual preenchidos. Em edição a
   // navegação segue livre (pode pular entre os passos).
-  const validationErrors = getValidationErrors(form, areaFields);
+  const validationErrors = getValidationErrors(form, areaFields, nomeDaArea);
   const stepComplete = (stepIndex) =>
-    !Object.keys(validationErrors).some((f) => FIELD_STEP[f] === stepIndex);
+    !Object.keys(validationErrors).some((f) => passoDoCampo(f) === stepIndex);
 
   // Passos travados no mapa de etapas: Divulgar (3) até salvar; e, no cadastro,
   // qualquer passo à frente de um passo ainda incompleto.
@@ -2359,7 +2355,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
   function handleNext() {
     // Cadastro: se faltam obrigatórios, não avança — pisca os campos faltantes.
     if (!isEditing && !stepComplete(step)) {
-      const missing = Object.keys(validationErrors).filter((f) => FIELD_STEP[f] === step);
+      const missing = Object.keys(validationErrors).filter((f) => passoDoCampo(f) === step);
       setFieldErrors((prev) => ({ ...prev, ...Object.fromEntries(missing.map((f) => [f, validationErrors[f]])) }));
       flashMissing(missing);
       /* O campo que falta pode estar fora da tela, e piscar lá não avisa ninguém. */
@@ -2377,22 +2373,22 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
   }
 
   async function handleSubmit() {
-    const fe = getValidationErrors(form, areaFields);
+    const fe = getValidationErrors(form, areaFields, nomeDaArea);
     const fields = Object.keys(fe);
     if (fields.length > 0) {
       setFieldErrors(fe);
 
       const byStep = {};
       for (const f of fields) {
-        const st = FIELD_STEP[f];
-        (byStep[st] ||= []).push(FIELD_LABELS[f]);
+        const st = passoDoCampo(f);
+        (byStep[st] ||= []).push(FIELD_LABELS[f] || nomeDaArea(f));
       }
       const orderedSteps = Object.keys(byStep).map(Number).sort((a, b) => a - b);
       const parts = orderedSteps.map((st) => `${STEPS[st].label} (${byStep[st].join(", ")})`);
       setError(`Faltam campos obrigatórios para publicar: ${parts.join(" · ")}. Revise as etapas destacadas.`);
 
       setStep(orderedSteps[0]);
-      flashMissing(fields.filter((f) => FIELD_STEP[f] === orderedSteps[0]));
+      flashMissing(fields.filter((f) => passoDoCampo(f) === orderedSteps[0]));
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -2413,6 +2409,9 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
     const squareFootage = areaPrincipal ?? (parseFloat(form.squareFootage) || 0);
     const areaPayload = Object.fromEntries(
       TODAS_AREAS.map((f) => [f, areaFields.includes(f) && form[f] !== "" ? parseFloat(form[f]) : null])
+    );
+    areaPayload.areasExtras = Object.fromEntries(
+      areaFields.filter((f) => !TODAS_AREAS.includes(f) && form[f]).map((f) => [f, parseFloat(form[f])])
     );
     /* A tela cheia sobe ANTES da primeira chamada e só cai no `finally`: se ela
        dependesse do `disabled` que vem do pai, haveria um quadro sem cobertura
@@ -2440,6 +2439,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
         finalidade: form.finalidade || null,
         ...areaPayload,
         andamento: form.andamento || null,
+        contratoId: contratoEscolhido?.id,
         tipoContrato: form.tipoContrato || null,
         aceitaPermuta: Boolean(form.aceitaPermuta),
         /* O mestre é DERIVADO da escolha: nenhum portal marcado é o mesmo que
@@ -3219,15 +3219,19 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
               <Field tourId="imovel-contrato" label="Tipo de contrato" required error={fieldErrors.tipoContrato}>
                 <SelectCustom
                   id="tipo-contrato"
-                  value={form.tipoContrato}
+                  value={contratoEscolhido?.id}
                   placeholder="Selecione o tipo de negócio..."
                   disabled={disabled}
                   invalid={Boolean(fieldErrors.tipoContrato)}
                   flash={Boolean(flashFields.tipoContrato)}
-                  options={contratosDisponiveis.map((t) => ({
-                    value: t.key, label: t.label, description: t.descricao, color: t.cor,
+                  /* O desmarcado continua à vista só no imóvel que já estava nele. */
+                  options={catalogos.contratos.filter((c) => c.ativo || c === contratoEscolhido).map((c) => ({
+                    value: c.id, label: c.nome, description: c.descricao, color: c.cor,
                   }))}
-                  onChange={(v) => { set("tipoContrato", v); clearFieldError("tipoContrato"); }}
+                  onChange={(id) => {
+                    setForm((prev) => ({ ...prev, contratoId: id, tipoContrato: catalogos.contratos.find((c) => c.id === id).base }));
+                    clearFieldError("tipoContrato");
+                  }}
                 />
               </Field>
 
@@ -3366,8 +3370,8 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
               )}
               <div data-tour="imovel-areas" style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(areaFields.length, 3)}, 1fr)`, gap: "16px" }}>
                 {areaFields.map((field, idx) => (
-                  <Field key={field} label={`${AREA_FIELDS[field]} (m²)`} required={idx === 0} error={fieldErrors[field]}>
-                    <input style={withError(field)} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0,00" value={form[field]} onChange={(e) => set(field, e.target.value)} disabled={disabled} />
+                  <Field key={field} label={`${nomeDaArea(field)} (m²)`} required={idx === 0} error={fieldErrors[field]}>
+                    <input style={withError(field)} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0,00" value={form[field] ?? ""} onChange={(e) => set(field, e.target.value)} disabled={disabled} />
                   </Field>
                 ))}
               </div>
@@ -3882,7 +3886,7 @@ export function PropertyForm({ onSubmit, disabled, initialData, onCancelEdit, lo
               animation: (autoIA && !isEditing) ? "omnimob-reveal 0.55s cubic-bezier(.22,1,.36,1) both" : undefined,
             }}
           >
-            <PropertyPreviewCard form={form} previewItems={previewItems} cardRef={previewCardRef} />
+            <PropertyPreviewCard form={form} contrato={contratoEscolhido} previewItems={previewItems} cardRef={previewCardRef} />
           </div>
         )}
       </div>

@@ -5,7 +5,7 @@ const { PropertyStatus } = prismaPkg;
 /* Os filtros do portfólio moram AQUI, e não na tela: filtrar no navegador só
    alcança a página carregada, e a busca dizia "nenhum imóvel" para um imóvel
    que existia na página seguinte. */
-export function filtroDaLista({ status, busca, tipo, cidade, precoMin, precoMax, quartos }, tenantId) {
+export function filtroDaLista({ status, busca, tipo, cidade, precoMin, precoMax, quartos, contrato }, tenantId) {
   const numero = (v) => (v !== undefined && v !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
   const min = numero(precoMin);
   const max = numero(precoMax);
@@ -15,6 +15,7 @@ export function filtroDaLista({ status, busca, tipo, cidade, precoMin, precoMax,
     tenantId,
     ...(Object.values(PropertyStatus).includes(status) ? { status } : {}),
     ...(tipo ? { propertyType: String(tipo) } : {}),
+    ...(numero(contrato) ? { contratoId: Math.trunc(numero(contrato)) } : {}),
     ...(cidade ? { city: String(cidade) } : {}),
     ...(min !== null || max !== null
       ? { price: { ...(min !== null ? { gte: min } : {}), ...(max !== null ? { lte: max } : {}) } }

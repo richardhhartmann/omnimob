@@ -5,12 +5,13 @@ import { PerfisDeBusca } from "../components/PerfisDeBusca.jsx";
 import { useOutletContext, useNavigate, useParams, useLocation } from "react-router-dom";
 import { BtnNovo } from "../components/ActionIcons";
 import { useConfirm } from "../components/ConfirmModal";
+import { SelectCustom } from "../components/SelectCustom.jsx";
 import { AcoesDoRelatorio } from "../components/AcoesDoRelatorio.jsx";
-import { Avatar, Chip, EmptyState, FilterTabs, SearchInput, StatCard, StatGrid, StatusPill } from "../components/adminUi";
+import { Avatar, Chip, EmptyState, FilterTabs, FiltrosDaLista, SearchInput, StatCard, StatGrid, StatusPill } from "../components/adminUi";
 import { SkeletonFormulario, SkeletonStats, SkeletonListRows } from "../components/Skeleton";
 import { formatCep, formatCpf, formatPhone, formatRg, numeroDoWhatsApp, onlyDigits } from "../utils/masks";
 import { ConviteDeCriacao } from "../components/ConviteDeCriacao.jsx";
-import { UserCirclePlus, PlusCircle, PencilSimple, CalendarPlus, CheckCircle, Prohibit, Trash } from "@phosphor-icons/react";
+import { UserCirclePlus, PlusCircle, PencilSimple, Cake, CalendarPlus, CheckCircle, Prohibit, Trash } from "@phosphor-icons/react";
 import { degrausAte } from "../utils/trilhaDoPainel";
 import { useSaidaDaTela } from "../components/useSaidaDaTela";
 import { TabelaDaLista } from "../components/Lista.jsx";
@@ -52,6 +53,7 @@ const IconMegafone = () => (
 );
 
 const CLIENTES_POR_PAGINA = 30;
+const fazAnosNesteMes = (c) => Boolean(c.nascimento) && new Date(c.nascimento).getUTCMonth() === new Date().getMonth();
 
 export function ClientesPage({ session }) {
   const navigate = useNavigate();
@@ -83,6 +85,8 @@ export function ClientesPage({ session }) {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all"); // all | active | inactive
+  const [cidade, setCidade] = useState("");
+  const [aniversario, setAniversario] = useState(false);
   const [soDivulgacao, setSoDivulgacao] = useState(false);  // só contatos que recebem divulgação
   const [cepLoading, setCepLoading] = useState(false);
   const searchTimer = useRef(null);
@@ -280,27 +284,26 @@ export function ClientesPage({ session }) {
   }
 
   const stats = useMemo(() => {
-    const mesAtual = new Date().getMonth();
     return {
       total: clientes.length,
       ativos: clientes.filter((c) => c.ativo).length,
       inativos: clientes.filter((c) => !c.ativo).length,
       divulgacao: clientes.filter((c) => c.aceitaDivulgacao).length,
-      aniversariantes: clientes.filter((c) => c.nascimento && new Date(c.nascimento).getUTCMonth() === mesAtual).length,
+      aniversariantes: clientes.filter(fazAnosNesteMes).length,
     };
   }, [clientes]);
 
   const visiveis = useMemo(() => clientes.filter((c) => {
     const passaStatus = statusFilter === "all" || (statusFilter === "active" ? c.ativo : !c.ativo);
     const passaDivulgacao = !soDivulgacao || c.aceitaDivulgacao;
-    return passaStatus && passaDivulgacao;
-  }), [clientes, statusFilter, soDivulgacao]);
+    return passaStatus && passaDivulgacao && (!cidade || c.cidade === cidade) && (!aniversario || fazAnosNesteMes(c));
+  }), [clientes, statusFilter, soDivulgacao, cidade, aniversario]);
 
   /* Vazio por falta de cadastro ou por filtro? Só o primeiro caso merece o
      convite a cadastrar — com a busca preenchida, "o primeiro cliente" pode ser
      o quadragésimo. A busca conta aqui apesar de ser feita no servidor: para
      quem olha a tela, ela filtra igual. */
-  const filtrando = Boolean(search) || statusFilter !== "all" || soDivulgacao;
+  const filtrando = Boolean(search) || statusFilter !== "all" || soDivulgacao || Boolean(cidade) || aniversario;
   /* Vazio de verdade: não há cliente nenhum, e não é filtro escondendo. É ele
      que troca a tela inteira pelo convite — ver `ConviteDeCriacao`. */
   const semNenhum = !initialLoading && clientes.length === 0 && !filtrando;
@@ -457,13 +460,16 @@ export function ClientesPage({ session }) {
       </StatGrid>
       )}
 
-      <div className="lst-barra">
+      <div className="lst-barra is-dupla">
         <SearchInput value={search} onChange={handleSearchChange} placeholder="Buscar por nome, CPF, e-mail ou telefone…" />
         <FilterTabs value={statusFilter} onChange={setStatusFilter} options={[
           { key: "all", label: "Todos" },
           { key: "active", label: "Ativos" },
           { key: "inactive", label: "Inativos" },
         ]} />
+        <FiltrosDaLista ativos={[cidade, soDivulgacao, aniversario].filter(Boolean).length}>
+        <SelectCustom size="sm" style={{ width: 170 }} value={cidade} onChange={setCidade} ariaLabel="Cidade"
+          options={[{ value: "", label: "Todas as cidades" }, ...[...new Set([...clientes.map((c) => c.cidade), cidade].filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR")).map((c) => ({ value: c, label: c }))]} />
         <button
           type="button"
           className={`btn-secundario${soDivulgacao ? " is-ativo" : ""}`}
@@ -473,9 +479,14 @@ export function ClientesPage({ session }) {
         >
           <IconMegafone /> Recebem divulgação
         </button>
+        <button type="button" className={`btn-secundario${aniversario ? " is-ativo" : ""}`} aria-pressed={aniversario} onClick={() => setAniversario((v) => !v)}>
+          <Cake size={14} /> Aniversário no mês
+        </button>
+        </FiltrosDaLista>
         <div className="lst-barra__fim">
           <AcoesDoRelatorio session={session} chave="clientes" filtros={{
             busca: search, ativo: { active: "true", inactive: "false" }[statusFilter], divulgacao: soDivulgacao,
+            cidade, aniversario: aniversario ? new Date().getMonth() + 1 : "",
           }} />
           <span data-tour="clientes-novo"><BtnNovo onClick={abrirCriar} label="Novo Cliente" /></span>
         </div>

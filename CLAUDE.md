@@ -27,7 +27,7 @@ O produto deixou de ser um sistema só. São dois, dentro do mesmo painel:
 > `HUB` e `FLOW` — enum de `Tenant.modulos`, permissão `acessarFlow`, prefixo
 > `/api/flow/*`. Não é dívida: o enum é coluna de banco e o prefixo já está
 > colado nos integradores do ZAP e do VivaReal de clientes reais
-> (`POST /api/flow/captacao/:chave`). Renomear os dois seria uma migração de
+> (`POST /api/captacao/:chave`). Renomear os dois seria uma migração de
 > dados mais um aviso a cada portal, e não uma troca de marca. Por isso os
 > comentários deste repositório seguem falando de Hub e Flow: eles descrevem o
 > código, e é o código que eles precisam acompanhar.
@@ -119,6 +119,7 @@ omnimob/
 - `/api/leads/*` — leads do tenant (dono, estágio do funil, histórico e notas).
   `GET /api/leads?parados=1` filtra os **esquecidos** (regra em
   `services/leadsParados.js`); mover para `PERDIDO` exige `motivoPerda`;
+  `POST /api/leads` cadastra à mão quem ligou ou passou na loja (`source: "manual"`);
   `GET /api/leads/funil` é o funil de ATENDIMENTO — até onde cada lead chegou,
   motivos de perda, tempo de 1º retorno, por corretor. É outro funil que o de
   `/api/vendas/resumo` (marketing: visita → lead → venda)
@@ -182,6 +183,15 @@ omnimob/
   PREENCHE — trocar um e-mail existente é do administrador, porque é o caminho
   da recuperação de senha. O login e o `/auth/me` passaram a mandar `email`
 - `/api/perfis-busca/*` — o que cada cliente procura + cruzamento com o acervo nos dois sentidos
+- `/api/catalogos` — **os tipos de contrato, os campos de área e os grupos de
+  atributos** que cada imobiliária cria, edita e exclui em Categoria de Imóvel
+  (`ItemCatalogo`, `services/catalogosDoImovel.js`; escreve quem tem
+  `gerenciarImoveis`). Os de fábrica nascem na primeira leitura. O tipo de
+  contrato criado aponta para uma `base` do enum, que é o que portais, busca e
+  "/mês" leem (`Property.tipoContrato`, copiado da base). Área criada mora em
+  `Property.areasExtras`, pela chave; não vai aos portais. Grupo é guardado
+  pelo nome no atributo: renomear leva todos. `Tenant.tiposContrato` só serve
+  de semente
 - `/api/clientes/*`, `/api/usuarios/*`, `/api/cargos/*` — ERP. **Usuário novo
   nasce sem senha e é ativado por e-mail**: `POST /api/usuarios` exige e-mail e
   manda o convite (link de uso único de 24 h, o mesmo token do "esqueci a
@@ -251,7 +261,7 @@ omnimob/
   validações setoriais, minutas, contratos e assinatura digital, comissões e as
   fontes de captação. Atrás de `requireFlow` (a conta contratou?) e, por rota,
   de `requirePermissao` + `requireRecursoFlow` (o plano libera?)
-- `POST /api/flow/captacao/:chave` — **a porta de entrada de lead**, chamada
+- `POST /api/captacao/:chave` — **a porta de entrada de lead**, chamada
   pelos PORTAIS. Pública por natureza (quem chama é um robô do ZAP, sem sessão);
   autenticada pela chave no caminho e pelo HMAC do corpo. Montada ANTES do
   `flowRouter` no `server.js`, senão o `requireAuth` dele a engoliria.
@@ -328,6 +338,7 @@ de função pura os pegaria. Cada arquivo cria imobiliárias descartáveis com s
 | `test/busca.test.js` | a busca do painel: nada da outra imobiliária; o corretor só acha o que o cargo abre; o texto digitado não vira SQL nem curinga; sem o Omniflow, negócio e contrato não aparecem |
 | `test/relatorios.test.js` | a exportação respeita filtro, permissão do cargo e `exportarDados`; a agenda de envio não manda duas vezes; meta por corretor |
 | `test/gestao.test.js` | financeiro e agenda: parcelas que somam o total, baixa, choque de horário, cliente e imóvel de outra imobiliária recusados, cada corretor nos seus compromissos |
+| `test/catalogos.test.js` | os catálogos do imóvel: os de fábrica nascem uma vez, o da A não é editado pela B, o que está em uso não some, e renomear o grupo leva os atributos |
 | `test/acessoPorCargo.test.js` | horário e IP do cargo valem em TODA requisição e nunca barram o Administrador; `excluirRegistros` cobrado na rota; sessão que cai por inatividade |
 | `test/segurancaBasica.test.js` | produção sem `JWT_SECRET` não sobe; senha curta ou óbvia é recusada; o captcha só aparece para quem está errando |
 | `test/cacheDaVitrine.test.js` | o cache da vitrine: publicar limpa, a de uma imobiliária não serve a outra |
@@ -745,7 +756,8 @@ Modelos principais:
 | `InteresseComercial` | Quem pediu contato comercial pela landing, com o resultado do e-mail (`envio`) e a marcação de atendido. Da Omnimob, sem `tenantId` |
 | `Novidade` / `NovidadeVisto` | A apresentação da semana (chave = a terça, `AAAA-MM-DD`; `RASCUNHO` → `PUBLICADO`) e cada vez que alguém a abriu. Sem `tenantId` na `Novidade` de propósito: é da Omnimob, e o corte é por pessoa em `services/novidades.js` |
 | `EmailAutomatico` | O e-mail automático que já saiu, pela chave. É o que impede o segundo envio |
-| `Lancamento` | A conta a pagar ou a receber. `grupo` junta as parcelas |
+| `ItemCatalogo` | Tipo de contrato, campo de área ou grupo de atributos da imobiliária |
+| `Lancamento` | A conta a pagar ou a receber. `grupo` junta as parcelas. Categoria é só o nome: `PUT /api/financeiro/categorias` renomeia em todas |
 | `Compromisso` | A agenda: visita, reunião ou vistoria, com responsável, cliente e imóvel |
 | `MetaCorretor` | A meta de venda do mês, uma por corretor |
 | `RelatorioAgendado` | O relatório que a pessoa pediu por e-mail, com `proximoEm` |
@@ -811,6 +823,7 @@ esbuild que já vem dentro do Vite, então nenhuma dependência nova entrou.
 | `test/barraLateral.test.js` | a barra personalizada: a seção mostra só o escolhido com o pai em volta; chave que o cargo não alcança não reabre nada; criar, renomear, mover e apagar seções |
 | `test/mira.test.js` | onde a peça cai: acima, abaixo ou ao lado, e a vaga aberta pela prévia sem mudar a decisão |
 | `test/chaveDaTela.test.js` | a lista e o cadastro da mesma tela dividem a chave: abrir um registro não recria a página |
+| `test/catalogosDoImovel.test.js` | o nome e a cor do contrato do catálogo no cartão, e as metragens criadas pela imobiliária ao lado das de fábrica |
 | `test/naHora.test.js` | a lista que muda no clique: a recusa do servidor desfaz só aquela mudança |
 | `test/barraInferior.test.js` | as quatro telas da barra do celular: só as que o cargo alcança, com os leads na frente |
 | `test/whatsapp.test.js` | o link do WhatsApp leva o 55 uma vez só (sem ele abre a conversa de outro país), e o compartilhar do iPhone pede um segundo toque em vez de falhar |
@@ -1376,7 +1389,11 @@ formulário já preenchido e mostrava "Novo" até o servidor responder. Essas te
 entram em `utils/chaveDaTela.js`; e aberta direto pelo endereço (F5), a página
 mostra `SkeletonFormulario` até o registro chegar.
 
-**Confirmar é com `useConfirm`** (`components/ConfirmModal.jsx`), nunca
+**Lista agrupada** é `agrupar` na `TabelaDaLista`; **criar a opção no próprio
+campo** é `aoCriar` no `SelectCustom`; **busca no navegador** é `contemBusca`
+(`utils/mencoes.js`, sem acento). Barra com filtro demais leva `is-dupla`.
+
+**Pedir um texto é com `usePergunta`** e **confirmar é com `useConfirm`** (`components/ConfirmModal.jsx`), nunca
 `window.confirm` ou `alert`. O `Modal` prende o Tab, devolve o foco a quem o abriu
 e, com um sobre o outro, o Esc fecha só o de cima. **Rótulo em letra normal**, sem
 caixa alta espaçada. No último minuto antes de a sessão cair por inatividade, o

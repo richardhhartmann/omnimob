@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import { ArrowCounterClockwise, ArrowDownLeft, ArrowUpRight, CheckCircle, PencilSimple, Trash, Warning } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, ArrowDownLeft, ArrowUpRight, CheckCircle, PencilSimple, Tag, Trash, Warning } from "@phosphor-icons/react";
 import { api } from "../api";
 import { podeExcluir } from "../session";
 import { AcoesDoRelatorio } from "../components/AcoesDoRelatorio.jsx";
 import { BtnNovo } from "../components/ActionIcons";
 import { TabelaDaLista } from "../components/Lista.jsx";
 import { EmptyState, FilterTabs, FiltrosDaLista, SearchInput, StatCard, StatGrid } from "../components/adminUi";
+import { useConfirm, usePergunta } from "../components/ConfirmModal";
+import { MenuDeCanto } from "../components/MenuDeCanto.jsx";
 import { Modal } from "../components/Modal.jsx";
 import { Paginacao } from "../components/Paginacao.jsx";
 import { SelectCustom } from "../components/SelectCustom.jsx";
@@ -49,6 +51,9 @@ export function FinanceiroPage({ session }) {
   const [baixando, setBaixando] = useState(null); // { conta, pagoEm }
   const [excluindo, setExcluindo] = useState(null);
   const [ocupado, setOcupado] = useState(false);
+  const [vendoCategorias, setVendoCategorias] = useState(false);
+  const { confirm, modal: modalDeConfirmar } = useConfirm();
+  const { perguntar, modal: modalDaPergunta } = usePergunta();
 
   /* Da busca do painel: a conta escolhida (paga ou não) ou "Nova conta". */
   useChegada((p, state) => {
@@ -84,6 +89,17 @@ export function FinanceiroPage({ session }) {
     if (await gravar(() => api.excluirConta(slug, excluindo.id, { grupo }), (r) => (r.excluidas > 1 ? `${r.excluidas} parcelas excluídas.` : "Conta excluída."))) setExcluindo(null);
   };
 
+  async function trocarCategoria(de, para, aviso) {
+    if (await gravar(() => api.trocarCategoria(slug, de, para), aviso) && filtros.categoria === de) mudarFiltros({ categoria: para });
+  }
+  async function renomearCategoria(de) {
+    const para = await perguntar("Renomear categoria", { inicial: de, obrigatoria: true, teto: 60 });
+    if (para && para !== de) trocarCategoria(de, para, "Categoria renomeada.");
+  }
+  async function excluirCategoria(de) {
+    if (await confirm(`As contas de "${de}" continuam, sem categoria.`, "Excluir categoria")) trocarCategoria(de, "", "Categoria excluída.");
+  }
+
   const editar = (c) => setEditando({ ...c, valor: c.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 }), vencimento: c.vencimento.slice(0, 10), clienteId: c.clienteId || "", propertyId: c.propertyId || "" });
   const { receber, pagar } = dados?.resumo || {};
   const contas = dados?.contas || [];
@@ -97,7 +113,7 @@ export function FinanceiroPage({ session }) {
         <StatCard label="Vencido a pagar" value={semCentavos(pagar?.atrasado)} accent="#f59e0b" icon={<Warning size={20} />} />
       </StatGrid>
 
-      <div className="lst-barra">
+      <div className="lst-barra is-dupla">
         <FilterTabs value={vista} onChange={setVista} options={[{ key: "contas", label: "Contas" }, { key: "fluxo", label: "Mês a mês" }]} />
         {vista === "contas" ? (
           <>
@@ -114,6 +130,7 @@ export function FinanceiroPage({ session }) {
           </>
         ) : null}
         <div className="lst-barra__fim">
+          {vista === "contas" ? <button type="button" className="btn-secundario" onClick={() => setVendoCategorias(true)}><Tag size={15} />Categorias</button> : null}
           {vista === "contas" ? <AcoesDoRelatorio session={session} chave="financeiro" filtros={consulta} /> : null}
           <BtnNovo label="Nova conta" onClick={() => setEditando(NOVA())} />
         </div>
@@ -158,6 +175,22 @@ export function FinanceiroPage({ session }) {
           const ok = await gravar(() => (editando.id ? api.salvarConta(slug, editando.id, payload) : api.criarConta(slug, payload)), (r) => (r?.criadas > 1 ? `${r.criadas} parcelas criadas.` : "Conta salva."));
           if (ok) setEditando(null);
         }} /> : null}
+
+      <Modal aberto={vendoCategorias} aoFechar={() => setVendoCategorias(false)} largura={460} titulo="Categorias" subtitulo="Para criar uma, escreva o nome no campo Categoria de uma conta.">
+        <div className="lcad">
+          {dados?.categorias?.length ? dados.categorias.map((c) => (
+            <div key={c} className="lcad-item" data-linha>
+              <strong>{c}</strong>
+              <MenuDeCanto naLinha rotulo={`Ações de ${c}`} itens={[
+                { key: "editar", rotulo: "Renomear", Icone: PencilSimple, desabilitado: ocupado, aoClicar: () => renomearCategoria(c) },
+                podeExcluir() ? { key: "excluir", rotulo: "Excluir", Icone: Trash, perigo: true, desabilitado: ocupado, aoClicar: () => excluirCategoria(c) } : null,
+              ]} />
+            </div>
+          )) : <p>Nenhuma conta tem categoria ainda.</p>}
+        </div>
+      </Modal>
+      {modalDeConfirmar}
+      {modalDaPergunta}
 
       <Modal aberto={Boolean(baixando)} aoFechar={() => setBaixando(null)} ocupado={ocupado} largura={400}
         titulo={baixando?.conta.tipo === "PAGAR" ? "Marcar como paga" : "Marcar como recebida"} subtitulo={baixando ? `${baixando.conta.descricao}, ${reais(baixando.conta.valor)}` : ""}
@@ -207,8 +240,8 @@ function FormularioDaConta({ slug, inicial, categorias, ocupado, aoSalvar, aoFec
         {erro ? <div className="error" role="alert">{erro}</div> : null}
         <div className="form-dupla">
           <label>Tipo<SelectCustom value={f.tipo} options={TIPOS} onChange={set("tipo")} ariaLabel="Tipo" /></label>
-          <label>Categoria<input list="categorias-conta" maxLength={60} value={f.categoria} onChange={set("categoria")} placeholder="Aluguel, comissão, salário…" /></label>
-          <datalist id="categorias-conta">{categorias.map((c) => <option key={c} value={c} />)}</datalist>
+          <label>Categoria<SelectCustom value={f.categoria} onChange={set("categoria")} aoCriar={(nome) => set("categoria")(nome.slice(0, 60))} ariaLabel="Categoria" placeholder="Aluguel, comissão, salário…"
+            options={[...(f.categoria ? [{ value: "", label: "Sem categoria" }] : []), ...[...new Set([...categorias, f.categoria].filter(Boolean))].map((c) => ({ value: c, label: c }))]} /></label>
         </div>
         <label>Descrição<input required maxLength={200} value={f.descricao} onChange={set("descricao")} autoFocus /></label>
         <div className="form-dupla">

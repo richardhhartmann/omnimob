@@ -1,7 +1,7 @@
 // Tipos de contrato do imóvel — a natureza do negócio.
 //
-// Fonte única de verdade do frontend: o combo do cadastro, os selos da vitrine,
-// da lista e da tela de insights leem daqui. As chaves espelham o enum
+// Os quatro de fábrica, e a base de todo tipo que a imobiliária cria. Para mostrar
+// o contrato de um imóvel, use `contratoDoImovel`. As chaves espelham o enum
 // `TipoContrato` do Prisma (apps/api/prisma/schema.prisma).
 //
 // Não confundir com `aceitaPermuta`, que é outra coisa: um imóvel de VENDA pode
@@ -34,8 +34,6 @@ export const TIPOS_CONTRATO = [
   },
 ];
 
-export const TIPOS_CONTRATO_KEYS = TIPOS_CONTRATO.map((t) => t.key);
-
 const POR_CHAVE = Object.fromEntries(TIPOS_CONTRATO.map((t) => [t.key, t]));
 
 export function tipoContratoInfo(key) {
@@ -46,11 +44,12 @@ export function tipoContratoLabel(key, fallback = "—") {
   return POR_CHAVE[key]?.label ?? fallback;
 }
 
-// Lista vazia ou ausente significa "não parametrizado" — devolve todos, para
-// não travar o cadastro de uma imobiliária que nunca mexeu nessa tela.
-// Mesma regra aplicada no backend (propertyRoutes.tiposContratoDoTenant).
-export function tiposContratoAtivos(tenant) {
-  const lista = tenant?.tiposContrato;
-  if (!Array.isArray(lista) || lista.length === 0) return TIPOS_CONTRATO;
-  return TIPOS_CONTRATO.filter((t) => lista.includes(t.key));
+/* O tipo de contrato COMO A IMOBILIÁRIA O CHAMA. Ela cria e renomeia os seus
+   (`components/CatalogosDoImovel.jsx`); a chave acima é a base, a que os portais
+   e os filtros entendem. Sem o do catálogo, vale o de fábrica. */
+export function contratoDoImovel(imovel) {
+  const base = tipoContratoInfo(imovel?.tipoContrato);
+  if (!imovel?.contrato) return base;
+  const { nome, descricao, cor } = imovel.contrato;
+  return { ...base, label: nome, descricao: descricao || "", cor: cor || base?.cor || "#94a3b8" };
 }

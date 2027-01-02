@@ -245,13 +245,14 @@ export const api = {
       headers: { "x-tenant-slug": tenantSlug },
     }),
 
-  // Tipos de contrato liberados no cadastro (parametrização da imobiliária).
-  updateTiposContrato: (tenantSlug, tiposContrato) =>
-    request("/api/properties/tipos-contrato", {
-      method: "PUT",
-      headers: { "x-tenant-slug": tenantSlug },
-      body: JSON.stringify({ tiposContrato }),
-    }),
+  // Tipos de contrato, campos de área e grupos de atributos: `{ contratos, areas, grupos }`.
+  catalogosDoImovel: (tenantSlug) => request("/api/catalogos", { headers: { "x-tenant-slug": tenantSlug } }),
+  criarNoCatalogo: (tenantSlug, payload) =>
+    request("/api/catalogos", { method: "POST", headers: { "x-tenant-slug": tenantSlug }, body: JSON.stringify(payload) }),
+  salvarNoCatalogo: (tenantSlug, id, payload) =>
+    request(`/api/catalogos/${id}`, { method: "PUT", headers: { "x-tenant-slug": tenantSlug }, body: JSON.stringify(payload) }),
+  excluirDoCatalogo: (tenantSlug, id) =>
+    request(`/api/catalogos/${id}`, { method: "DELETE", headers: { "x-tenant-slug": tenantSlug } }),
 
   /* Paginada: o servidor devolve no máximo 100 por vez, com o `total` ao lado.
      Os filtros vão junto porque só ele enxerga o acervo inteiro. Para um
@@ -485,6 +486,9 @@ export const api = {
     request("/api/financeiro", { method: "POST", headers: { "x-tenant-slug": tenantSlug }, body: JSON.stringify(payload) }),
   salvarConta: (tenantSlug, id, payload) =>
     request(`/api/financeiro/${id}`, { method: "PUT", headers: { "x-tenant-slug": tenantSlug }, body: JSON.stringify(payload) }),
+  // Renomeia em todas as contas; `para` vazio deixa as contas sem categoria.
+  trocarCategoria: (tenantSlug, de, para) =>
+    request("/api/financeiro/categorias", { method: "PUT", headers: { "x-tenant-slug": tenantSlug }, body: JSON.stringify({ de, para }) }),
   // `pagoEm` nulo reabre a conta.
   darBaixa: (tenantSlug, id, pagoEm) =>
     request(`/api/financeiro/${id}/baixa`, { method: "POST", headers: { "x-tenant-slug": tenantSlug }, body: JSON.stringify({ pagoEm }) }),
@@ -542,6 +546,9 @@ export const api = {
   // A direção inversa: quem da carteira estava esperando por este imóvel.
   interessadosNoImovel: (tenantSlug, propertyId) =>
     request(`/api/perfis-busca/imovel/${propertyId}`, { headers: { "x-tenant-slug": tenantSlug } }),
+
+  criarLead: (tenantSlug, payload) =>
+    request("/api/leads", { method: "POST", headers: { "x-tenant-slug": tenantSlug }, body: JSON.stringify(payload) }),
 
   deleteLead: (tenantSlug, leadId) =>
     request(`/api/leads/${leadId}`, {

@@ -84,7 +84,9 @@ test("imóveis: percorrer as páginas traz cada um uma vez, mesmo com datas igua
 test("imóveis: o seletor recebe o acervo inteiro e os filtros são da casa", async () => {
   assert.equal((await comoA.get("/api/properties/opcoes")).json.properties.length, 120);
   assert.equal((await comoB.get("/api/properties/opcoes")).json.properties.length, 1);
-  assert.deepEqual((await comoA.get("/api/properties/filtros")).json, { cidades: ["Pelotas", "Torres"], tipos: ["Casa", "Cobertura"] });
+  const { contratos, ...filtros } = (await comoA.get("/api/properties/filtros")).json;
+  assert.deepEqual(filtros, { cidades: ["Pelotas", "Torres"], tipos: ["Casa", "Cobertura"] });
+  assert.deepEqual(contratos.map((c) => c.nome).sort(), ["Built to Suit", "Locação", "Permuta", "Venda"]);
 });
 
 test("leads: busca, contato e contadores varrem a base inteira", async () => {

@@ -5,11 +5,11 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../api.js";
 import { loadSession } from "../session.js";
 import { planoLiberaRedes } from "../utils/planos.js";
-import { tipoContratoInfo } from "../utils/tiposContrato.js";
+import { contratoDoImovel } from "../utils/tiposContrato.js";
 import { SelectCustom } from "./SelectCustom.jsx";
 import { AcoesDoRelatorio } from "./AcoesDoRelatorio.jsx";
 import { SkeletonCards } from "./Skeleton";
-import { EmptyState, FilterTabs, FiltrosDaLista, SearchInput } from "./adminUi.jsx";
+import { FilterTabs, FiltrosDaLista, SearchInput } from "./adminUi.jsx";
 import { BtnNovo } from "./ActionIcons.jsx";
 import { ExcluirImovel } from "./ExcluirImovel.jsx";
 import { ConviteDeCriacao } from "./ConviteDeCriacao.jsx";
@@ -18,8 +18,8 @@ import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
 
 // ─── Selo do tipo de contrato ────────────────────────────────────────────────
 
-function ContratoBadge({ tipoContrato, size = "md" }) {
-  const info = tipoContratoInfo(tipoContrato);
+function ContratoBadge({ imovel, size = "md" }) {
+  const info = contratoDoImovel(imovel);
   if (!info) return null;
   const small = size === "sm";
   return (
@@ -146,7 +146,7 @@ function PropertyCarousel({ images = [] }) {
 /* Os filtros e a contagem vêm da página, que os manda ao servidor: esta lista só
    recebe uma página do acervo e não tem como responder por ele. */
 export function PropertyList({
-  properties = [], total = 0, filtros, filtrando = false, opcoes, onFiltrar,
+  properties = [], total = 0, filtros, filtrando = false, opcoes, onFiltrar, onLimpar,
   onDelete, onToggleStatus, onEdit, onPublishSuccess, disabled, loading = false,
 }) {
   const { modal: confirmModal } = useConfirm();
@@ -230,7 +230,7 @@ export function PropertyList({
       case "ACTIVE": return "Ativo";
       case "INACTIVE": return "Inativo";
       case "DRAFT":
-      default: return "Status";
+      default: return "Rascunho";
     }
   };
 
@@ -258,9 +258,21 @@ export function PropertyList({
       {/* Título, subtítulo e trilha moram na faixa do painel. As duas âncoras são
           do tour; sem acervo sobra só o convite, que já tem o próprio botão. */}
       <div data-tour="portfolio-cabecalho" />
-      <div data-tour="portfolio-filtros" className="lst-barra" style={acervoVazio ? { display: "none" } : undefined}>
+      <div data-tour="portfolio-filtros" className="lst-barra is-dupla" style={acervoVazio ? { display: "none" } : undefined}>
         <SearchInput value={filtros.busca} onChange={(e) => onFiltrar("busca", e.target.value)} placeholder="Buscar por título, endereço, bairro ou cidade…" />
-        <FiltrosDaLista ativos={["tipo", "cidade", "quartos", "precoMin", "precoMax"].filter((c) => filtros[c]).length}>
+        <FiltrosDaLista ativos={["status", "contrato", "tipo", "cidade", "quartos", "precoMin", "precoMax"].filter((c) => filtros[c]).length}>
+        <SelectCustom
+          size="sm" style={{ width: 150 }} ariaLabel="Situação"
+          value={filtros.status}
+          options={[{ value: "", label: "Toda situação" }, { value: "ACTIVE", label: "Ativos" }, { value: "INACTIVE", label: "Inativos" }, { value: "DRAFT", label: "Rascunhos" }]}
+          onChange={(v) => onFiltrar("status", v)}
+        />
+        <SelectCustom
+          size="sm" style={{ width: 160 }} ariaLabel="Tipo de contrato"
+          value={filtros.contrato}
+          options={[{ value: "", label: "Todo contrato" }, ...(opcoes.contratos || []).map((c) => ({ value: c.id, label: c.nome }))]}
+          onChange={(v) => onFiltrar("contrato", v)}
+        />
         <SelectCustom
           size="sm" style={{ width: 150 }} ariaLabel="Tipo"
           value={filtros.tipo}
@@ -314,7 +326,10 @@ export function PropertyList({
             onAcao={() => navigate("/imoveis/novo")}
           />
         ) : (
-          <EmptyState padding="64px 24px" mensagem="Nenhum imóvel encontrado com estes filtros." />
+          <div className="glass-panel" style={{ textAlign: "center", padding: "56px 24px" }}>
+            <p style={{ color: "var(--text-muted)", margin: "0 0 16px" }}>Nenhum imóvel encontrado com estes filtros.</p>
+            <button type="button" className="btn-secundario" onClick={onLimpar}>Limpar filtros</button>
+          </div>
         )
       ) : null}
 
@@ -338,7 +353,7 @@ export function PropertyList({
                         <span style={{ fontSize: "12px", color: "var(--text-muted)", fontWeight: "600" }}>
                           {property.propertyType || "Não definido"}
                         </span>
-                        <ContratoBadge tipoContrato={property.tipoContrato} size="sm" />
+                        <ContratoBadge imovel={property} size="sm" />
                         {property.destaque ? <SeloDestaque /> : null}
                       </div>
                       <h3 style={{ fontSize: "20px", margin: 0, fontWeight: "600", lineHeight: "1.3", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", textOverflow: "ellipsis" }}>

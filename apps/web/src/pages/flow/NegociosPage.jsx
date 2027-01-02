@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import { ArrowSquareOut, WarningCircle, Handshake } from "@phosphor-icons/react";
 import { api } from "../../api";
-import { PageHeader, SearchInput, FilterTabs, EmptyState, Chip } from "../../components/adminUi";
+import { PageHeader, SearchInput, FilterTabs, FiltrosDaLista, EmptyState, Chip } from "../../components/adminUi";
 import { BtnNovo } from "../../components/ActionIcons";
 import { ConviteDeCriacao } from "../../components/ConviteDeCriacao";
 import { TabelaDaLista } from "../../components/Lista.jsx";
-import { ESTAGIOS_FLOW, ESTAGIO_PERDIDO, estagioInfo, reais, desdeQuando, canalRotulo } from "../../utils/flow";
+import { SelectCustom } from "../../components/SelectCustom.jsx";
+import { CANAIS_FLOW, ESTAGIOS_FLOW, ESTAGIO_PERDIDO, donoDoNegocio, estagioInfo, opcoesDeResponsavel, reais, desdeQuando, canalRotulo } from "../../utils/flow";
+import { contemBusca } from "../../utils/mencoes.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
    TODOS OS NEGÓCIOS — a lista, quando o funil não serve.
@@ -37,6 +39,8 @@ export function NegociosPage({ session }) {
   const [negocios, setNegocios] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [busca, setBusca] = useState("");
+  const [dono, setDono] = useState("");
+  const [canal, setCanal] = useState("");
 
   const carregar = useCallback(() => {
     if (!tenantSlug) return;
@@ -55,13 +59,9 @@ export function NegociosPage({ session }) {
     setParams(p, { replace: true });
   }
 
-  const visiveis = useMemo(() => {
-    const q = busca.trim().toLowerCase();
-    if (!q) return negocios;
-    return negocios.filter((n) =>
-      [n.titulo, n.comprador?.nome, n.property?.title, String(n.codigo)]
-        .filter(Boolean).some((v) => String(v).toLowerCase().includes(q)));
-  }, [negocios, busca]);
+  const visiveis = useMemo(() => negocios.filter((n) =>
+    (!dono || donoDoNegocio(n) === dono) && (!canal || n.canal === canal)
+    && contemBusca(busca, [n.titulo, n.comprador?.nome, n.property?.title, n.codigo])), [negocios, busca, dono, canal]);
 
   /* ── A COLEÇÃO VAZIA É OUTRA CONVERSA QUE O FILTRO VAZIO ──────────────────
      Só o primeiro merece um convite a criar; o segundo é uma pergunta que a
@@ -71,7 +71,7 @@ export function NegociosPage({ session }) {
      `estagio`, `parados` e `escopo` vêm da URL, então o recorte pode chegar
      pronto de um link — e um negócio existente escondido por ele NÃO é uma
      carteira vazia. */
-  const temRecorte = Boolean(busca || estagio || parados || escopo);
+  const temRecorte = Boolean(busca || estagio || parados || escopo || dono || canal);
   const semNenhum = !carregando && negocios.length === 0 && !temRecorte;
 
   const opcoesEstagio = [
@@ -108,6 +108,10 @@ export function NegociosPage({ session }) {
         <SearchInput value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por código, título, cliente ou imóvel…" />
         <FilterTabs value={escopo} onChange={(v) => trocarParam("responsavel", v)}
           options={[{ key: "", label: "Da casa" }, { key: "meus", label: "Meus" }]} />
+        <FiltrosDaLista ativos={[dono, canal].filter(Boolean).length}>
+          <SelectCustom size="sm" style={{ width: 180 }} value={dono} options={opcoesDeResponsavel(negocios)} onChange={setDono} ariaLabel="Responsável" />
+          <SelectCustom size="sm" style={{ width: 160 }} value={canal} options={[{ value: "", label: "Toda origem" }, ...CANAIS_FLOW.map((c) => ({ value: c.key, label: c.rotulo }))]} onChange={setCanal} ariaLabel="Origem" />
+        </FiltrosDaLista>
         <button
           type="button"
           className={`flow-chip-filtro${parados ? " is-on" : ""}`}
@@ -159,7 +163,7 @@ export function NegociosPage({ session }) {
           acoes={(n) => [{ key: "abrir", rotulo: "Abrir negócio", Icone: ArrowSquareOut, aoClicar: () => navigate(`/flow/negocios/${n.id}`) }]}
           porPagina={50}
           nome={["negócio", "negócios"]}
-          volta={`${busca}|${params}`}
+          volta={`${busca}|${dono}|${canal}|${params}`}
         />
       )}
       </>

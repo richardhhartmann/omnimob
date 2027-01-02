@@ -97,7 +97,7 @@ export function contextoAtual() {
 const MODELOS = new Set([
   "Property", "PropertyImage", "PropertyLead", "Cliente", "Usuario", "Cargo",
   "TipoImovel", "ModeloAtributo", "Venda", "Tenant", "PerfilBusca",
-  "Lancamento", "Compromisso",
+  "Lancamento", "Compromisso", "ItemCatalogo",
 ]);
 
 /* Os modelos da PLATAFORMA: pertencem à Omnimob, não a uma imobiliária.
@@ -117,7 +117,7 @@ const MODELOS_DA_PLATAFORMA = new Set(["SuperAdmin", "CargoSuperAdmin"]);
 const TENANT_PELA_PLATAFORMA = "Tenant";
 
 /* O que muda a página pública da imobiliária. */
-const MODELOS_DA_VITRINE = new Set(["Property", "PropertyImage", "Tenant", "Usuario", "Venda", "TipoImovel"]);
+const MODELOS_DA_VITRINE = new Set(["Property", "PropertyImage", "Tenant", "Usuario", "Venda", "TipoImovel", "ItemCatalogo"]);
 
 const ACAO = {
   create: "CRIOU", createMany: "CRIOU",

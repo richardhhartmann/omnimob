@@ -40,6 +40,7 @@ const ENTIDADES = {
   Usuario: "Usuário",
   Cargo: "Cargo",
   TipoImovel: "Tipo de imóvel",
+  ItemCatalogo: "Lista do cadastro de imóvel",
   ModeloAtributo: "Atributo de tipo",
   Venda: "Venda",
   Tenant: "Dados da imobiliária",

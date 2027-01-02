@@ -35,6 +35,7 @@ import { iniciarAvisosDeLeadsParados } from "./services/leadsParados.js";
 import { clienteRouter } from "./routes/clienteRoutes.js";
 import { leadRouter } from "./routes/leadRoutes.js";
 import { perfilBuscaRouter } from "./routes/perfilBuscaRoutes.js";
+import { catalogoRouter } from "./routes/catalogoRoutes.js";
 import { propertyRouter } from "./routes/propertyRoutes.js";
 import { publicRouter } from "./routes/publicRoutes.js";
 import { previaRouter } from "./routes/previaRoutes.js";
@@ -253,6 +254,7 @@ app.use("/api/tenants", tenantRouter);
 /* O rascunho, a publicação e as versões do editor de vitrine (ver o cabeçalho
    do router). Fora de `/api/tenants` para não disputar rota com o `PUT /me`. */
 app.use("/api/editor-vitrine", editorVitrineRouter);
+app.use("/api/catalogos", catalogoRouter);
 app.use("/api/properties", propertyRouter);
 app.use("/api/leads", leadRouter);
 app.use("/api/auditoria", auditoriaRouter);

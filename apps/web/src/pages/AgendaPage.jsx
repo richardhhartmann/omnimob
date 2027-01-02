@@ -31,14 +31,14 @@ export function AgendaPage({ session }) {
   const slug = session?.tenant?.slug;
   const showToast = useOutletContext()?.showToast;
   const navigate = useNavigate();
-  const [filtros, mudarFiltros] = useFiltrosLembrados("agenda", session, { vista: "semana", usuarioId: "" });
+  const [filtros, mudarFiltros] = useFiltrosLembrados("agenda", session, { vista: "semana", usuarioId: "", tipo: "" });
   const [ref, setRef] = useState(() => new Date());
   const [dados, setDados] = useState(null);
   const [erro, setErro] = useState("");
   const [vez, setVez] = useState(0);
   const [editando, setEditando] = useState(null);
 
-  const { vista, usuarioId } = filtros;
+  const { vista, usuarioId, tipo } = filtros;
   const dias = diasDaVista(ref, vista);
   const [de, ate] = [dias[0].toISOString(), somarDias(dias.at(-1), 1).toISOString()];
   useEffect(() => {
@@ -56,7 +56,7 @@ export function AgendaPage({ session }) {
   useChegada((p, state) => {
     const dia = new Date(`${p.get("dia")}T12:00:00`);
     if (state?.novo) novo(new Date(), state.novo);
-    else if (!Number.isNaN(dia.getTime())) { setRef(dia); setPedido(p.get("id")); if (usuarioId) mudarFiltros({ usuarioId: "" }, false); }
+    else if (!Number.isNaN(dia.getTime())) { setRef(dia); setPedido(p.get("id")); if (usuarioId || tipo) mudarFiltros({ usuarioId: "", tipo: "" }, false); }
     else return;
     navigate("/agenda", { replace: true, state: null }); // F5 não reabre o formulário
   });
@@ -70,7 +70,7 @@ export function AgendaPage({ session }) {
     setEditando({ ...VAZIO, ...Object.fromEntries(Object.keys(VAZIO).map((k) => [k, c[k] ?? VAZIO[k]])), id: c.id, dia: chaveDoDia(i), de: horaDe(i), ate: horaDe(f), lead: c.lead, cliente: c.cliente, property: c.property });
   };
   const andar = (n) => setRef(vista === "semana" ? somarDias(ref, 7 * n) : new Date(ref.getFullYear(), ref.getMonth() + n, 1));
-  const doDia = porDia(dados?.compromissos || []);
+  const doDia = porDia((dados?.compromissos || []).filter((c) => !tipo || c.tipo === tipo));
   const hoje = chaveDoDia(new Date());
   const equipe = dados?.equipe || [];
   const titulo = vista === "semana"
@@ -87,6 +87,7 @@ export function AgendaPage({ session }) {
         <strong aria-live="polite">{titulo}</strong>
         <div className="lst-barra__fim" style={{ flexWrap: "wrap" }}>
           {equipe.length > 1 ? <SelectCustom size="sm" style={{ width: 190 }} value={usuarioId} options={[{ value: "", label: "Toda a equipe" }, ...equipe.map((u) => ({ value: u.id, label: u.nome }))]} onChange={(v) => mudarFiltros({ usuarioId: v })} ariaLabel="De quem" /> : null}
+          <SelectCustom size="sm" style={{ width: 150 }} value={tipo} options={[{ value: "", label: "Todo tipo" }, ...TIPOS]} onChange={(v) => mudarFiltros({ tipo: v })} ariaLabel="Tipo de compromisso" />
           <FilterTabs value={vista} onChange={(v) => mudarFiltros({ vista: v })} options={[{ key: "semana", label: "Semana" }, { key: "mes", label: "Mês" }]} />
           <BtnNovo label="Novo compromisso" onClick={() => novo()} />
         </div>

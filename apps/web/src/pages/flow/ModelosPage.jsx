@@ -8,6 +8,7 @@ import { PageHeader } from "../../components/adminUi";
 import { ConviteDeCriacao } from "../../components/ConviteDeCriacao";
 import { SelectCustom } from "../../components/SelectCustom.jsx";
 import { useConfirm } from "../../components/ConfirmModal";
+import { TIPOS_DE_MINUTA } from "../../utils/flow";
 
 /* ────────────────────────────────────────────────────────────────────────────
    MODELOS DE MINUTA — o texto do contrato com marcadores no lugar dos dados.
@@ -147,12 +148,7 @@ export function ModelosPage({ session }) {
                   value={editando.tipo}
                   onChange={(v) => setEditando((m) => ({ ...m, tipo: v }))}
                   ariaLabel="Tipo da minuta"
-                  options={[
-                    { value: "VENDA", label: "Compra e venda" },
-                    { value: "LOCACAO", label: "Locação" },
-                    { value: "AUTORIZACAO", label: "Autorização de venda" },
-                    { value: "OUTRO", label: "Outro" },
-                  ]}
+                  options={TIPOS_DE_MINUTA}
                 />
               </label>
             </div>
@@ -232,7 +228,7 @@ export function ModelosPage({ session }) {
               <span className="flow-modelo__icone"><Scroll size={18} weight="fill" /></span>
               <div className="flow-modelo__corpo">
                 <strong>{m.nome}</strong>
-                <span>{m.tipo} · {m.corpo.length.toLocaleString("pt-BR")} caracteres</span>
+                <span>{TIPOS_DE_MINUTA.find((t) => t.value === m.tipo)?.label || m.tipo} · {m.corpo.length.toLocaleString("pt-BR")} caracteres</span>
               </div>
               <div className="flow-modelo__acoes">
                 <label className="flow-modelo__ativo" title={m.ativo ? "Ativo" : "Inativo"}>
@@ -245,6 +241,7 @@ export function ModelosPage({ session }) {
                   />
                 </label>
                 <button type="button" onClick={() => setEditando({ ...m })}>Editar</button>
+                <button type="button" onClick={() => setEditando({ nome: `${m.nome} (cópia)`, tipo: m.tipo, corpo: m.corpo, ativo: true })}>Duplicar</button>
                 <button
                   type="button" className="is-perigo"
                   onClick={async () => {

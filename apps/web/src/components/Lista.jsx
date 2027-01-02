@@ -14,15 +14,20 @@ import { ordenar } from "../utils/ordenar.js";
    linha.
    Com `porPagina`, a tabela recebe a lista INTEIRA e pagina sozinha. Lista
    paginada no servidor não passa `valor` nem `porPagina`: ordenar só a página à
-   vista daria a resposta errada. */
-export function TabelaDaLista({ colunas, linhas, chave = (l) => l.id, aoAbrir, acoes, nomeDaLinha = () => "", detalhe, inativa, porPagina, nome, volta }) {
+   vista daria a resposta errada.
+   `agrupar(l)` devolve o nome do grupo da linha: cada um ganha um cabeçalho, com
+   o "⋮" de `acoesDoGrupo(nome)`; quem não tem grupo vai para o fim. */
+export function TabelaDaLista({ agrupar, acoesDoGrupo, semGrupo = "Sem grupo", colunas, linhas, chave = (l) => l.id, aoAbrir, acoes, nomeDaLinha = () => "", detalhe, inativa, porPagina, nome, volta }) {
   const [ordem, setOrdem] = useState({ key: null, desc: false });
   const [pagina, setPagina] = useState(1);
   /* `volta`: o que, ao mudar (busca, filtro), devolve à primeira página. */
   useEffect(() => { setPagina(1); }, [volta, ordem]);
 
   const coluna = colunas.find((c) => c.key === ordem.key);
-  const ordenadas = useMemo(() => (coluna ? ordenar(linhas, coluna.valor, ordem.desc) : linhas), [linhas, coluna, ordem.desc]);
+  const ordenadas = useMemo(() => {
+    const lista = coluna ? ordenar(linhas, coluna.valor, ordem.desc) : linhas;
+    return agrupar ? ordenar(lista, agrupar) : lista; // a ordenação é estável: a de cima vale dentro do grupo
+  }, [linhas, coluna, ordem.desc, agrupar]);
   const atual = porPagina ? Math.min(pagina, Math.max(1, Math.ceil(linhas.length / porPagina))) : 1;
   const naTela = porPagina ? ordenadas.slice((atual - 1) * porPagina, atual * porPagina) : ordenadas;
 
@@ -56,9 +61,16 @@ export function TabelaDaLista({ colunas, linhas, chave = (l) => l.id, aoAbrir, a
             </tr>
           </thead>
           <tbody>
-            {naTela.map((l) => {
+            {naTela.map((l, i) => {
               const aberto = detalhe?.(l);
+              const grupo = agrupar?.(l) || "";
               return [
+                agrupar && (i === 0 || grupo !== (agrupar(naTela[i - 1]) || "")) ? (
+                  <tr key={`grupo-${grupo}`} className="lst-grupo">
+                    <th scope="rowgroup" colSpan={colunas.length}>{grupo || semGrupo} <small>{linhas.filter((x) => (agrupar(x) || "") === grupo).length}</small></th>
+                    {acoes ? <td className="lst-acoes">{grupo && acoesDoGrupo ? <MenuDeCanto naLinha itens={acoesDoGrupo(grupo)} rotulo={`Ações do grupo ${grupo}`} /> : null}</td> : null}
+                  </tr>
+                ) : null,
                 <tr key={chave(l)} className={`${aoAbrir ? "is-abrivel" : ""}${inativa?.(l) ? " is-inativa" : ""}`} onClick={aoAbrir ? (e) => abrir(e, l) : undefined}>
                   {colunas.map((c) => <td key={c.key} className={c.n ? "n" : undefined} data-rotulo={c.titulo}>{c.celula(l)}</td>)}
                   {acoes ? <td className="lst-acoes"><MenuDeCanto naLinha itens={acoes(l)} rotulo={`Ações de ${nomeDaLinha(l)}`} /></td> : null}

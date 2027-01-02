@@ -76,12 +76,16 @@ function aplicarRestricoes(data, corpo, administrador) {
   return null;
 }
 
+/* A mesma forma ao listar, criar e editar: sem a contagem, salvar um cargo
+   fazia a lista mostrar "0 usuários" até recarregar. */
+const COM_CONTAGEM = { _count: { select: { usuarios: true } } };
+
 cargoRouter.get("/", async (req, res) => {
   try {
     const cargos = await prisma.cargo.findMany({
       where: { tenantId: req.tenant.id },
       orderBy: { id: "asc" },
-      include: { _count: { select: { usuarios: true } } },
+      include: COM_CONTAGEM,
     });
     /* `ehAdministrador` vai calculado, e não deduzido na tela: a regra de quem
        pode ter `verConfiguracoes` é decidida aqui, e a interface que esconde a
@@ -115,7 +119,7 @@ cargoRouter.post("/", async (req, res) => {
     const erroDeRestricao = aplicarRestricoes(data, perms, ehAdministrador({ descricao }));
     if (erroDeRestricao) return res.status(400).json({ error: erroDeRestricao });
 
-    const cargo = await prisma.cargo.create({ data });
+    const cargo = await prisma.cargo.create({ data, include: COM_CONTAGEM });
     return res.status(201).json({ ...cargo, ehAdministrador: ehAdministrador(cargo) });
   } catch (err) {
     console.error(err);
@@ -184,7 +188,7 @@ cargoRouter.put("/:id", async (req, res) => {
     const erroDeRestricao = aplicarRestricoes(data, perms, ehAdministrador({ descricao: data.descricao ?? cargo.descricao }));
     if (erroDeRestricao) return res.status(400).json({ error: erroDeRestricao });
 
-    const updated = await prisma.cargo.update({ where: { id: cargoId }, data });
+    const updated = await prisma.cargo.update({ where: { id: cargoId }, data, include: COM_CONTAGEM });
     return res.json({ ...updated, ehAdministrador: ehAdministrador(updated) });
   } catch (err) {
     console.error(err);

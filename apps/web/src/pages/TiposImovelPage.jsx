@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useOutletContext, useParams, useLocation } from "react-router-dom";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
 import { api } from "../api";
@@ -8,7 +8,10 @@ import { TabelaDaLista } from "../components/Lista.jsx";
 import { podeExcluir } from "../session";
 import { useConfirm } from "../components/ConfirmModal";
 
-import { TIPOS_CONTRATO, TIPOS_CONTRATO_KEYS } from "../utils/tiposContrato.js";
+import { EmptyState, SearchInput } from "../components/adminUi.jsx";
+import { CamposDeArea, CatalogosDoImovel, opcoesDeGrupo, useItensDoCatalogo } from "../components/CatalogosDoImovel.jsx";
+import { SelectCustom } from "../components/SelectCustom.jsx";
+import { contemBusca } from "../utils/mencoes.js";
 import { IconeEstrela } from "../components/Icones.jsx";
 import { ConviteDeCriacao } from "../components/ConviteDeCriacao.jsx";
 import { SkeletonFormulario, SkeletonListRows } from "../components/Skeleton";
@@ -17,168 +20,12 @@ import { degrausAte } from "../utils/trilhaDoPainel";
 import { useSaidaDaTela } from "../components/useSaidaDaTela";
 import { mesmoId } from "../utils/mesmoId";
 
-const AREA_OPTIONS = [
-  { key: "areaTerreno",    label: "Área do terreno" },
-  { key: "areaConstruida", label: "Área construída" },
-  { key: "areaPrivativa",  label: "Área privativa" },
-  { key: "areaTotal",      label: "Área total" },
-];
-
-const AREA_LABEL = Object.fromEntries(AREA_OPTIONS.map((o) => [o.key, o.label]));
-
 function emptyTipoForm() {
   return { descricao: "", areaFields: [] };
 }
 
 function emptyAtributoForm() {
   return { descricao: "", grupo: "" };
-}
-
-// ── Checkboxes de campos de área ──────────────────────────────────────────────
-function AreaFieldsEditor({ value, onChange }) {
-  function toggle(key) {
-    onChange(value.includes(key) ? value.filter((k) => k !== key) : [...value, key]);
-  }
-
-  return (
-    <div>
-      <span style={{ display: "block", marginBottom: "10px", fontSize: "12px", fontWeight: "600", color: "var(--text-muted)" }}>
-        Campos de área exibidos no formulário
-      </span>
-      <p style={{ fontSize: "12px", color: "var(--text-muted)", opacity: 0.7, marginBottom: "12px", lineHeight: 1.5 }}>
-        O primeiro campo marcado será obrigatório. Se nenhum for marcado, todos os campos aparecem.
-      </p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "8px" }}>
-        {AREA_OPTIONS.map((opt, i) => {
-          const checked = value.includes(opt.key);
-          const isPrincipal = checked && value[0] === opt.key;
-          return (
-            <label key={opt.key} style={{
-              display: "flex", alignItems: "center", gap: "10px", padding: "10px 14px",
-              borderRadius: "10px", cursor: "pointer",
-              border: checked ? "1px solid color-mix(in srgb, var(--accent) 50%, transparent)" : "1px solid var(--linha-08, rgba(255,255,255,0.08))",
-              background: checked ? "color-mix(in srgb, var(--accent) 10%, transparent)" : "var(--sup-02, rgba(255,255,255,0.02))",
-              transition: "all 0.15s", userSelect: "none",
-            }}>
-              <input
-                type="checkbox"
-                checked={checked}
-                onChange={() => toggle(opt.key)}
-                style={{ accentColor: "var(--accent)", width: "14px", height: "14px", flexShrink: 0 }}
-              />
-              <div style={{ minWidth: 0 }}>
-                <span style={{ fontSize: "13px", fontWeight: 500 }}>{opt.label}</span>
-                {isPrincipal && (
-                  <span style={{ display: "block", fontSize: "10px", fontWeight: 600, color: "var(--accent)", marginTop: "2px" }}>
-                    principal · obrigatório
-                  </span>
-                )}
-              </div>
-            </label>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/* Parametrização dos tipos de contrato liberados no cadastro de imóvel.
-   Salva na hora (otimista) e volta atrás se a API recusar. */
-function TiposContratoCard({ tenantSlug }) {
-  const [ativos, setAtivos] = useState(null); // null = ainda carregando
-  const [salvando, setSalvando] = useState(false);
-  const [erro, setErro] = useState("");
-  const [salvoEm, setSalvoEm] = useState(null);
-
-  useEffect(() => {
-    if (!tenantSlug) return;
-    api.getTenantProfile(tenantSlug)
-      .then((t) => {
-        const lista = t?.tiposContrato;
-        // Lista vazia = nunca parametrizado; mostramos todos marcados.
-        setAtivos(Array.isArray(lista) && lista.length > 0 ? lista : TIPOS_CONTRATO_KEYS);
-      })
-      .catch(() => setAtivos(TIPOS_CONTRATO_KEYS));
-  }, [tenantSlug]);
-
-  async function toggle(key) {
-    if (!ativos || salvando) return;
-    const proximos = ativos.includes(key) ? ativos.filter((k) => k !== key) : [...ativos, key];
-
-    // Zero tipos ativos travaria o cadastro de imóveis por completo.
-    if (proximos.length === 0) {
-      setErro("Mantenha ao menos um tipo de contrato ativo.");
-      return;
-    }
-
-    const anteriores = ativos;
-    setAtivos(proximos);
-    setErro("");
-    setSalvando(true);
-    try {
-      await api.updateTiposContrato(tenantSlug, proximos);
-      setSalvoEm(Date.now());
-    } catch (err) {
-      setAtivos(anteriores);
-      setErro(err.message || "Não foi possível salvar. Tente de novo.");
-    } finally {
-      setSalvando(false);
-    }
-  }
-
-  return (
-    <div style={{
-      marginBottom: "24px", padding: "18px 20px", borderRadius: "12px",
-      background: "var(--sup-03, rgba(255,255,255,0.03))", border: "1px solid var(--linha-08, rgba(255,255,255,0.08))",
-    }}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" }}>
-        <div>
-          <span style={{ fontWeight: "600", fontSize: "15px" }}>Tipos de contrato</span>
-          <p style={{ margin: "4px 0 0", fontSize: "12px", color: "var(--text-muted)", lineHeight: 1.6 }}>
-            Escolha quais naturezas de negócio aparecem no cadastro de imóveis desta imobiliária.
-          </p>
-        </div>
-        <span style={{ fontSize: "11px", color: "var(--text-muted)", opacity: 0.8 }}>
-          {salvando ? "Salvando…" : salvoEm ? "Salvo" : ""}
-        </span>
-      </div>
-
-      {erro ? (
-        <div style={{ marginTop: "12px", padding: "8px 12px", borderRadius: "8px", background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.25)", color: "#fca5a5", fontSize: "12px" }}>
-          {erro}
-        </div>
-      ) : null}
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: "8px", marginTop: "14px" }}>
-        {TIPOS_CONTRATO.map((t) => {
-          const checked = ativos ? ativos.includes(t.key) : false;
-          return (
-            <label key={t.key} style={{
-              display: "flex", alignItems: "flex-start", gap: "10px", padding: "10px 12px",
-              borderRadius: "10px", cursor: ativos ? "pointer" : "wait", userSelect: "none",
-              border: checked ? `1px solid ${t.cor}66` : "1px solid var(--linha-08, rgba(255,255,255,0.08))",
-              background: checked ? `${t.cor}1f` : "var(--sup-02, rgba(255,255,255,0.02))",
-              transition: "all 0.15s ease", opacity: ativos ? 1 : 0.5,
-            }}>
-              <input
-                type="checkbox"
-                checked={checked}
-                onChange={() => toggle(t.key)}
-                disabled={!ativos}
-                style={{ accentColor: t.cor, width: "15px", height: "15px", flexShrink: 0, marginTop: "2px" }}
-              />
-              <span style={{ minWidth: 0 }}>
-                <span style={{ display: "block", fontSize: "13px", fontWeight: "600" }}>{t.label}</span>
-                <span style={{ display: "block", fontSize: "12px", color: "color-mix(in srgb, var(--text-muted) 55%, var(--text-main))", lineHeight: 1.5, marginTop: "2px" }}>
-                  {t.descricao}
-                </span>
-              </span>
-            </label>
-          );
-        })}
-      </div>
-    </div>
-  );
 }
 
 export function TiposImovelPage({ session }) {
@@ -228,14 +75,21 @@ export function TiposImovelPage({ session }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const { confirm, modal: confirmModal } = useConfirm();
+  const [busca, setBusca] = useState("");
 
-  useEffect(() => {
-    if (!tenantSlug) return;
-    api.getTiposImovel(tenantSlug)
-      .then(setTipos)
-      .catch((e) => setError(e.message || "Não consegui carregar os tipos de imóvel."))
-      .finally(() => setCarregandoTipos(false));
-  }, [tenantSlug]);
+  const carregarTipos = useCallback(() => api.getTiposImovel(tenantSlug)
+    .then(setTipos)
+    .catch((e) => setError(e.message || "Não consegui carregar os tipos de imóvel."))
+    .finally(() => setCarregandoTipos(false)), [tenantSlug]);
+  useEffect(() => { if (tenantSlug) carregarTipos(); }, [tenantSlug, carregarTipos]);
+
+  const itens = useItensDoCatalogo({ tenantSlug, confirm, showToast, aoMudar: carregarTipos });
+  const { catalogos } = itens;
+  const modais = <>{confirmModal}{itens.modal}</>;
+
+  // A busca é de cada tela: a dos tipos não pode filtrar os atributos.
+  useEffect(() => { setBusca(""); }, [view]);
+  const bate = (...textos) => contemBusca(busca, textos);
 
   // ─── Tipo CRUD ────────────────────────────────────────────────────────────
 
@@ -289,14 +143,18 @@ export function TiposImovelPage({ session }) {
     e.preventDefault();
     setLoading(true);
     setError("");
+    // O campo excluído com o formulário aberto não volta para o tipo.
+    const dados = catalogos
+      ? { ...tipoForm, areaFields: tipoForm.areaFields.filter((k) => catalogos.areas.some((a) => a.chave === k)) }
+      : tipoForm;
     try {
       if (editandoTipo) {
-        const updated = await api.updateTipoImovel(tenantSlug, editandoTipo.id, tipoForm);
+        const updated = await api.updateTipoImovel(tenantSlug, editandoTipo.id, dados);
         setTipos((prev) => prev.map((t) => t.id === updated.id ? { ...t, descricao: updated.descricao, areaFields: updated.areaFields } : t));
         showToast?.(`Tipo "${updated.descricao}" atualizado.`);
         navigate("/tipos-imovel");
       } else {
-        const created = await api.createTipoImovel(tenantSlug, tipoForm);
+        const created = await api.createTipoImovel(tenantSlug, dados);
 
         /* Os atributos rascunhados viram registros agora que existe um id.
            Em série e não em paralelo: são poucos, e a ordem em que a pessoa os
@@ -315,6 +173,7 @@ export function TiposImovelPage({ session }) {
         }
 
         setTipos((prev) => [...prev, { ...created, atributos: criados }]);
+        itens.recarregar();
         showToast?.(
           criados.length
             ? `Tipo "${created.descricao}" criado com ${criados.length} atributo(s).`
@@ -447,6 +306,7 @@ export function TiposImovelPage({ session }) {
         setTipoAtivo((prev) => ({ ...prev, atributos: [...prev.atributos, created] }));
         showToast?.(`Atributo "${created.descricao}" criado.`);
       }
+      itens.recarregar(); // um grupo novo nasce com o atributo
       navigate(`/tipos-imovel/${tipoId}/atributos`);
     } catch (err) {
       setError(err.message);
@@ -528,7 +388,7 @@ export function TiposImovelPage({ session }) {
   if (view === "tipoForm") {
     return (
       <section key={view} className="glass-panel" style={{ animation: "fadeIn 0.3s ease-in-out" }}>
-        {confirmModal}
+        {modais}
         {error ? <div className="error">{error}</div> : null}
         <form onSubmit={handleTipoSubmit} style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div className="form-linhas">
@@ -544,10 +404,7 @@ export function TiposImovelPage({ session }) {
           </div>
 
           <div style={{ background: "var(--sup-02, rgba(255,255,255,0.02))", border: "1px solid var(--linha-07, rgba(255,255,255,0.07))", borderRadius: "12px", padding: "16px" }}>
-            <AreaFieldsEditor
-              value={tipoForm.areaFields}
-              onChange={(v) => setTipoForm((p) => ({ ...p, areaFields: v }))}
-            />
+            <CamposDeArea valor={tipoForm.areaFields} aoMudar={(v) => setTipoForm((p) => ({ ...p, areaFields: v }))} itens={itens} />
           </div>
 
           {/* -- ATRIBUTOS ----------------------------------------------------
@@ -595,13 +452,14 @@ export function TiposImovelPage({ session }) {
                   style={{ flex: "2 1 200px" }}
                   onKeyDown={aoTeclarNoRascunho}
                 />
-                <input
-                  placeholder="Grupo (opcional)"
+                <SelectCustom
+                  ariaLabel="Grupo do atributo"
                   value={rascunhoAtributo.grupo}
-                  onChange={(e) => setRascunhoAtributo((r) => ({ ...r, grupo: e.target.value }))}
+                  options={opcoesDeGrupo(catalogos, rascunhoAtributo.grupo)}
+                  onChange={(grupo) => setRascunhoAtributo((r) => ({ ...r, grupo }))}
+                  aoCriar={(grupo) => setRascunhoAtributo((r) => ({ ...r, grupo }))}
                   disabled={loading}
-                  style={{ flex: "1 1 140px" }}
-                  onKeyDown={aoTeclarNoRascunho}
+                  style={{ flex: "1 1 180px" }}
                 />
                 <button
                   type="button"
@@ -654,13 +512,9 @@ export function TiposImovelPage({ session }) {
   // ─── Formulário de Atributo ───────────────────────────────────────────────
 
   if (view === "atributoForm") {
-    const gruposExistentes = [...new Set(
-      (tipoAtivo?.atributos || []).map((a) => a.grupo).filter(Boolean)
-    )].sort();
-
     return (
       <section key={view} className="glass-panel" style={{ animation: "fadeIn 0.3s ease-in-out" }}>
-        {confirmModal}
+        {modais}
         {error ? <div className="error">{error}</div> : null}
         <form className="form-linhas" onSubmit={handleAtributoSubmit}>
           <label>
@@ -674,16 +528,16 @@ export function TiposImovelPage({ session }) {
           </label>
           <label>
             Grupo
-            <input
-              list="grupos-existentes"
-              placeholder="Lazer, Segurança…"
+            <SelectCustom
+              ariaLabel="Grupo"
               value={atributoForm.grupo}
-              onChange={(e) => setAtributoForm((p) => ({ ...p, grupo: e.target.value }))}
+              options={opcoesDeGrupo(catalogos, atributoForm.grupo)}
+              onChange={(grupo) => setAtributoForm((p) => ({ ...p, grupo }))}
+              aoCriar={(grupo) => setAtributoForm((p) => ({ ...p, grupo }))}
               disabled={loading}
             />
-            <small>Opcional. Junta os atributos parecidos no cadastro do imóvel.</small>
+            <small>Opcional. Junta os atributos parecidos no cadastro do imóvel. Digite um nome novo para criar o grupo.</small>
           </label>
-          <datalist id="grupos-existentes">{gruposExistentes.map((g) => <option key={g} value={g} />)}</datalist>
           <div className="actions" style={{ marginTop: "24px" }}>
             <button type="submit" disabled={loading} style={{ width: "auto", padding: "10px 20px" }}>
               {editandoAtributo ? "Salvar Alterações" : "Criar Atributo"}
@@ -701,15 +555,20 @@ export function TiposImovelPage({ session }) {
 
   if (view === "atributos" && tipoAtivo) {
     const semAtributos = (tipoAtivo.atributos || []).length === 0;
+    const achados = (tipoAtivo.atributos || []).filter((a) => bate(a.descricao, a.grupo));
+    const grupoDoAtributo = (a) => a.grupo;
 
     return (
       <section
         key={view}
         style={{ animation: "fadeIn 0.3s ease-in-out" }}
       >
-        {confirmModal}
+        {modais}
         {semAtributos ? null : (
-          <div className="lst-barra"><div className="lst-barra__fim"><BtnNovo onClick={abrirCriarAtributo} label="Novo Atributo" /></div></div>
+          <div className="lst-barra">
+            <SearchInput value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar atributo ou grupo…" />
+            <div className="lst-barra__fim"><BtnNovo onClick={abrirCriarAtributo} label="Novo Atributo" /></div>
+          </div>
         )}
 
         {semAtributos ? (
@@ -725,20 +584,27 @@ export function TiposImovelPage({ session }) {
             acaoLabel="Cadastrar atributo"
             onAcao={abrirCriarAtributo}
           />
+        ) : achados.length === 0 ? (
+          <EmptyState mensagem="Nenhum atributo ou grupo com esse nome." acaoLabel="Limpar busca" onAcao={() => setBusca("")} />
         ) : (
           <TabelaDaLista
             colunas={[
               { key: "descricao", titulo: "Atributo", valor: (a) => a.descricao, celula: (a) => <strong>{a.descricao}</strong> },
-              { key: "grupo", titulo: "Grupo", valor: (a) => a.grupo, celula: (a) => a.grupo || "—" },
             ]}
-            linhas={tipoAtivo.atributos}
+            linhas={achados}
+            volta={busca}
+            agrupar={grupoDoAtributo}
+            acoesDoGrupo={(nome) => {
+              const grupo = catalogos?.grupos.find((g) => g.nome === nome);
+              return grupo ? itens.acoes("GRUPO", grupo) : [];
+            }}
             nomeDaLinha={(a) => a.descricao}
             aoAbrir={abrirEditarAtributo}
             acoes={(a) => [
               { key: "editar", rotulo: "Editar", Icone: PencilSimple, aoClicar: () => abrirEditarAtributo(a) },
               podeExcluir() ? { key: "excluir", rotulo: "Excluir", Icone: Trash, perigo: true, aoClicar: () => handleDeleteAtributo(a) } : null,
             ]}
-            porPagina={50}
+            porPagina={100}
             nome={["atributo", "atributos"]}
           />
         )}
@@ -748,16 +614,18 @@ export function TiposImovelPage({ session }) {
 
   // ─── Lista de Tipos ───────────────────────────────────────────────────────
 
+  const tiposAchados = tipos.filter((t) => bate(t.descricao, ...(t.atributos || []).map((a) => a.descricao)));
+
   return (
     <section key={view} style={{ animation: "fadeIn 0.3s ease-in-out" }}>
-      {confirmModal}
-      {/* A tira de tipos de contrato sai enquanto não houver nenhum tipo de
+      {modais}
+      {/* O painel das listas (contrato, área, grupo) sai enquanto não houver nenhum tipo de
           imóvel: sem categoria não se cadastra imóvel nenhum, e decidir se
           "Aluguel" está ativo antes disso é uma pergunta sem consequência. Ela
           volta assim que existir o primeiro tipo, e o convite fica com a área
           inteira em vez de espremido embaixo de um painel de ajuste. Enquanto a
           lista não chega ela já aparece, para as duas buscas correrem juntas. */}
-      {carregandoTipos || tipos.length > 0 ? <TiposContratoCard tenantSlug={tenantSlug} /> : null}
+      {carregandoTipos || tipos.length > 0 ? <CatalogosDoImovel itens={itens} /> : null}
 
       {carregandoTipos ? (
         <SkeletonListRows count={4} />
@@ -775,20 +643,27 @@ export function TiposImovelPage({ session }) {
         />
       ) : (
         <>
-        <div className="lst-barra"><div className="lst-barra__fim"><BtnNovo onClick={abrirCriarTipo} label="Novo Tipo" /></div></div>
+        <div className="lst-barra">
+          <SearchInput value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar tipo de imóvel ou atributo…" />
+          <div className="lst-barra__fim"><BtnNovo onClick={abrirCriarTipo} label="Novo Tipo" /></div>
+        </div>
+        {tiposAchados.length === 0 ? (
+          <EmptyState mensagem="Nenhum tipo de imóvel com esse nome." acaoLabel="Limpar busca" onAcao={() => setBusca("")} />
+        ) : (
         <TabelaDaLista
+          volta={busca}
           colunas={[
             { key: "descricao", titulo: "Tipo", valor: (t) => t.descricao, celula: (t) => <strong>{t.descricao}</strong> },
             { key: "areas", titulo: "Campos de área", celula: (t) => {
               /* O primeiro é o principal: é a metragem que a vitrine mostra. */
-              const campos = (Array.isArray(t.areaFields) ? t.areaFields : []).map((k) => AREA_LABEL[k] ?? k);
+              const campos = (Array.isArray(t.areaFields) ? t.areaFields : []).map((k) => catalogos?.areas.find((a) => a.chave === k)?.nome).filter(Boolean);
               return campos.length ? <span className="lst-nome" style={{ gap: 6 }}><IconeEstrela size={11} style={{ color: "var(--accent)", flex: "none" }} />{campos.join(", ")}</span> : "Todos";
             } },
             { key: "atributos", titulo: "Atributos", valor: (t) => (t.atributos || []).length, celula: (t) => (
               <span>{(t.atributos || []).length || "Nenhum"}<small>{(t.atributos || []).map((a) => a.descricao).join(", ")}</small></span>
             ) },
           ]}
-          linhas={tipos}
+          linhas={tiposAchados}
           nomeDaLinha={(t) => t.descricao}
           aoAbrir={abrirEditarTipo}
           acoes={(t) => [
@@ -799,6 +674,7 @@ export function TiposImovelPage({ session }) {
           porPagina={50}
           nome={["tipo", "tipos"]}
         />
+        )}
         </>
       )}
     </section>

@@ -198,7 +198,7 @@ function HomePage({ session }) {
 
 // ─── Lista de imóveis ─────────────────────────────────────────────────────────
 
-const FILTROS_DE_IMOVEL = { busca: "", tipo: "", cidade: "", precoMin: "", precoMax: "", quartos: "" };
+const FILTROS_DE_IMOVEL = { busca: "", tipo: "", cidade: "", precoMin: "", precoMax: "", quartos: "", status: "", contrato: "" };
 const IMOVEIS_POR_PAGINA = 24;
 
 export function ImovelListPage({ session }) {
@@ -210,7 +210,7 @@ export function ImovelListPage({ session }) {
   const [total, setTotal] = useState(0);
   const [pagina, setPagina] = useState(1);
   const [filtros, setFiltros] = useState(FILTROS_DE_IMOVEL);
-  const [opcoes, setOpcoes] = useState({ cidades: [], tipos: [] });
+  const [opcoes, setOpcoes] = useState({ cidades: [], tipos: [], contratos: [] });
   const filtrosAplicados = useValorAtrasado(filtros);
   const filtrando = Object.values(filtros).some(Boolean);
   const [loading, setLoading] = useState(true);
@@ -327,6 +327,7 @@ export function ImovelListPage({ session }) {
         filtrando={filtrando}
         opcoes={opcoes}
         onFiltrar={mudarFiltro}
+        onLimpar={() => { setFiltros(FILTROS_DE_IMOVEL); setPagina(1); }}
       />
       <Paginacao pagina={pagina} porPagina={IMOVEIS_POR_PAGINA} total={total} aoMudar={setPagina} nome={["imóvel", "imóveis"]} disabled={loading} />
     </>

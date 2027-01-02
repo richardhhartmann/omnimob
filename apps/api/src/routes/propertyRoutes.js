@@ -5,18 +5,17 @@ import { dispararPublicacaoAutomatica } from "../services/disparoAutomatico.js";
 import prismaPkg from "@prisma/client";
 import { prisma } from "../db.js";
 import { filtroDaLista } from "../services/imoveis.js";
+import { areasParaGravar, contratoParaGravar, contratosDoTenant, nomesDasAreas } from "../services/catalogosDoImovel.js";
 import { opcoesDeRemocao, removerDosCanais } from "../services/remocaoDeCanais.js";
 import { requireAuth } from "../middlewares/authMiddleware.js";
 import { requirePermissao } from "../middlewares/permissaoMiddleware.js";
 import { requireTenant } from "../middlewares/tenantMiddleware.js";
 import { planoPermiteTour360 } from "../middlewares/planoMiddleware.js";
 import { gerarConteudoImovel, inferirComodidadesRegiao, isAiEnabled } from "../services/aiService.js";
-import { createPropertySchema, updatePropertySchema, updateTiposContratoSchema } from "../validators/propertyValidators.js";
+import { createPropertySchema, updatePropertySchema } from "../validators/propertyValidators.js";
 import { conferirAnuncio, TITULO_MIN, TITULO_MAX } from "../services/feedPortais.js";
 
-const { PropertyStatus, MetricEventType, TipoContrato } = prismaPkg;
-
-const TODOS_TIPOS_CONTRATO = Object.values(TipoContrato);
+const { PropertyStatus, MetricEventType } = prismaPkg;
 
 const requireImoveis = requirePermissao("gerenciarImoveis");
 
@@ -31,6 +30,7 @@ const PROPERTY_INCLUDE = {
   publications: { orderBy: { createdAt: "asc" } },
   images: { orderBy: { position: "asc" } },
   tipoImovel: true,
+  contrato: { select: { id: true, nome: true, descricao: true, cor: true } },
   atributos: { include: { atributo: true } },
 };
 
@@ -48,40 +48,6 @@ function gate360Property(property, plano) {
   if (!property || planoPermiteTour360(plano)) return property;
   return { ...property, images: gate360Images(property.images, plano) };
 }
-
-// ─── Tipos de contrato liberados pela imobiliária ────────────────────────────
-//
-// Precisa vir antes de `PUT /:id`, senão "/tipos-contrato" seria capturado
-// como se fosse o id de um imóvel.
-
-// Lista vazia no banco significa "não parametrizado": liberamos todos em vez de
-// travar o cadastro por completo.
-function tiposContratoDoTenant(tenant) {
-  const lista = tenant?.tiposContrato;
-  return Array.isArray(lista) && lista.length > 0 ? lista : TODOS_TIPOS_CONTRATO;
-}
-
-propertyRouter.put("/tipos-contrato", requireImoveis, async (req, res) => {
-  try {
-    const parsed = updateTiposContratoSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: "Tipos de contrato inválidos.", details: parsed.error.flatten() });
-    }
-
-    // Remove duplicatas mantendo a ordem canônica do enum.
-    const tiposContrato = TODOS_TIPOS_CONTRATO.filter((t) => parsed.data.tiposContrato.includes(t));
-
-    const tenant = await prisma.tenant.update({
-      where: { id: req.tenant.id },
-      data: { tiposContrato },
-      select: { tiposContrato: true },
-    });
-    return res.json(tenant);
-  } catch (err) {
-    console.error("[PUT /properties/tipos-contrato]", err);
-    return res.status(500).json({ error: "Erro ao salvar tipos de contrato." });
-  }
-});
 
 // ─── Tipos de imóvel com seus atributos ──────────────────────────────────────
 
@@ -185,7 +151,7 @@ propertyRouter.post("/tipos/:tipoId/atributos", requireImoveis, async (req, res)
       return res.status(404).json({ error: "Tipo de imóvel não encontrado." });
     }
     const atr = await prisma.modeloAtributo.create({
-      data: { tipoId: Number(req.params.tipoId), descricao, grupo: grupo || null },
+      data: { tipoId: Number(req.params.tipoId), descricao, grupo: String(grupo || "").trim() || null },
     });
     return res.status(201).json(atr);
   } catch (err) {
@@ -202,7 +168,7 @@ propertyRouter.put("/atributos/:id", requireImoveis, async (req, res) => {
     const { descricao, grupo } = req.body;
     const atr = await prisma.modeloAtributo.update({
       where: { id: Number(req.params.id) },
-      data: { descricao, grupo: grupo || null },
+      data: { descricao, grupo: String(grupo || "").trim() || null },
     });
     return res.json(atr);
   } catch (err) {
@@ -243,17 +209,18 @@ propertyRouter.get("/opcoes", async (req, res) => {
   }
 });
 
-/* As cidades e os tipos que existem no acervo todo, para os filtros da lista. */
+/* As cidades e os tipos que existem no acervo todo, e os tipos de contrato, para os filtros da lista. */
 propertyRouter.get("/filtros", async (req, res) => {
   try {
     const where = { tenantId: req.tenant.id };
-    const [cidades, tipos] = await Promise.all([
+    const [cidades, tipos, contratos] = await Promise.all([
       prisma.property.groupBy({ by: ["city"], where }),
       prisma.property.groupBy({ by: ["propertyType"], where }),
+      contratosDoTenant(req.tenant.id),
     ]);
     const limpar = (linhas, campo) =>
       linhas.map((l) => l[campo]).filter(Boolean).sort((a, b) => a.localeCompare(b, "pt-BR"));
-    return res.json({ cidades: limpar(cidades, "city"), tipos: limpar(tipos, "propertyType") });
+    return res.json({ cidades: limpar(cidades, "city"), tipos: limpar(tipos, "propertyType"), contratos: contratos.map(({ id, nome }) => ({ id, nome })) });
   } catch (err) {
     console.error("[GET /properties/filtros]", err);
     return res.status(500).json({ error: "Erro ao carregar os filtros." });
@@ -494,7 +461,7 @@ propertyRouter.get("/:id", async (req, res) => {
       return res.status(404).json({ error: "Imovel nao encontrado para este tenant." });
     }
 
-    return res.json(gate360Property(property, req.tenant.plano));
+    return res.json({ ...gate360Property(property, req.tenant.plano), camposArea: await nomesDasAreas(req.tenant.id) });
   } catch {
     return res.status(500).json({ error: "Erro ao buscar imovel." });
   }
@@ -502,15 +469,6 @@ propertyRouter.get("/:id", async (req, res) => {
 
 // Valida que os atributosIds existem e (quando há tipo) pertencem ao tipo escolhido.
 // Retorna null se tudo OK, ou um objeto de erro pronto para responder com 400.
-// O tipo de contrato escolhido precisa estar entre os liberados pela
-// imobiliária. Sem essa checagem, bastaria um POST direto na API para gravar um
-// tipo que a tela nem oferece.
-function validarTipoContrato(tipoContrato, tenant) {
-  if (tipoContrato == null) return null;
-  if (tiposContratoDoTenant(tenant).includes(tipoContrato)) return null;
-  return { error: "Este tipo de contrato não está habilitado para a sua imobiliária.", tipoContrato };
-}
-
 /* ─── O título que o portal aceita ──────────────────────────────────────────
 
    ZAP, VivaReal e OLX recusam anúncio com título fora de 10–100 caracteres. O
@@ -633,10 +591,12 @@ propertyRouter.post("/", requireImoveis, async (req, res) => {
       return res.status(400).json({ error: "Dados invalidos para imovel.", details: parsed.error.flatten() });
     }
 
-    const { tipoImovelId, atributosIds, ...propertyData } = parsed.data;
+    const { tipoImovelId, atributosIds, areasExtras, ...propertyData } = parsed.data;
 
-    const erroContrato = validarTipoContrato(propertyData.tipoContrato, req.tenant);
-    if (erroContrato) return res.status(400).json(erroContrato);
+    const contrato = await contratoParaGravar(req.tenant.id, propertyData);
+    if (contrato.erro) return res.status(400).json({ error: contrato.erro });
+    Object.assign(propertyData, contrato.dados);
+    if (areasExtras) propertyData.areasExtras = await areasParaGravar(req.tenant.id, areasExtras);
 
     /* Nasce marcado para portais? Então o título já tem de servir. O padrão de
        `publicarPortais` é ligado, então isto cobre o cadastro comum. */
@@ -712,10 +672,12 @@ propertyRouter.put("/:id", requireImoveis, async (req, res) => {
       return res.status(404).json({ error: "Imovel nao encontrado para este tenant." });
     }
 
-    const { tipoImovelId, atributosIds, ...propertyData } = parsed.data;
+    const { tipoImovelId, atributosIds, areasExtras, ...propertyData } = parsed.data;
 
-    const erroContrato = validarTipoContrato(propertyData.tipoContrato, req.tenant);
-    if (erroContrato) return res.status(400).json(erroContrato);
+    const contrato = await contratoParaGravar(req.tenant.id, propertyData, current);
+    if (contrato.erro) return res.status(400).json({ error: contrato.erro });
+    Object.assign(propertyData, contrato.dados);
+    if (areasExtras !== undefined) propertyData.areasExtras = await areasParaGravar(req.tenant.id, areasExtras);
 
     /* Ver `validarTituloDePortal`: cobra só quando a edição É a publicação —
        ligar a marcação, ou trocar o título de quem já está marcado. Editar

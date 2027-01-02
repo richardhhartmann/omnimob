@@ -2,6 +2,7 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import prismaPkg from "@prisma/client";
 import { prisma } from "../db.js";
+import { nomesDasAreas } from "../services/catalogosDoImovel.js";
 import { paginasDeRegiao } from "../services/paginasDeRegiao.js";
 import { lerPedidoDeVisita } from "../services/pedidoDeVisita.js";
 import { planoPermiteTour360 } from "../middlewares/planoMiddleware.js";
@@ -87,6 +88,8 @@ function publicTenantShape(tenant) {
 
 export const publicRouter = Router();
 
+const CONTRATO_PUBLICO = { select: { nome: true, cor: true } };
+
 /* ── A ordem da grade ────────────────────────────────────────────────────────
    Destacados primeiro; dentro de cada grupo, quem tem posição manual vem na
    posição (1 = primeiro) e quem não tem vem depois, do mais novo ao mais
@@ -109,7 +112,7 @@ async function montarVitrine(slug) {
   const properties = await prisma.property.findMany({
     where: { tenantId: tenant.id, status: PropertyStatus.ACTIVE },
     orderBy: ORDEM_DA_VITRINE,
-    include: { images: { orderBy: { position: "asc" } } },
+    include: { images: { orderBy: { position: "asc" } }, contrato: CONTRATO_PUBLICO },
   });
 
   /* Os dados reais dos widgets viajam JUNTO, no mesmo payload.
@@ -216,6 +219,7 @@ publicRouter.get("/:tenantSlug/properties/:propertyId", async (req, res) => {
       },
       include: {
         images: { orderBy: { position: "asc" } },
+        contrato: CONTRATO_PUBLICO,
         /* Os atributos do imóvel (piscina, portaria 24h…) alimentam o bloco
            "Infraestrutura" da página. Só o nome e o grupo: o resto é catálogo. */
         atributos: { include: { atributo: { select: { descricao: true, grupo: true } } } },
@@ -242,6 +246,7 @@ publicRouter.get("/:tenantSlug/properties/:propertyId", async (req, res) => {
     return res.json({
       tenant: publicTenantShape(tenant),
       property: semEnderecoOculto(gate360({ ...property, viewCount: property.viewCount + 1 }, tenant.plano)),
+      camposArea: await nomesDasAreas(tenant.id),
     });
   } catch {
     return res.status(500).json({ error: "Erro ao carregar imovel." });

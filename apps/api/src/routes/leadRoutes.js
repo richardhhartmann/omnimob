@@ -8,6 +8,8 @@ import { analisarLead, isAiEnabled } from "../services/aiService.js";
 import { filtroDeParados, marcarParados, HORAS_PADRAO } from "../services/leadsParados.js";
 import { ESTAGIOS, filtroDeLeads, funilDeAtendimento } from "../services/leads.js";
 import { avisarLeadRepassado } from "../services/avisosPorEmail.js";
+import { proximoResponsavel } from "../services/distribuicaoLeads.js";
+import { emitir } from "../services/webhooks.js";
 
 const MOTIVO_PERDA_MAX = 120;
 
@@ -79,6 +81,53 @@ leadRouter.get("/", async (req, res) => {
   } catch (err) {
     console.error("[GET /leads]", err);
     return res.status(500).json({ error: "Erro ao buscar leads." });
+  }
+});
+
+/* O contato que chegou por fora (telefone, balcão, indicação). Entra como os
+   outros: com responsável, histórico e aviso aos integradores. */
+leadRouter.post("/", async (req, res) => {
+  try {
+    const campo = (valor, teto) => (typeof valor === "string" && valor.trim() ? valor.trim().slice(0, teto) : null);
+    const { propertyId, responsavelId } = req.body || {};
+    const name = campo(req.body?.nome, 120);
+    const email = campo(req.body?.email, 200);
+    const phone = campo(req.body?.telefone, 40);
+    const message = campo(req.body?.mensagem, 2000);
+    if (!name && !email && !phone) return res.status(400).json({ error: "Informe ao menos o nome, o e-mail ou o telefone." });
+
+    const imovel = propertyId
+      ? await prisma.property.findFirst({ where: { id: String(propertyId), tenantId: req.tenant.id }, select: { id: true, title: true } })
+      : null;
+    if (!imovel) return res.status(400).json({ error: "Escolha o imóvel de interesse." });
+
+    const responsavel = responsavelId
+      ? await prisma.usuario.findFirst({ where: { id: String(responsavelId), tenantId: req.tenant.id, ativo: true }, select: { id: true, nome: true } })
+      : await proximoResponsavel(req.tenant.id);
+    if (responsavelId && !responsavel) return res.status(400).json({ error: "Responsável inválido." });
+
+    const tenantId = req.tenant.id;
+    const [lead] = await prisma.$transaction([
+      prisma.propertyLead.create({
+        data: {
+          tenantId, propertyId: imovel.id, name, email, phone, message, source: "manual",
+          responsavelId: responsavel?.id || null,
+          eventos: {
+            create: [
+              { tenantId, tipo: "CRIADO", texto: `Cadastrado à mão, no imóvel "${imovel.title}".`, ...autor(req) },
+              ...(responsavel ? [{ tenantId, tipo: "RESPONSAVEL", para: responsavel.nome, ...(responsavelId ? autor(req) : { texto: "Distribuído automaticamente." }) }] : []),
+            ],
+          },
+        },
+        include: { property: { select: { id: true, title: true } }, responsavel: { select: { id: true, nome: true } } },
+      }),
+      prisma.property.update({ where: { id: imovel.id }, data: { leadCount: { increment: 1 } } }),
+    ]);
+    emitir(tenantId, "lead.criado", { id: lead.id, nome: name, email, telefone: phone, mensagem: message, origem: "manual", imovel });
+    return res.status(201).json(lead);
+  } catch (erro) {
+    console.error("[POST /leads]", erro);
+    return res.status(500).json({ error: "Erro ao cadastrar o lead." });
   }
 });
 

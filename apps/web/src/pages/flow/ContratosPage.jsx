@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { ArrowSquareOut, ArrowsClockwise } from "@phosphor-icons/react";
 import { api } from "../../api";
-import { PageHeader, EmptyState, Chip } from "../../components/adminUi";
+import { PageHeader, EmptyState, Chip, SearchInput } from "../../components/adminUi";
 import { TabelaDaLista } from "../../components/Lista.jsx";
 import { STATUS_CONTRATO, dataCurta, desdeQuando } from "../../utils/flow";
+import { contemBusca } from "../../utils/mencoes.js";
 import { AvisoDePlanoFlow } from "../../components/flow/AvisoDePlanoFlow.jsx";
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -38,6 +39,7 @@ export function ContratosPage({ session }) {
   const [configurado, setConfigurado] = useState(true);
   const [carregando, setCarregando] = useState(true);
   const [filtro, setFiltro] = useState("abertos");
+  const [busca, setBusca] = useState("");
 
   const carregar = useCallback(() => {
     if (!tenantSlug) return;
@@ -70,6 +72,8 @@ export function ContratosPage({ session }) {
     }
   }
 
+  const visiveis = contratos.filter((c) => contemBusca(busca, [c.titulo, c.negocio?.codigo, c.negocio?.titulo, c.negocio?.property?.title, ...(c.signatarios || []).map((s) => s.nome)]));
+
   return (
     <div data-tour="flow-contratos">
       <PageHeader
@@ -83,6 +87,9 @@ export function ContratosPage({ session }) {
         compacto
       />
 
+      <div className="lst-barra">
+        <SearchInput value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por contrato, negócio, imóvel ou quem assina…" />
+      </div>
       <div className="flow-filtro-estagios" style={{ marginBottom: 16 }}>
         {FILTROS.map((f) => (
           <button
@@ -98,10 +105,10 @@ export function ContratosPage({ session }) {
 
       {carregando ? (
         <div className="skeleton-block" style={{ height: 260, borderRadius: 14 }} />
-      ) : contratos.length === 0 ? (
+      ) : visiveis.length === 0 ? (
         <EmptyState
           mensagem={
-            filtro === "abertos"
+            busca ? "Nenhum contrato encontrado com esta busca." : filtro === "abertos"
               ? "Nenhum contrato esperando assinatura no momento."
               : "Nenhum contrato neste recorte."
           }
@@ -120,7 +127,7 @@ export function ContratosPage({ session }) {
               c.enviadoEm ? <span>{dataCurta(c.enviadoEm)}{c.status !== "ASSINADO" ? <small>{desdeQuando(c.enviadoEm)}</small> : null}</span> : "—"
             ) },
           ]}
-          linhas={contratos}
+          linhas={visiveis}
           nomeDaLinha={(c) => c.titulo}
           aoAbrir={(c) => navigate(`/flow/negocios/${c.negocioId}`)}
           acoes={(c) => [
@@ -129,7 +136,7 @@ export function ContratosPage({ session }) {
           ]}
           porPagina={50}
           nome={["contrato", "contratos"]}
-          volta={filtro}
+          volta={`${filtro}|${busca}`}
         />
       )}
     </div>

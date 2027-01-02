@@ -1,5 +1,5 @@
 import { comodidadesAtivas } from "../../utils/comodidades";
-import { tipoContratoInfo } from "../../utils/tiposContrato";
+import { contratoDoImovel } from "../../utils/tiposContrato";
 import { atributosDaFoto } from "../../utils/imagemResponsiva";
 import { ShowcaseLink } from "./contexto.jsx";
 
@@ -60,7 +60,7 @@ export function ShowcasePropertyCard({ property: p, tenantSlug, carouselIndex = 
   const principal = images[indice]?.url;
   const lancamento = ehLancamento(p.createdAt);
   const andamento = { PRONTO_PARA_MORAR: "Pronto para morar", EM_CONSTRUCAO: "Em construção" }[p.andamento];
-  const contrato = tipoContratoInfo(p.tipoContrato);
+  const contrato = contratoDoImovel(p);
   const ativas = comodidadesAtivas(p.comodidades);
   const visiveis = ativas.slice(0, 6);
   const restantes = ativas.length - visiveis.length;
