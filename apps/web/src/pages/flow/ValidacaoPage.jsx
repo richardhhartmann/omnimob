@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { SealCheck, Clock, Paperclip, Scales, CurrencyCircleDollar } from "@phosphor-icons/react";
 import { api } from "../../api";
-import { PageHeader, EmptyState } from "../../components/adminUi";
+import { PageHeader, EmptyState, SearchInput } from "../../components/adminUi";
+import { usePergunta } from "../../components/ConfirmModal";
 import { estagioInfo, reais, dataCurta, desdeQuando } from "../../utils/flow";
+import { contemBusca } from "../../utils/mencoes.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
    A FILA DE CONFERÊNCIA — a tela de quem valida.
@@ -37,6 +39,8 @@ export function ValidacaoPage({ session }) {
   const [dados, setDados] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [filtro, setFiltro] = useState("pendentes");
+  const [busca, setBusca] = useState("");
+  const { perguntar, modal } = usePergunta();
 
   const carregar = useCallback(() => {
     if (!tenantSlug) return;
@@ -50,12 +54,9 @@ export function ValidacaoPage({ session }) {
 
   async function validar(negocio, setor, aprovado) {
     const nota = aprovado
-      ? (window.prompt("Observação (opcional):") ?? "")
-      : (window.prompt("O que impede a liberação?") ?? "");
-    if (!aprovado && !nota.trim()) {
-      showToast?.("Diga o que falta — uma ressalva sem motivo não ajuda quem vai resolver.", "error");
-      return;
-    }
+      ? await perguntar("Alguma observação?", { acao: "Liberar" })
+      : await perguntar("O que impede a liberação?", { acao: "Registrar ressalva", obrigatoria: true });
+    if (nota === null) return;
     try {
       await api.validarNegocio(tenantSlug, negocio.id, setor, { aprovado, nota });
       showToast?.(aprovado ? "Liberado." : "Ressalva registrada.");
@@ -70,15 +71,22 @@ export function ValidacaoPage({ session }) {
 
   const todos = dados.negocios || [];
   const pendentes = todos.filter((n) => !n.juridicoOk || !n.financeiroOk);
-  const lista = filtro === "pendentes" ? pendentes : todos;
+  const lista = (filtro === "pendentes" ? pendentes : todos)
+    .filter((n) => contemBusca(busca, [n.codigo, n.titulo, n.property?.title, n.comprador?.nome, n.vendedor?.nome]));
 
   return (
     <div data-tour="flow-validacao">
+      {modal}
       <PageHeader
         title="Fila de validação"
         subtitle="Negócios em fechamento esperando a conferência do jurídico e do financeiro. Do mais antigo para o mais recente."
       />
 
+      {todos.length ? (
+        <div className="lst-barra">
+          <SearchInput value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por número, título, imóvel, comprador ou vendedor…" />
+        </div>
+      ) : null}
       <div className="flow-filtro-estagios" style={{ marginBottom: 16 }}>
         <button
           type="button"
@@ -99,7 +107,7 @@ export function ValidacaoPage({ session }) {
       {lista.length === 0 ? (
         <EmptyState
           mensagem={
-            filtro === "pendentes"
+            busca ? "Nenhum negócio encontrado com esta busca." : filtro === "pendentes"
               ? "Nada esperando conferência. A fila está limpa."
               : "Nenhum negócio em fase de fechamento no momento."
           }

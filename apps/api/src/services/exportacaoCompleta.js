@@ -40,7 +40,7 @@ import { prisma } from "../db.js";
 
 export async function exportarTudo(tenantId) {
   const [
-    tenant, imoveis, clientes, usuarios, leads, vendas, perfis, tipos, cargos, contas, agenda, metas,
+    tenant, imoveis, clientes, usuarios, leads, vendas, perfis, tipos, cargos, contas, agenda, metas, itens,
   ] = await Promise.all([
     prisma.tenant.findUnique({
       where: { id: tenantId },
@@ -59,6 +59,7 @@ export async function exportarTudo(tenantId) {
       orderBy: { createdAt: "asc" },
       include: {
         tipoImovel: { select: { descricao: true } },
+        contrato: { select: { nome: true } },
         images: { orderBy: { position: "asc" }, select: { url: true, is360: true, position: true } },
         /* `ImovelAtributo` é tabela de LIGAÇÃO pura: a linha existir já significa
            que o atributo se aplica ao imóvel. Aqui se pedia um campo `valor` e
@@ -102,6 +103,7 @@ export async function exportarTudo(tenantId) {
     prisma.lancamento.findMany({ where: { tenantId }, orderBy: { vencimento: "asc" } }),
     prisma.compromisso.findMany({ where: { tenantId }, orderBy: { inicio: "asc" } }),
     prisma.metaCorretor.findMany({ where: { tenantId }, orderBy: [{ ano: "asc" }, { mes: "asc" }] }),
+    prisma.itemCatalogo.findMany({ where: { tenantId }, orderBy: { id: "asc" } }),
   ]);
 
   return {
@@ -116,6 +118,7 @@ export async function exportarTudo(tenantId) {
       ...p,
       price: p.price === null ? null : Number(p.price),
       tipoImovel: p.tipoImovel?.descricao || p.propertyType || "",
+      contrato: p.contrato?.nome || "",
       fotos: p.images.map((i) => i.url),
       // Lista de nomes, e não pares nome/valor: não há valor para exportar —
       // o atributo se aplica ou não se aplica.
@@ -137,6 +140,10 @@ export async function exportarTudo(tenantId) {
     catalogos: {
       tiposDeImovel: tipos.map((t) => t.descricao),
       cargos: cargos.map((c) => c.descricao),
+      tiposDeContrato: itens.filter((i) => i.tipo === "CONTRATO").map((i) => i.nome),
+      // Com a chave, que é a de `areasExtras` em cada imóvel.
+      camposDeArea: itens.filter((i) => i.tipo === "AREA").map((i) => ({ chave: i.chave, nome: i.nome })),
+      gruposDeAtributos: itens.filter((i) => i.tipo === "GRUPO").map((i) => i.nome),
     },
     contagem: {
       imoveis: imoveis.length,

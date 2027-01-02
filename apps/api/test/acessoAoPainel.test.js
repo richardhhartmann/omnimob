@@ -56,6 +56,14 @@ test("cargo novo nasce com acesso ao painel, sem pedir", async () => {
   await prisma.cargo.delete({ where: { id: r.json.id } });
 });
 
+test("salvar um cargo devolve quantos usuários ele tem", async () => {
+  // Sem a contagem, a lista mostrava "0 usuários" no Administrador recém-salvo.
+  const [cargo] = (await api.comoTenant(A).get("/api/cargos")).json.filter((c) => c._count.usuarios > 0);
+  const r = await api.comoTenant(A).put(`/api/cargos/${cargo.id}`, { descricao: cargo.descricao });
+  assert.equal(r.status, 200);
+  assert.equal(r.json._count?.usuarios, cargo._count.usuarios);
+});
+
 test("um PUT feito à mão não consegue trancar o cargo para fora", async () => {
   const criado = await api.comoTenant(A).post("/api/cargos", { descricao: "Corretor zz" });
 

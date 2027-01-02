@@ -63,6 +63,25 @@ export function canalRotulo(key) {
   return CANAIS_FLOW.find((c) => c.key === key)?.rotulo || key || "—";
 }
 
+export const TIPOS_DE_MINUTA = [
+  { value: "VENDA", label: "Compra e venda" },
+  { value: "LOCACAO", label: "Locação" },
+  { value: "AUTORIZACAO", label: "Autorização de venda" },
+  { value: "OUTRO", label: "Outro" },
+];
+
+/* O filtro por responsável, tirado dos negócios que já estão na tela: a lista de
+   usuários exige uma permissão que o corretor não tem. */
+export const donoDoNegocio = (n) => n.responsavel?.id || "sem";
+export function opcoesDeResponsavel(negocios) {
+  const nomes = new Map(negocios.filter((n) => n.responsavel).map((n) => [n.responsavel.id, n.responsavel.nome]));
+  return [
+    { value: "", label: "Toda a equipe" },
+    ...[...nomes].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, "pt-BR")),
+    ...(negocios.some((n) => !n.responsavel) ? [{ value: "sem", label: "Sem responsável" }] : []),
+  ];
+}
+
 export const TIPOS_DOCUMENTO = [
   { key: "RG", rotulo: "RG" },
   { key: "CPF", rotulo: "CPF" },

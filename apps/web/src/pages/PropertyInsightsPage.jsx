@@ -7,7 +7,8 @@ import { linkDoImovel, linkDaLandingDoImovel } from "../utils/enderecoVitrine";
 import { api } from "../api";
 import { InteressadosNoImovel } from "../components/InteressadosNoImovel.jsx";
 import { comodidadesAtivas } from "../utils/comodidades";
-import { tipoContratoInfo, tipoContratoLabel } from "../utils/tiposContrato";
+import { metragensPreenchidas } from "../utils/camposDeArea.js";
+import { contratoDoImovel } from "../utils/tiposContrato";
 import { Panorama360 } from "../components/Panorama360";
 
 const STATUS_LABEL = { ACTIVE: "Ativo", INACTIVE: "Inativo", DRAFT: "Rascunho" };
@@ -305,22 +306,20 @@ export function PropertyInsightsPage({ session }) {
   useEffect(() => { loadAll(dateFrom, dateTo); }, [tenantSlug, propertyId]); // eslint-disable-line
 
   const status = property?.status || "DRAFT";
+  const contrato = contratoDoImovel(property);
   const isComercial = property?.finalidade === "COMERCIAL";
   const atributos = (property?.atributos || []).map((a) => a.atributo?.descricao).filter(Boolean);
   const comodidades = comodidadesAtivas(property?.comodidades);
 
   // Linhas do bloco "Detalhes do Ativo" (só as que têm valor)
   const detalhes = property ? [
-    ["Tipo de contrato", tipoContratoLabel(property.tipoContrato)],
+    ["Tipo de contrato", contratoDoImovel(property)?.label || "—"],
     ["Finalidade", FINALIDADE_LABEL[property.finalidade] || "—"],
     ["Tipo", property.propertyType || property.tipoImovel?.descricao || "—"],
     property.andamento ? ["Andamento", ANDAMENTO_LABEL[property.andamento]] : null,
     ["Aceita permuta", property.aceitaPermuta ? "Sim" : "Não"],
     ["Área útil", fmtArea(property.squareFootage) || "—"],
-    fmtArea(property.areaTerreno) ? ["Área do terreno", fmtArea(property.areaTerreno)] : null,
-    fmtArea(property.areaConstruida) ? ["Área construída", fmtArea(property.areaConstruida)] : null,
-    fmtArea(property.areaPrivativa) ? ["Área privativa", fmtArea(property.areaPrivativa)] : null,
-    fmtArea(property.areaTotal) ? ["Área total", fmtArea(property.areaTotal)] : null,
+    ...metragensPreenchidas(property, property.camposArea).map((m) => [m.nome, fmtArea(m.valor)]),
     isComercial ? ["Salas", property.salas ?? 0] : ["Quartos", property.bedrooms ?? 0],
     isComercial ? ["Banheiros", property.banheiros ?? 0] : ["Suítes", property.suites ?? 0],
     ["Vagas", property.parkingSpots ?? 0],
@@ -373,12 +372,12 @@ export function PropertyInsightsPage({ session }) {
               <span style={{ fontSize: "11px", fontWeight: "700", color: STATUS_COLOR[status], background: `${STATUS_COLOR[status]}18`, padding: "3px 10px", borderRadius: "999px" }}>
                 {STATUS_LABEL[status]}
               </span>
-              {tipoContratoInfo(property?.tipoContrato) && (
+              {contrato && (
                 <span
-                  title={tipoContratoInfo(property.tipoContrato).descricao}
-                  style={{ fontSize: "11px", fontWeight: "700", color: tipoContratoInfo(property.tipoContrato).cor, background: `${tipoContratoInfo(property.tipoContrato).cor}1f`, border: `1px solid ${tipoContratoInfo(property.tipoContrato).cor}59`, padding: "3px 10px", borderRadius: "999px" }}
+                  title={contrato.descricao}
+                  style={{ fontSize: "11px", fontWeight: "700", color: contrato.cor, background: `${contrato.cor}1f`, border: `1px solid ${contrato.cor}59`, padding: "3px 10px", borderRadius: "999px" }}
                 >
-                  {tipoContratoInfo(property.tipoContrato).label}
+                  {contrato.label}
                 </span>
               )}
               {property?.finalidade && (

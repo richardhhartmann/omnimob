@@ -8341,7 +8341,7 @@ main[data-tema="claro"] :is([style*="color: var(--text-muted)"][style*="opacity:
   /* Largura FIXA, e o mesmo 260 que `MenuDeCanto` usa para decidir onde o balão
      cabe. Com `min`/`max` o JS não teria como saber a largura antes da primeira
      pintura, e era isso que deixava o balão sair pela esquerda na barra. */
-  position: fixed; width: 260px; z-index: 60;
+  position: fixed; width: 260px; z-index: 9050; /* acima do .mdl-raiz: há menu dentro de modal */
   padding: 6px; border-radius: 13px;
   background: #141821; border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.9);
@@ -11004,6 +11004,7 @@ main[data-tema="claro"] .funil {
   border-color: color-mix(in srgb, var(--modulo-acento, #14b8a6) 45%, transparent);
 }
 .flow-form__acoes { display: flex; gap: 10px; flex-wrap: wrap; }
+.flow-form__acoes .btn-primary { width: auto; }
 .flow-check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
 .flow-check > span { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
 .flow-check small { font-size: 11.5px; color: var(--text-muted); line-height: 1.5; }
@@ -15014,6 +15015,8 @@ html[data-tema-painel="claro"] .modal-cartao .form-linhas textarea { background:
 .lst-barra .acoes-relatorio { margin-left: 0; }
 .lst-barra__fim { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 @media (max-width: 640px) { .lst-barra__fim { flex: 1; justify-content: flex-end; } }
+/* Tela com filtro demais para uma linha: a busca e os botões ficam em cima. */
+@media (min-width: 641px) { .lst-barra.is-dupla .filtros-caixa { order: 1; display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: 10px; } }
 
 .lst-tabela tr.is-inativa td { color: var(--text-muted); }
 .lst-tabela .lst-nome { display: flex; align-items: center; gap: 12px; min-width: 0; font-weight: 600; }
@@ -15021,6 +15024,9 @@ html[data-tema-painel="claro"] .modal-cartao .form-linhas textarea { background:
 .lst-tabela .lst-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .lst-tabela .lst-acoes { width: 48px; text-align: right; }
 .lst-detalhe td { white-space: normal; }
+.tabela-painel .lst-grupo th { padding: 11px 14px; border-top: 1px solid color-mix(in srgb, currentColor 9%, transparent); font-size: 13.5px; font-weight: 700; text-align: left; color: var(--text-main); }
+@media (min-width: 641px) { .lst-tabela .lst-grupo > * { background: color-mix(in srgb, currentColor 4%, transparent) !important; } }
+.lst-grupo small { margin-left: 4px; font-weight: 500; color: var(--text-muted); }
 .tabela-painel :is(.lst-alerta, small.lst-alerta) { color: #f59e0b; font-weight: 600; }
 html[data-tema-painel="claro"] .tabela-painel :is(.lst-alerta, small.lst-alerta) { color: #a16207; }
 .lst-ordena {
@@ -15061,6 +15067,36 @@ html[data-tema-painel="claro"] .tabela-painel :is(.lst-alerta, small.lst-alerta)
   .lst-tabela td.lst-acoes { position: absolute; top: 10px; right: 10px; width: auto; }
   .lst-tabela .lst-chips { justify-content: flex-end; }
   .lst-tabela .lst-detalhe td { display: block; padding: 0; text-align: left; }
+  .lst-tabela.lst-tabela tbody .lst-grupo { margin: 18px 0 8px; padding: 0 4px; border: 0; background: none; box-shadow: none; }
+  .tabela-painel .lst-grupo th { padding: 0; border: 0; font-size: 16px; }
+  .lst-tabela.lst-tabela .lst-grupo td.lst-acoes { top: 50%; translate: 0 -50%; }
+}
+
+/* ── Listas do cadastro de imóvel: contratos, áreas e grupos ─────────────── */
+.lcad { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.lcad.glass-panel { margin-bottom: 20px; padding: 18px; }
+.lcad p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
+.lcad-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.lcad-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 8px; }
+.lcad-item { display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 8px 8px 8px 14px; border: 1px solid var(--linha-10, rgba(255, 255, 255, 0.1)); border-radius: 12px; background: var(--sup-04, rgba(255, 255, 255, 0.04)); }
+.lcad-item > :first-child { flex: 1; min-width: 0; }
+.lcad-item > label { display: flex; align-items: center; gap: 12px; }
+.lcad-item input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--cor, var(--accent)); }
+.lcad-item > label > span { min-width: 0; }
+.lcad-item > .mkb-caixa { flex: none; width: 32px; }
+.lcad-item strong { display: block; font-size: 13.5px; font-weight: 600; color: var(--text-main); overflow-wrap: anywhere; }
+.lcad-item small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; line-height: 1.4; color: var(--text-muted); }
+.lcad-cores { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px; }
+.lcad-cores button { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: var(--cor); }
+.lcad-cores [aria-checked="true"] { outline: 2px solid var(--cor); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .lcad-topo .btn-secundario { min-height: 44px; }
+  .lcad-topo .ui-segmentado { flex: 1 1 100%; }
+  html[data-tema-painel] .lcad-topo .ui-segmentado > button { padding: 4px 6px !important; white-space: normal !important; line-height: 1.2; }
+  .lcad-item strong { font-size: 15px; }
+  .lcad-item small { font-size: 13px; }
+  .lcad-item input { width: 22px; height: 22px; }
+  .lcad-cores button { width: 44px; height: 44px; }
 }
 
 .tabela-painel tfoot td { font-weight: 700; border-top-width: 2px; }
@@ -15179,7 +15215,7 @@ html[data-tema-painel="claro"] :is(.mkb-balao, .mp-balao, .mp-flutuante) { --rea
    (inclusive a de dentro). */
 @supports (anchor-scope: all) {
   :is(html[data-tema-painel], .sa-root) table { position: relative; anchor-scope: --linha-da-tabela; }
-  :is(html[data-tema-painel], .sa-root) :is(tbody, table) > tr:hover:not(:has(> :only-child)) { anchor-name: --linha-da-tabela; }
+  :is(html[data-tema-painel], .sa-root) :is(tbody, table) > tr:hover:not(.lst-grupo, :has(> :only-child)) { anchor-name: --linha-da-tabela; }
   :is(html[data-tema-painel], .sa-root) table::after {
     content: ""; position: absolute; pointer-events: none;
     position-anchor: --linha-da-tabela;
@@ -15189,7 +15225,7 @@ html[data-tema-painel="claro"] :is(.mkb-balao, .mp-balao, .mp-flutuante) { --rea
     display: none; opacity: 0;
     transition: opacity 0.15s ease, display 0.15s allow-discrete, top 0s 0.15s, bottom 0s 0.15s;
   }
-  :is(html[data-tema-painel], .sa-root) table:has(> tbody > tr:hover > :not(:only-child), > tr:hover > :not(:only-child))::after {
+  :is(html[data-tema-painel], .sa-root) table:has(> tbody > tr:not(.lst-grupo):hover > :not(:only-child), > tr:hover > :not(:only-child))::after {
     display: block; opacity: 1;
     transition: top 0.2s cubic-bezier(0.22, 1, 0.36, 1), bottom 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   }

@@ -4,7 +4,8 @@ import { CaretLeft, CaretRight, Coins } from "@phosphor-icons/react";
 import { api } from "../../api";
 import { PageHeader, StatCard, StatGrid, EmptyState, Avatar } from "../../components/adminUi";
 import { TabelaDaLista } from "../../components/Lista.jsx";
-import { reais, dataCurta } from "../../utils/flow";
+import { SelectCustom } from "../../components/SelectCustom.jsx";
+import { donoDoNegocio, opcoesDeResponsavel, reais, dataCurta } from "../../utils/flow";
 
 /* ────────────────────────────────────────────────────────────────────────────
    COMISSÕES — quanto ficou com a casa e quanto com cada um.
@@ -41,6 +42,7 @@ export function ComissoesPage({ session }) {
   const [mes, setMes] = useState(hoje.getMonth() + 1);
   const [dados, setDados] = useState(null);
   const [carregando, setCarregando] = useState(true);
+  const [dono, setDono] = useState("");
 
   useEffect(() => {
     if (!tenantSlug) return undefined;
@@ -52,6 +54,10 @@ export function ComissoesPage({ session }) {
       .finally(() => { if (vivo) setCarregando(false); });
     return () => { vivo = false; };
   }, [tenantSlug, ano, mes]);
+
+  const negocios = dados?.negocios || [];
+  /* Quem não fechou nada no mês novo não está na lista: volta à equipe toda. */
+  const donoNoMes = negocios.some((n) => donoDoNegocio(n) === dono) ? dono : "";
 
   function andar(passo) {
     let m = mes + passo;
@@ -112,6 +118,12 @@ export function ComissoesPage({ session }) {
             </ul>
           </div>
 
+          <div className="lst-barra">
+            <strong>Negócios fechados</strong>
+            <div className="lst-barra__fim">
+              <SelectCustom size="sm" style={{ width: 200 }} value={donoNoMes} options={opcoesDeResponsavel(negocios)} onChange={setDono} ariaLabel="Corretor" />
+            </div>
+          </div>
           <TabelaDaLista
             colunas={[
               { key: "negocio", titulo: "Negócio", valor: (n) => n.codigo, celula: (n) => <span><strong>#{n.codigo}</strong><small>{n.property?.title || n.titulo}</small></span> },
@@ -122,11 +134,11 @@ export function ComissoesPage({ session }) {
               { key: "casa", titulo: "Casa", n: true, valor: (n) => Number(n.comissaoImobiliaria), celula: (n) => reais(n.comissaoImobiliaria) },
               { key: "parte", titulo: "Parte do corretor", n: true, valor: (n) => Number(n.comissaoCorretor), celula: (n) => reais(n.comissaoCorretor) },
             ]}
-            linhas={dados.negocios}
+            linhas={donoNoMes ? negocios.filter((n) => donoDoNegocio(n) === donoNoMes) : negocios}
             aoAbrir={(n) => navigate(`/flow/negocios/${n.id}`)}
             porPagina={50}
             nome={["negócio", "negócios"]}
-            volta={`${ano}-${mes}`}
+            volta={`${ano}-${mes}-${donoNoMes}`}
           />
         </>
       )}

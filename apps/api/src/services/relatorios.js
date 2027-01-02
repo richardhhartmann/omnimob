@@ -107,10 +107,12 @@ const RELATORIOS = {
       const clientes = await prisma.cliente.findMany({
         where: { tenantId: tenant.id, ...(contem.contains ? { OR: ["nome", "cpf", "email", "telefone"].map((c) => ({ [c]: contem })) } : {}),
           ...(["true", "false"].includes(q.ativo) ? { ativo: q.ativo === "true" } : {}),
-          ...(q.divulgacao === "1" ? { aceitaDivulgacao: true } : {}) },
+          ...(q.divulgacao === "1" ? { aceitaDivulgacao: true } : {}),
+          ...(typeof q.cidade === "string" && q.cidade ? { cidade: q.cidade } : {}) },
         orderBy: { nome: "asc" }, take: TETO,
       });
-      return clientes.map((c) => [c.nome, c.cpf, c.email, c.telefone, c.whatsapp, c.cidade, c.estado, c.ativo ? "Sim" : "Não", c.createdAt]);
+      const mes = Number(q.aniversario); // 1 a 12
+      return clientes.filter((c) => !mes || (c.nascimento && c.nascimento.getUTCMonth() + 1 === mes)).map((c) => [c.nome, c.cpf, c.email, c.telefone, c.whatsapp, c.cidade, c.estado, c.ativo ? "Sim" : "Não", c.createdAt]);
     },
   },
   auditoria: {

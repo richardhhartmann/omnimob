@@ -6,6 +6,8 @@ import { naHora } from "../utils/naHora.js";
 import { LeadAtendimento, ESTAGIOS, corDoEstagio, rotuloDoEstagio } from "../components/LeadAtendimento.jsx";
 import { Avatar, EmptyState, FiltrosDaLista } from "../components/adminUi";
 import { useConfirm } from "../components/ConfirmModal";
+import { BtnNovo } from "../components/ActionIcons";
+import { Modal } from "../components/Modal.jsx";
 import { SelectCustom } from "../components/SelectCustom";
 import { SkeletonListRows } from "../components/Skeleton";
 import { planoLiberaIA } from "../utils/planos";
@@ -13,7 +15,7 @@ import { gravarNoTenant, CHAVES } from "../utils/chaveDoTenant";
 import { CascaDeRelatorio } from "../components/CascaDeRelatorio.jsx";
 import { Paginacao } from "../components/Paginacao.jsx";
 import { useValorAtrasado } from "../utils/useValorAtrasado.js";
-import { numeroDoWhatsApp } from "../utils/masks.js";
+import { formatPhone, numeroDoWhatsApp } from "../utils/masks.js";
 import { noCelular } from "../utils/noCelular.js";
 import { useChegada, useFiltrosLembrados } from "../utils/filtrosLembrados.js";
 
@@ -62,8 +64,52 @@ const IconTrash = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
 );
 
-// ─── Card de métrica ──────────────────────────────────────────────────────────
+// ─── Lead que chegou por fora: telefone, balcão, indicação ────────────────────
 
+function NovoLead({ tenantSlug, equipe, aoCriar, aoFechar }) {
+  const [f, setF] = useState({ nome: "", telefone: "", email: "", propertyId: "", responsavelId: "", mensagem: "" });
+  const [imoveis, setImoveis] = useState(null);
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const mudar = (campo, valor) => setF((v) => ({ ...v, [campo]: valor }));
+  useEffect(() => {
+    api.listarOpcoesDeImovel(tenantSlug).then((r) => setImoveis(r.properties || [])).catch((e) => { setImoveis([]); setErro(e.message); });
+  }, [tenantSlug]);
+
+  async function enviar(e) {
+    e.preventDefault();
+    if (!f.telefone.trim() && !f.email.trim()) { setErro("Informe o telefone ou o e-mail, para a equipe poder responder."); return; }
+    if (!f.propertyId) { setErro("Escolha o imóvel de interesse."); return; }
+    setOcupado(true);
+    setErro("");
+    try { aoCriar(await api.criarLead(tenantSlug, f)); } catch (e2) { setErro(e2.message); setOcupado(false); }
+  }
+
+  return (
+    <Modal aoFechar={aoFechar} ocupado={ocupado} largura={520} titulo="Novo lead" subtitulo="Para quem ligou, passou na loja ou veio por indicação."
+      acoes={<button type="submit" form="form-lead" className="btn-principal" disabled={ocupado}>Cadastrar</button>}>
+      <form id="form-lead" className="form-linhas" onSubmit={enviar}>
+        {erro ? <div className="error" role="alert">{erro}</div> : null}
+        <label>Nome<input autoFocus required maxLength={120} value={f.nome} onChange={(e) => mudar("nome", e.target.value)} /></label>
+        <div className="form-dupla">
+          <label>Telefone<input type="tel" value={f.telefone} onChange={(e) => mudar("telefone", formatPhone(e.target.value))} placeholder="(11) 90000-0000" /></label>
+          <label>E-mail<input type="email" maxLength={200} value={f.email} onChange={(e) => mudar("email", e.target.value)} /></label>
+        </div>
+        <label>Imóvel de interesse
+          <SelectCustom value={f.propertyId} onChange={(v) => mudar("propertyId", v)} ariaLabel="Imóvel de interesse" disabled={!imoveis?.length}
+            placeholder={imoveis?.length === 0 ? "Nenhum imóvel cadastrado" : "Escolha o imóvel"} options={(imoveis || []).map((p) => ({ value: p.id, label: p.title, description: p.city }))} />
+        </label>
+        {equipe.length ? (
+          <label>Responsável
+            <SelectCustom value={f.responsavelId} onChange={(v) => mudar("responsavelId", v)} ariaLabel="Responsável"
+              options={[{ value: "", label: "Distribuir pela fila" }, ...equipe.map((u) => ({ value: u.id, label: u.nome }))]} />
+          </label>
+        ) : null}
+        <label>O que procura<textarea rows={3} maxLength={2000} value={f.mensagem} onChange={(e) => mudar("mensagem", e.target.value)} /></label>
+      </form>
+    </Modal>
+  );
+}
 
 export function LeadsPage({ session }) {
   const tenantSlug = session?.tenant?.slug || "";
@@ -89,6 +135,7 @@ export function LeadsPage({ session }) {
   const [loading, setLoading] = useState(Boolean(tenantSlug));
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(null);
+  const [criando, setCriando] = useState(false);
 
   /* ── IA sobre o lead (Premium) ──────────────────────────────────────────────
      Uma análise por lead, guardada por id enquanto a tela está aberta: quem
@@ -374,10 +421,13 @@ export function LeadsPage({ session }) {
         >
           <IconRelogio /> Parados{stats.parados > 0 ? ` (${stats.parados})` : ""}
         </button>
+        <BtnNovo label="Novo lead" onClick={() => setCriando(true)} />
         </>
       }
     >
       {confirmModal}
+      {criando ? <NovoLead tenantSlug={tenantSlug} equipe={data.equipe || []} aoFechar={() => setCriando(false)}
+        aoCriar={(lead) => { setCriando(false); showToast?.(lead.responsavel ? `Lead cadastrado, com ${lead.responsavel.nome}.` : "Lead cadastrado."); loadLeads(true); }} /> : null}
 
       {loading ? <SkeletonListRows count={5} /> : null}
 
@@ -425,7 +475,7 @@ export function LeadsPage({ session }) {
                       {lead.name || <span style={{ color: "var(--text-muted)", fontWeight: "400" }}>Sem nome</span>}
                     </span>
                     <span style={{ fontSize: "11px", fontWeight: "700", color: "var(--accent)", background: "color-mix(in srgb, var(--accent) 15%, transparent)", padding: "2px 8px", borderRadius: "999px" }}>
-                      {lead.source === "showcase" ? "Vitrine" : lead.source === "visita" ? "Pedido de visita" : (lead.source || "Lead")}
+                      {lead.source === "showcase" ? "Vitrine" : lead.source === "visita" ? "Pedido de visita" : lead.source === "manual" ? "Cadastrado à mão" : (lead.source || "Lead")}
                     </span>
                     <span style={{ fontSize: "12px", color: "var(--text-muted)" }} title={formatDate(lead.createdAt)}>
                       {timeAgo(lead.createdAt)}

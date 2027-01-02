@@ -98,6 +98,18 @@ financeiroRouter.get("/fluxo", async (req, res) => {
   } catch (erro) { return falhou(res, erro, "Erro ao montar o fluxo de caixa."); }
 });
 
+/* Categoria é só um nome na conta: renomear e excluir valem para todas que a usam. */
+financeiroRouter.put("/categorias", async (req, res) => {
+  const lido = z.object({ de: z.string().min(1), para: z.string().trim().max(60) }).safeParse(req.body || {});
+  if (!lido.success) return res.status(400).json({ error: "Categoria inválida." });
+  try {
+    const { count } = await prisma.lancamento.updateMany({
+      where: { tenantId: req.tenant.id, categoria: lido.data.de }, data: { categoria: lido.data.para },
+    });
+    return res.json({ alteradas: count });
+  } catch (erro) { return falhou(res, erro, "Erro ao alterar a categoria."); }
+});
+
 financeiroRouter.post("/", async (req, res) => {
   const lido = novaSchema.safeParse(req.body || {});
   if (!lido.success) return res.status(400).json({ error: lido.error.issues[0].message });

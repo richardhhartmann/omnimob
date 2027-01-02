@@ -88,6 +88,12 @@ export function partesDaMensagem(texto) {
 
 export const semAcento = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
+/** A busca de uma lista inteira na tela: algum dos `textos` tem o que foi digitado? */
+export const contemBusca = (busca, textos) => {
+  const q = semAcento(busca).trim();
+  return !q || textos.some((t) => semAcento(t).includes(q));
+};
+
 /* "@Equipe › Cargos" → "@[Equipe › Cargos](/cargos)". A tela escolhida entra
    LEGÍVEL na caixa, e só vira a marcação ao enviar. O rótulo mais longo
    primeiro: "@Configurações" (a tela do grupo) não pode comer o começo de

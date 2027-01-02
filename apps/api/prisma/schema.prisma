@@ -492,6 +492,7 @@ model Tenant {
   usuarios     Usuario[]
   cargos       Cargo[]
   tiposImovel  TipoImovel[]
+  itensCatalogo ItemCatalogo[]
   properties   Property[]
   publications PropertyPublication[]
   leads        PropertyLead[]
@@ -1679,6 +1680,39 @@ model ModeloAtributo {
   @@map("tb_modelo_atributo")
 }
 
+/**
+ * Os catálogos do cadastro de imóvel que a imobiliária edita: tipos de
+ * contrato, campos de área e grupos de atributos. Regra em
+ * `services/catalogosDoImovel.js`.
+ */
+model ItemCatalogo {
+  id        Int           @id @default(autoincrement()) @map("cat_id")
+  tenantId  String        @map("tenant_id")
+  tipo      TipoCatalogo  @map("cat_tipo")
+  /// Contrato: o valor do enum, só nos quatro de fábrica. Área: o nome do campo
+  /// (`areaTotal`) ou a chave gerada, que é a de `Property.areasExtras`.
+  chave     String?       @map("cat_chave")
+  nome      String        @map("cat_nome")
+  descricao String        @default("") @map("cat_descricao")
+  cor       String?       @map("cat_cor")
+  /// Só contrato: como os portais, a busca e o "/mês" enxergam este tipo.
+  base      TipoContrato? @map("cat_base")
+  /// Só contrato: aparece no cadastro do imóvel.
+  ativo     Boolean       @default(true) @map("cat_ativo")
+
+  tenant  Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  imoveis Property[]
+
+  @@unique([tenantId, tipo, nome])
+  @@map("tb_item_catalogo")
+}
+
+enum TipoCatalogo {
+  CONTRATO
+  AREA
+  GRUPO
+}
+
 model ImovelAtributo {
   propertyId String @map("property_id")
   atributoId Int    @map("atr_id")
@@ -1718,6 +1752,10 @@ model Property {
   areaTotal       Float?           @map("area_total")
   andamento       AndamentoImovel?
   tipoContrato    TipoContrato?    @map("tipo_contrato") // nulo nos imóveis cadastrados antes do campo existir
+  /// O tipo de contrato da imobiliária; `tipoContrato` é a base dele.
+  contratoId      Int?             @map("prp_contrato_id")
+  /// Os campos de área criados pela imobiliária: `{ chave: m² }`.
+  areasExtras     Json?            @map("prp_areas_extras")
   aceitaPermuta   Boolean          @default(false) @map("aceita_permuta")
   comodidades     Json? // comodidades da regiao detectadas pelo CEP (ex.: { possuiMercado: true })
   status          PropertyStatus   @default(DRAFT)
@@ -1776,6 +1814,7 @@ model Property {
 
   tenant        Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   tipoImovel    TipoImovel?           @relation(fields: [tipoImovelId], references: [id])
+  contrato      ItemCatalogo?         @relation(fields: [contratoId], references: [id], onDelete: SetNull)
   atributos     ImovelAtributo[]
   publications  PropertyPublication[]
   images        PropertyImage[]

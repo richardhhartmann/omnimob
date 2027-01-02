@@ -70,3 +70,31 @@ export function useConfirm() {
 
   return { confirm, modal };
 }
+
+/* A pergunta de um texto só, no lugar do `window.prompt`. `perguntar` devolve o
+   texto, ou `null` se a pessoa desistiu: quem chama PARA no `null`. */
+export function usePergunta() {
+  const [pergunta, setPergunta] = useState(null);
+  const [texto, setTexto] = useState("");
+
+  const perguntar = useCallback((titulo, { acao = "Salvar", obrigatoria = false, inicial = "", exemplo = "", teto = 500 } = {}) => new Promise((resolve) => {
+    setTexto(inicial);
+    setPergunta({ titulo, acao, obrigatoria, exemplo, teto, resolve });
+  }), []);
+  const fechar = (valor) => { pergunta.resolve(valor); setPergunta(null); };
+
+  const modal = pergunta ? (
+    <Modal aoFechar={() => fechar(null)} largura={440} titulo={pergunta.titulo}
+      acoes={<>
+        <button type="button" className="btn-secundario" onClick={() => fechar(null)}>Cancelar</button>
+        <button type="submit" form="form-pergunta" className="btn-principal" disabled={pergunta.obrigatoria && !texto.trim()}>{pergunta.acao}</button>
+      </>}>
+      <form id="form-pergunta" className="form-linhas" onSubmit={(e) => { e.preventDefault(); fechar(texto.trim()); }}>
+        <input autoFocus aria-label={pergunta.titulo} maxLength={pergunta.teto} value={texto} onChange={(e) => setTexto(e.target.value)}
+          placeholder={pergunta.exemplo || (pergunta.obrigatoria ? "" : "Opcional")} />
+      </form>
+    </Modal>
+  ) : null;
+
+  return { perguntar, modal };
+}

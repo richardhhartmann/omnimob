@@ -3,7 +3,8 @@ import { useNavigate, useOutletContext } from "react-router-dom";
 import { Plus, User, WarningCircle, ArrowSquareOut } from "@phosphor-icons/react";
 import { api } from "../../api";
 import { PageHeader, SearchInput, FilterTabs } from "../../components/adminUi";
-import { ESTAGIOS_FLOW, ESTAGIO_PERDIDO, reais, desdeQuando, canalRotulo } from "../../utils/flow";
+import { ESTAGIOS_FLOW, ESTAGIO_PERDIDO, donoDoNegocio, opcoesDeResponsavel, reais, desdeQuando, canalRotulo } from "../../utils/flow";
+import { contemBusca } from "../../utils/mencoes.js";
 import { ModalTravaDeFechamento } from "../../components/flow/ModalTravaDeFechamento.jsx";
 import { SelectCustom } from "../../components/SelectCustom.jsx";
 import { semMouse } from "../../utils/noCelular.js";
@@ -60,6 +61,7 @@ export function FunilPage({ session }) {
   const [carregando, setCarregando] = useState(true);
   const [busca, setBusca] = useState("");
   const [escopo, setEscopo] = useState("todos");
+  const [dono, setDono] = useState("");
   const [arrastando, setArrastando] = useState(null);
   const [colunaAlvo, setColunaAlvo] = useState(null);
   const [trava, setTrava] = useState(null); // { negocio, motivos, destino }
@@ -98,17 +100,13 @@ export function FunilPage({ session }) {
   }, [tenantSlug]);
 
   const porColuna = useMemo(() => {
-    const q = busca.trim().toLowerCase();
-    const filtrados = q
-      ? negocios.filter((n) =>
-          [n.titulo, n.comprador?.nome, n.property?.title, String(n.codigo)]
-            .filter(Boolean).some((v) => String(v).toLowerCase().includes(q)))
-      : negocios;
+    const filtrados = negocios.filter((n) => (!dono || donoDoNegocio(n) === dono)
+      && contemBusca(busca, [n.titulo, n.comprador?.nome, n.property?.title, n.codigo]));
 
     const mapa = Object.fromEntries([...ESTAGIOS_FLOW, ESTAGIO_PERDIDO].map((e) => [e.key, []]));
     for (const n of filtrados) (mapa[n.estagio] ||= []).push(n);
     return mapa;
-  }, [negocios, busca]);
+  }, [negocios, busca, dono]);
 
   /* ── O movimento ──────────────────────────────────────────────────────────
      Otimista: o cartão muda de coluna no mesmo quadro e volta se o servidor
@@ -213,9 +211,10 @@ export function FunilPage({ session }) {
         />
         <FilterTabs
           value={escopo}
-          onChange={setEscopo}
+          onChange={(v) => { setEscopo(v); setDono(""); }}
           options={[{ key: "todos", label: "Todos" }, { key: "meus", label: "Meus" }]}
         />
+        {escopo === "todos" ? <SelectCustom size="sm" style={{ width: 190 }} value={dono} options={opcoesDeResponsavel(negocios)} onChange={setDono} ariaLabel="Responsável" /> : null}
       </div>
 
       <ModalTravaDeFechamento

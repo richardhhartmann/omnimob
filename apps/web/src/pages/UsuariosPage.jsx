@@ -17,6 +17,7 @@ import { UserPlus, PlusCircle, PencilSimple, CheckCircle, PaperPlaneTilt, Prohib
 import { degrausAte } from "../utils/trilhaDoPainel";
 import { useSaidaDaTela } from "../components/useSaidaDaTela";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
+import { contemBusca } from "../utils/mencoes.js";
 import { mesmoId } from "../utils/mesmoId";
 
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -145,6 +146,7 @@ export function UsuariosPage({ session }) {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all"); // all | active | inactive
+  const [cargoFilter, setCargoFilter] = useState("");
   const [enviandoFoto, setEnviandoFoto] = useState(false);
   /* O link de ativação de um usuário recém-criado, QUANDO não há transporte
      de e-mail (dev): a única forma de a conta ser ativada é alguém passar o
@@ -197,17 +199,16 @@ export function UsuariosPage({ session }) {
   }), [usuarios]);
 
   const visiveis = useMemo(() => {
-    const q = search.trim().toLowerCase();
     return usuarios.filter((u) => {
-      const matchesSearch = !q || [u.nome, u.login, u.cargo?.descricao].filter(Boolean).some((v) => v.toLowerCase().includes(q));
+      const matchesSearch = contemBusca(search, [u.nome, u.login, u.email, u.cargo?.descricao]);
       const matchesStatus = statusFilter === "all" || (statusFilter === "active" ? u.ativo : !u.ativo);
-      return matchesSearch && matchesStatus;
+      return matchesSearch && matchesStatus && (!cargoFilter || u.cargo?.id === cargoFilter);
     });
-  }, [usuarios, search, statusFilter]);
+  }, [usuarios, search, statusFilter, cargoFilter]);
 
   // Lista vazia por FALTA DE CADASTRO ou por filtro? A resposta muda o texto e
   // decide se convidar a cadastrar faz sentido.
-  const filtrando = Boolean(search) || statusFilter !== "all";
+  const filtrando = Boolean(search) || statusFilter !== "all" || Boolean(cargoFilter);
   /* Vazio de verdade: nenhum usuário, e não é filtro escondendo. Troca a tela
      inteira pelo convite — ver `ConviteDeCriacao`. */
   const semNenhum = !initialLoading && usuarios.length === 0 && !filtrando;
@@ -337,7 +338,8 @@ export function UsuariosPage({ session }) {
           ...camposDeVitrine(form),
         };
         const updated = await api.updateUsuario(tenantSlug, editando.id, payload);
-        setUsuarios((prev) => prev.map((u) => u.id === updated.id ? updated : u));
+        // Por cima do que já estava: `semSenha` só vem na lista, e é o que oferece "Reenviar convite".
+        setUsuarios((prev) => prev.map((u) => u.id === updated.id ? { ...u, ...updated } : u));
         showToast?.(`${updated.nome} atualizado.`);
       } else {
         /* Novo usuário: sem senha. O servidor manda o convite por e-mail e a
@@ -371,7 +373,7 @@ export function UsuariosPage({ session }) {
         showToast?.(`${u.nome} foi desativado.`);
       } else {
         const updated = await naHora(setUsuarios, u.id, { ativo: true }, () => api.updateUsuario(tenantSlug, u.id, { ativo: true }));
-        setUsuarios((prev) => prev.map((x) => x.id === updated.id ? updated : x));
+        setUsuarios((prev) => prev.map((x) => x.id === updated.id ? { ...x, ...updated } : x));
         showToast?.(`${updated.nome} foi reativado.`);
       }
     } catch (err) {
@@ -695,12 +697,14 @@ export function UsuariosPage({ session }) {
       )}
 
       <div className="lst-barra">
-        <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por nome, login ou cargo…" />
+        <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por nome, login, e-mail ou cargo…" />
         <FilterTabs value={statusFilter} onChange={setStatusFilter} options={[
           { key: "all", label: "Todos" },
           { key: "active", label: "Ativos" },
           { key: "inactive", label: "Inativos" },
         ]} />
+        <SelectCustom size="sm" style={{ width: 180 }} value={cargoFilter} onChange={setCargoFilter} ariaLabel="Cargo"
+          options={[{ value: "", label: "Todos os cargos" }, ...[...new Map(usuarios.filter((u) => u.cargo).map((u) => [u.cargo.id, u.cargo.descricao]))].map(([value, label]) => ({ value, label }))]} />
         <div className="lst-barra__fim">
           <span data-tour="usuarios-novo"><BtnNovo onClick={abrirCriar} label="Novo Usuário" /></span>
         </div>

@@ -5,6 +5,8 @@ import {
 } from "@phosphor-icons/react";
 import { api } from "../api";
 import { BtnNovo } from "../components/ActionIcons";
+import { SearchInput } from "../components/adminUi";
+import { contemBusca } from "../utils/mencoes.js";
 import { TextoDoChamado } from "../components/TextoDoChamado.jsx";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
 import {
@@ -73,6 +75,7 @@ function Lista({ session }) {
   const [podeVerTodos, setPodeVerTodos] = useState(false);
   const [todos, setTodos] = useState(false);
   const [filtro, setFiltro] = useState("abertos");
+  const [busca, setBusca] = useState("");
   const [versao, setVersao] = useState(0);
 
   useEffect(() => {
@@ -97,8 +100,8 @@ function Lista({ session }) {
   }, []);
 
   const visiveis = useMemo(
-    () => (chamados || []).filter((c) => (filtro === "abertos" ? !c.resolvido : filtro === "resolvidos" ? c.resolvido : true)),
-    [chamados, filtro],
+    () => (chamados || []).filter((c) => (filtro === "abertos" ? !c.resolvido : filtro === "resolvidos" ? c.resolvido : true) && contemBusca(busca.replace("#", ""), [c.numero, c.titulo])),
+    [chamados, filtro, busca],
   );
   /* "Esperando você" é dos SEUS chamados: o Administrador olhando os da
      equipe não deve responder pelo colega. */
@@ -115,6 +118,7 @@ function Lista({ session }) {
       ) : null}
 
       <div className="lst-barra">
+        {chamados?.length ? <SearchInput value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por número ou assunto…" /> : null}
         <div className="sup-segmento" role="group" aria-label="Filtro">
           {[["abertos", "Em aberto"], ["resolvidos", "Resolvidos"], ["todos", "Todos"]].map(([id, rotulo]) => (
             <button key={id} type="button" className={`sup-segmento__botao${filtro === id ? " is-on" : ""}`} onClick={() => setFiltro(id)}>
@@ -143,7 +147,7 @@ function Lista({ session }) {
       ) : !visiveis.length ? (
         <section className="glass-panel sup-vazio">
           <Lifebuoy size={40} weight="duotone" />
-          <h3>{filtro === "resolvidos" ? "Nenhum chamado resolvido" : filtro === "todos" ? "Nenhum chamado ainda" : "Nenhum chamado em aberto"}</h3>
+          <h3>{busca ? "Nenhum chamado encontrado com esta busca" : filtro === "resolvidos" ? "Nenhum chamado resolvido" : filtro === "todos" ? "Nenhum chamado ainda" : "Nenhum chamado em aberto"}</h3>
           <p>Quando algo não funcionar, ou você tiver uma dúvida, abra um chamado — o suporte responde por aqui mesmo.</p>
           {abrirChamado ? (
             <button type="button" className="sup-botao sup-botao--primario" onClick={abrirChamado}>

@@ -9,7 +9,8 @@ import { CreditoOmnimob } from "../components/showcase/CreditoOmnimob.jsx";
 import { classeDeAparencia, estiloDoTema, linkWhatsApp } from "../components/showcase/tema.js";
 import { Panorama360 } from "../components/Panorama360";
 import { comodidadesAtivas } from "../utils/comodidades";
-import { tipoContratoInfo } from "../utils/tiposContrato";
+import { metragensPreenchidas } from "../utils/camposDeArea.js";
+import { contratoDoImovel } from "../utils/tiposContrato";
 import { loadShowcaseFonts, getCachedTenant, setCachedTenant } from "../utils/showcaseFonts";
 import { IconeFaisca } from "../components/Icones.jsx";
 import { IconeCheck } from "../components/Icones.jsx";
@@ -93,14 +94,25 @@ function comodosDoImovel(p) {
   return lista.filter(Boolean);
 }
 
-function metragensDoImovel(p) {
+/* As de fábrica com o nome original ganham a frase da casa; as renomeadas e as
+   criadas pela imobiliária saem com o nome dela, depois. */
+const FRASE_DA_AREA = {
+  areaPrivativa: ["Área privativa", "área privativa", APOIO_AREA.privativa],
+  areaConstruida: ["Área construída", "área construída", APOIO_AREA.construida],
+  areaTerreno: ["Área do terreno", "de terreno", APOIO_AREA.terreno],
+  areaTotal: ["Área total", "área total", APOIO_AREA.total],
+};
+const ORDEM_DAS_AREAS = Object.keys(FRASE_DA_AREA);
+const posicaoDaArea = (chave) => (ORDEM_DAS_AREAS.includes(chave) ? ORDEM_DAS_AREAS.indexOf(chave) : ORDEM_DAS_AREAS.length);
+
+function metragensDoImovel(p, campos) {
   const m2 = (v) => `${Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} m²`;
-  const lista = [
-    p.areaPrivativa ? { chave: "privativa", valor: m2(p.areaPrivativa), rotulo: "área privativa", apoio: APOIO_AREA.privativa } : null,
-    p.areaConstruida ? { chave: "construida", valor: m2(p.areaConstruida), rotulo: "área construída", apoio: APOIO_AREA.construida } : null,
-    p.areaTerreno ? { chave: "terreno", valor: m2(p.areaTerreno), rotulo: "de terreno", apoio: APOIO_AREA.terreno } : null,
-    p.areaTotal ? { chave: "total", valor: m2(p.areaTotal), rotulo: "área total", apoio: APOIO_AREA.total } : null,
-  ].filter(Boolean);
+  const lista = metragensPreenchidas(p, campos)
+    .sort((a, b) => posicaoDaArea(a.chave) - posicaoDaArea(b.chave))
+    .map(({ chave, nome, valor }) => {
+      const [original, rotulo, apoio] = FRASE_DA_AREA[chave] || [];
+      return { chave, valor: m2(valor), rotulo: nome === original ? rotulo : nome[0].toLowerCase() + nome.slice(1), apoio };
+    });
   // Sem nenhuma das quatro, a metragem simples do cadastro é a "área útil".
   if (!lista.length && p.squareFootage) lista.push({ chave: "util", valor: m2(p.squareFootage), rotulo: "área útil", apoio: APOIO_AREA.util });
   return lista;
@@ -123,6 +135,7 @@ export function ShowcasePropertyPage({ slugFixo, isolada = false }) {
   const { tenantSlug: slugDaRota, propertyId } = useParams();
   const tenantSlug = slugFixo || slugDaRota;
   const [property, setProperty] = useState(null);
+  const [camposArea, setCamposArea] = useState([]);
   const [tenant, setTenant] = useState(() => getCachedTenant(tenantSlug));
   const [contatoDaCasa, setContatoDaCasa] = useState(null);
   const [carouselIndex, setCarouselIndex] = useState(0);
@@ -163,6 +176,7 @@ export function ShowcasePropertyPage({ slugFixo, isolada = false }) {
     api.getPublicPropertyById(tenantSlug, propertyId)
       .then((data) => {
         setProperty(data.property);
+        setCamposArea(data.camposArea || []);
         setTenant(data.tenant);
         setCachedTenant(tenantSlug, data.tenant);
         setCarouselIndex(0);
@@ -307,7 +321,7 @@ export function ShowcasePropertyPage({ slugFixo, isolada = false }) {
     : null;
 
   const andamentoLabel = { PRONTO_PARA_MORAR: "Pronto para morar", EM_CONSTRUCAO: "Em construção" }[property?.andamento];
-  const contratoInfo = tipoContratoInfo(property?.tipoContrato);
+  const contratoInfo = contratoDoImovel(property);
   const lancamento = isLancamento(property?.createdAt);
 
   /* SEO do imóvel. É a página com maior chance de trazer visita de busca — quem
@@ -709,11 +723,11 @@ export function ShowcasePropertyPage({ slugFixo, isolada = false }) {
                 ) : null}
 
                 {/* ── Dimensões e metragens ── */}
-                {metragensDoImovel(property).length ? (
+                {metragensDoImovel(property, camposArea).length ? (
                   <section className="prop-secaoFicha">
                     <h2 className="prop-h2">Dimensões e metragens</h2>
                     <div className="prop-itens">
-                      {metragensDoImovel(property).map((m) => (
+                      {metragensDoImovel(property, camposArea).map((m) => (
                         <div key={m.chave} className="prop-item">
                           <span className="prop-item__icone"><IcArea /></span>
                           <div>

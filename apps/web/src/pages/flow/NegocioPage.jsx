@@ -16,7 +16,7 @@ import { ModalTravaDeFechamento } from "../../components/flow/ModalTravaDeFecham
 import { ListaDePendencias } from "../../components/flow/ListaDePendencias.jsx";
 import { PainelDeContrato } from "../../components/flow/PainelDeContrato.jsx";
 import { SelectCustom } from "../../components/SelectCustom.jsx";
-import { useConfirm } from "../../components/ConfirmModal";
+import { useConfirm, usePergunta } from "../../components/ConfirmModal";
 
 /* ────────────────────────────────────────────────────────────────────────────
    A FICHA DE UM NEGÓCIO — onde ele de fato é trabalhado.
@@ -39,6 +39,7 @@ import { useConfirm } from "../../components/ConfirmModal";
 
 export function NegocioPage({ session }) {
   const { confirm, modal } = useConfirm();
+  const { perguntar, modal: modalDaPergunta } = usePergunta();
   const { negocioId } = useParams();
   const tenantSlug = session?.tenant?.slug;
   const cargo = session?.usuario?.cargo;
@@ -76,10 +77,9 @@ export function NegocioPage({ session }) {
     if (destino === "PERDIDO") {
       /* O motivo da perda é a informação mais barata de coletar e a mais cara
          de não ter: é ela que responde "estamos perdendo por preço ou por
-         demora?" no fim do trimestre. `prompt` é rústico e é o certo aqui — um
-         modal com formulário para uma linha de texto adiciona dois cliques a um
-         gesto que já é ingrato. */
-      motivo = window.prompt("Por que este negócio foi perdido? (opcional)") ?? "";
+         demora?" no fim do trimestre. */
+      motivo = await perguntar("Por que este negócio foi perdido?", { acao: "Marcar como perdido" });
+      if (motivo === null) return;
     }
     setSalvando(true);
     try {
@@ -97,12 +97,9 @@ export function NegocioPage({ session }) {
 
   async function validar(setor, aprovado) {
     const nota = aprovado
-      ? (window.prompt(`Observação da validação ${setor} (opcional):`) ?? "")
-      : (window.prompt(`O que impede a liberação pelo ${setor}?`) ?? "");
-    if (!aprovado && !nota.trim()) {
-      showToast?.("Diga o que falta — sem isso a ressalva não ajuda ninguém.", "error");
-      return;
-    }
+      ? await perguntar(`Alguma observação do ${setor}?`, { acao: "Liberar" })
+      : await perguntar(`O que impede a liberação pelo ${setor}?`, { acao: "Registrar ressalva", obrigatoria: true });
+    if (nota === null) return;
     try {
       await api.validarNegocio(tenantSlug, n.id, setor, { aprovado, nota });
       showToast?.(aprovado ? `Validação do ${setor} registrada.` : `Ressalva do ${setor} registrada.`);
@@ -203,6 +200,7 @@ export function NegocioPage({ session }) {
   return (
     <div data-tour="flow-negocio">
       {modal}
+      {modalDaPergunta}
       {/* ── A régua ────────────────────────────────────────────────────────
           Todos os estágios visíveis e clicáveis, inclusive os que já passaram:
           voltar é normal (o cliente sumiu, voltou, mudou de imóvel) e um funil
@@ -320,7 +318,8 @@ export function NegocioPage({ session }) {
                         <button
                           type="button"
                           onClick={async () => {
-                            const obs = d.verificado ? null : (window.prompt("Observação (opcional):") ?? "");
+                            const obs = d.verificado ? "" : await perguntar(`Alguma observação sobre "${d.nome}"?`, { acao: "Conferir" });
+                            if (obs === null) return;
                             try {
                               await api.verificarDocumento(tenantSlug, d.id, { verificado: !d.verificado, observacao: obs });
                               carregar();

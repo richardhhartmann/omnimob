@@ -55,6 +55,7 @@ const TAMANHOS = {
 /* A partir daqui a lista ganha um campo de busca: rolar trezentos imóveis atrás
    de um não é escolher, é procurar. */
 const OPCOES_PARA_BUSCAR = 12;
+const CRIAR = "__criar__";
 const semAcento = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export function SelectCustom({
@@ -71,6 +72,9 @@ export function SelectCustom({
   title,
   ariaLabel,
   zIndex = 100000,
+  /* Com `aoCriar`, a busca está sempre à vista e o que não existe na lista vira
+     a opção "Criar …", que chama `aoCriar(texto)`. */
+  aoCriar,
 }) {
   const [aberto, setAberto] = useState(false);
   const [marcado, setMarcado] = useState(-1); // índice destacado (teclado/mouse)
@@ -80,11 +84,14 @@ export function SelectCustom({
   const menuRef = useRef(null);
   const listRef = useRef(null);
 
-  const buscavel = todasAsOpcoes.length > OPCOES_PARA_BUSCAR;
+  const buscavel = Boolean(aoCriar) || todasAsOpcoes.length > OPCOES_PARA_BUSCAR;
   const termo = semAcento(busca).trim();
-  const options = buscavel && termo
+  const achadas = buscavel && termo
     ? todasAsOpcoes.filter((o) => semAcento(`${o.label} ${o.description ?? ""}`).includes(termo))
     : todasAsOpcoes;
+  const options = aoCriar && termo && !todasAsOpcoes.some((o) => semAcento(o.label) === termo)
+    ? [...achadas, { value: CRIAR, label: `Criar “${busca.trim()}”` }]
+    : achadas;
 
   const t = TAMANHOS[size] || TAMANHOS.md;
   const selecionadoIdx = options.findIndex((o) => o.value === value);
@@ -149,7 +156,8 @@ export function SelectCustom({
   function escolher(i) {
     const opt = options[i];
     if (!opt || opt.disabled) return;
-    onChange?.(opt.value);
+    if (opt.value === CRIAR) aoCriar(busca.trim());
+    else onChange?.(opt.value);
     fechar();
   }
 
@@ -273,7 +281,7 @@ export function SelectCustom({
               value={busca}
               onChange={(e) => { setBusca(e.target.value); setMarcado(0); }}
               onKeyDown={handleKeyDown}
-              placeholder="Buscar…"
+              placeholder={aoCriar ? "Buscar ou criar…" : "Buscar…"}
               aria-label="Buscar opção"
               style={{ flexShrink: 0, marginBottom: "6px", padding: "8px 11px", fontSize: t.optFonte, borderRadius: "8px" }}
             />

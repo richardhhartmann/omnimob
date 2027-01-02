@@ -29,9 +29,12 @@ export const createPropertySchema = z.object({
   areaPrivativa: z.number().nonnegative().nullable().optional(),
   areaTotal: z.number().nonnegative().nullable().optional(),
   andamento: z.nativeEnum(AndamentoImovel).nullable().optional(),
-  // Natureza do negócio. Se o tenant liberou tipos, a rota ainda checa se o
-  // valor escolhido está entre eles — o enum sozinho não sabe disso.
+  /* O tipo de contrato do catálogo da imobiliária. `tipoContrato` (a base) ainda
+     é aceito sozinho; quem decide o que grava é `contratoParaGravar`. */
+  contratoId: z.number().int().positive().nullable().optional(),
   tipoContrato: z.nativeEnum(TipoContrato).nullable().optional(),
+  // Campos de área criados pela imobiliária, em m².
+  areasExtras: z.record(z.string(), z.number().nonnegative()).nullable().optional(),
   aceitaPermuta: z.boolean().optional().default(false),
   // Entra no XML dos portais. Padrão ligado — ver `services/feedPortais.js`.
   publicarPortais: z.boolean().optional().default(true),
@@ -53,11 +56,6 @@ export const createPropertySchema = z.object({
 });
 
 export const updatePropertySchema = createPropertySchema.partial();
-
-// Parametrização por imobiliária: quais tipos de contrato aparecem no cadastro.
-export const updateTiposContratoSchema = z.object({
-  tiposContrato: z.array(z.nativeEnum(TipoContrato)),
-});
 
 export const createTenantSchema = z.object({
   name: z.string().min(2),
