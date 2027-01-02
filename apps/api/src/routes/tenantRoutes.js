@@ -715,6 +715,8 @@ tenantRouter.get("/me/trial", requireAuthOuReativacao, requireTenantMesmoSuspens
         email: true, cnpj: true, cep: true, endereco: true, cidade: true, estado: true,
         migracaoIntencao: true, migracaoResolvidaEm: true, trialEstendidoEm: true,
         boasVindasVistas: true, modulos: true,
+        // Sem estes dois, `renovaSozinho` respondia "não" até para quem paga no cartão.
+        assinaturaId: true, cobrancaProvedor: true,
       },
     });
     if (!tenant) return res.status(404).json({ error: "Tenant não encontrado." });
@@ -785,12 +787,7 @@ tenantRouter.get("/me/trial", requireAuthOuReativacao, requireTenantMesmoSuspens
          zero — ele responde "quanto falta para vencer", e passada essa data a
          pergunta vira outra: "quanto falta para os dados sumirem". A conta sai
          da mesma constante que a faxina usa para apagar. */
-      graca: situacaoDeGraca({
-        statusPagamento: tenant.statusPagamento,
-        proximoVencimento: tenant.proximoVencimento,
-        suspensoEm: req.tenant.suspensoEm,
-        ativo: req.tenant.ativo,
-      }),
+      graca: situacaoDeGraca({ ...tenant, suspensoEm: req.tenant.suspensoEm, ativo: req.tenant.ativo }),
       nomeTenant: tenant.name,
       valorMensal: tenant.valorMensal ? Number(tenant.valorMensal) : null,
       plano: tenant.plano,

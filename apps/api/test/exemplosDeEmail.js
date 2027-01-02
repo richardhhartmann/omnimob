@@ -31,6 +31,7 @@ export const exemplos = (x = "Imobiliária Centro") => ({
   Novidades: T.emailNovidades({ nome: x, titulo: "Novidades da semana", versao: "1.10", itens: [{ rotulo: "Novo", titulo: x, onde: "Imóveis" }], link: `${base}/novidades` }),
   TesteAcabando: T.emailTesteAcabando({ imobiliaria: x, dias: 3, vence: D("2027-01-14T12:00"), imoveis: 4, diasGuardados: 30, base }),
   PrimeiroImovel: T.emailPrimeiroImovel({ imobiliaria: x, base, urlVitrine: "https://centro.omnimob.app" }),
+  PlanoVencido: T.emailPlanoVencido({ imobiliaria: x, vence: D("2027-01-14T12:00"), acessoAte: D("2027-01-19T12:00"), base }),
   UltimoAviso: T.emailUltimoAviso({ imobiliaria: x, dias: 7, removidoEm: D("2027-02-13T12:00"), base }),
   AgendaDoDia: T.emailAgendaDoDia({ nome: x, imobiliaria: x, base, compromissos: [{ ...compromisso, titulo: x }, { ...compromisso, tipo: "REUNIAO", titulo: "Reunião de equipe", cliente: null, property: null, inicio: D("2027-01-11T15:30"), fim: D("2027-01-11T16:30") }] }),
   CompromissoMarcado: T.emailCompromissoMarcado({ nome: x, quem: x, compromisso: { ...compromisso, titulo: x }, base }),

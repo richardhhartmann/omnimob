@@ -146,6 +146,24 @@ test("fim do teste e primeiro imóvel: na hora certa, e uma vez", async () => {
   await prisma.tenant.update({ where: { id: B.tenant.id }, data: { ativo: true, suspensoEm: null, statusPagamento: "EM_DIA" } });
 });
 
+test("plano que não renova sozinho: avisa ao vencer e na véspera do fim do acesso", async () => {
+  const vence = Date.parse("2027-05-10T15:00:00-03:00");
+  const em = async (dias, dados = {}) => {
+    await prisma.tenant.update({ where: { id: B.tenant.id }, data: { statusPagamento: "EM_DIA", ativo: true, proximoVencimento: new Date(vence), cobrancaProvedor: "MERCADO_PAGO", assinaturaId: null, ...dados } });
+    return (await rodada(vence + dias * 864e5, [B.tenant.id])).map((e) => e.chave).filter((c) => c.startsWith("plano-vencido"));
+  };
+  assert.deepEqual(await em(0.1), [], "no dia do vencimento, ainda não");
+  assert.deepEqual(await em(1, { assinaturaId: "sub_x", cobrancaProvedor: null }), [], "no cartão, nunca");
+  assert.deepEqual(await em(1), ["plano-vencido:2027-05-10:inicio"]);
+  assert.deepEqual(await em(2), []);
+  assert.deepEqual(await em(4), ["plano-vencido:2027-05-10:fim"]);
+  assert.deepEqual(await em(5), []);
+  assert.deepEqual(await em(6), []);
+  const [email] = para(B.tenant.email).filter((m) => /venceu: o acesso vai até/.test(m.subject));
+  assert.match(email.subject, /15 de maio de 2027/);
+  await prisma.tenant.update({ where: { id: B.tenant.id }, data: { proximoVencimento: null, cobrancaProvedor: null } });
+});
+
 test("agenda do dia e contas da semana: de manhã, cada um com o seu", async () => {
   const dia = (h) => new Date(`2027-03-15T${h}:00-03:00`); // segunda-feira
   await prisma.compromisso.createMany({ data: [

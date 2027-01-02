@@ -124,6 +124,19 @@ function recado(situacao) {
     };
   }
 
+  /* Venceu, mas o acesso ainda vale: aqui nada sumiu, e falar em "recuperar" assustaria. */
+  if (graca?.venceu && graca.acessoAte) {
+    return {
+      tom: "vencido",
+      Icone: WarningCircle,
+      // A data vai no título: no celular, e com a faixa apertada, só ele aparece inteiro.
+      titulo: `Plano vencido: acesso até ${new Date(graca.acessoAte).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}`,
+      texto: "Pague para não parar",
+      acao: "Pagar agora",
+      passo: 2,
+    };
+  }
+
   if (graca?.venceu) {
     const ate = graca.removidoEm ? new Date(graca.removidoEm).toLocaleDateString("pt-BR") : null;
     return {

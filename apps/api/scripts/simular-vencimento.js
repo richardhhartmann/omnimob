@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { prisma } from "../src/db.js";
-import { situacaoDeGraca, diasDeGraca } from "../src/services/trialService.js";
+import { situacaoDeGraca, diasDeGraca, DIAS_DE_TOLERANCIA } from "../src/services/trialService.js";
 
 /**
  * ─── Relógio de mentira, para testar o vencimento sem esperar um mês ─────────
@@ -46,6 +46,7 @@ const tenant = await prisma.tenant.findUnique({
   select: {
     id: true, slug: true, name: true, email: true, ativo: true,
     statusPagamento: true, proximoVencimento: true, suspensoEm: true,
+    assinaturaId: true, cobrancaProvedor: true,
   },
 });
 
@@ -61,7 +62,8 @@ if (tem("venceu")) {
      que a faxina AINDA NÃO passou — o acesso funciona, e é a próxima passada
      que corta. Limpar `suspensoEm` importa: sobrando de um teste anterior, a
      conta entraria na fila de remoção sem nunca ter sido avisada de novo. */
-  dados = { proximoVencimento: dias(1), ativo: true, suspensoEm: null };
+  const atras = tenant.statusPagamento === "EM_DIA" ? DIAS_DE_TOLERANCIA + 2 : 1;
+  dados = { proximoVencimento: dias(atras), ativo: true, suspensoEm: null };
 } else if (tem("na-remocao")) {
   /* Conta já cortada e com o prazo de graça esgotado. Exige `ativo: false`
      porque a faxina só remove quem já está desativado; pôr a data sem desativar
@@ -85,6 +87,7 @@ const depois = await prisma.tenant.findUnique({
   select: {
     slug: true, name: true, email: true, ativo: true,
     statusPagamento: true, proximoVencimento: true, suspensoEm: true,
+    assinaturaId: true, cobrancaProvedor: true,
   },
 });
 

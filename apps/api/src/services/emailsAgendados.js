@@ -4,10 +4,10 @@ import { enderecoDaVitrine } from "./dominioService.js";
 import { emailDoUsuario } from "./notificationService.js";
 import { hojeEmBrasilia } from "./relatorios.js";
 import { slugsProtegidos } from "./tenantProtegido.js";
-import { diasDeGraca } from "./trialService.js";
+import { acessoAte, diasDeGraca } from "./trialService.js";
 import { dataLocal, diasAte } from "./avisoVencimento.js";
 import { baseDoPainel, enviarUmaVez } from "./avisosPorEmail.js";
-import { emailAgendaDoDia, emailContasDaSemana, emailPrimeiroImovel, emailTesteAcabando, emailUltimoAviso } from "./emailTemplates.js";
+import { emailAgendaDoDia, emailContasDaSemana, emailPlanoVencido, emailPrimeiroImovel, emailTesteAcabando, emailUltimoAviso } from "./emailTemplates.js";
 
 /* Os e-mails que dependem do relógio. Uma rodada a cada meia hora, sem variável
    para ligar nem trava de instância: cada envio é tomado no banco
@@ -41,6 +41,22 @@ async function primeiroImovel({ agora, tenant, mandar }) {
   });
   for (const t of lista) {
     await mandar(t.id, "primeiro-imovel", t.email, () => emailPrimeiroImovel({ imobiliaria: t.name, base: baseDoPainel(), urlVitrine: enderecoDaVitrine(t, baseDoPainel()) }));
+  }
+}
+
+/** O Pix que ninguém renovou: no dia seguinte ao vencimento e na véspera do último dia de acesso. */
+async function planoVencido({ agora, tenant, mandar }) {
+  const lista = await prisma.tenant.findMany({
+    where: { ...tenant, statusPagamento: "EM_DIA", proximoVencimento: { lt: agora } },
+    select: { id: true, name: true, email: true, statusPagamento: true, proximoVencimento: true, assinaturaId: true, cobrancaProvedor: true },
+  });
+  for (const t of lista) {
+    const ate = acessoAte(t);
+    const dias = ate && diasAte(ate, agora);
+    if (ate === null || dias < 0 || diasAte(t.proximoVencimento, agora) >= 0) continue;
+    await mandar(t.id, `plano-vencido:${dataLocal(t.proximoVencimento)}:${dias <= 1 ? "fim" : "inicio"}`, t.email, () => emailPlanoVencido({
+      imobiliaria: t.name, vence: t.proximoVencimento, acessoAte: ate, base: baseDoPainel(),
+    }));
   }
 }
 
@@ -119,7 +135,7 @@ export async function enviarEmailsAgendados({ agora = new Date(), somenteIds } =
   const deDia = hora >= 8 && hora < 20;
   const segunda = new Date(hoje).getUTCDay() === 1;
   const rodada = [
-    ...(deDia ? [(c) => testeAcabando({ ...c, tenant: { ...tenant, ativo: true } }), (c) => primeiroImovel({ ...c, tenant: { ...tenant, ativo: true } }), ultimoAviso] : []),
+    ...(deDia ? [(c) => testeAcabando({ ...c, tenant: { ...tenant, ativo: true } }), (c) => primeiroImovel({ ...c, tenant: { ...tenant, ativo: true } }), (c) => planoVencido({ ...c, tenant: { ...tenant, ativo: true } }), ultimoAviso] : []),
     ...(deManha ? [agendaDoDia] : []),
     ...(deManha && segunda ? [contasDaSemana] : []),
   ];

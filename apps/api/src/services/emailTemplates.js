@@ -1180,6 +1180,28 @@ export function emailPrimeiroImovel({ imobiliaria, base = "", urlVitrine }) {
   };
 }
 
+/** O plano que não renova sozinho venceu, e o acesso ainda vale por alguns dias. */
+export function emailPlanoVencido({ imobiliaria, vence, acessoAte, base = "" }) {
+  const link = `${semBarra(base)}${CAMINHO_COBRANCA}`;
+  const ate = dataPorExtenso(acessoAte);
+  return {
+    subject: `O plano da ${umaLinha(imobiliaria)} venceu: o acesso vai até ${ate}`,
+    body: emTexto(`O plano da ${imobiliaria} venceu em ${dataPorExtenso(vence)}. Ele não renova sozinho.`, "", `O acesso continua normal até ${ate}. Depois disso, sem o pagamento, o painel é suspenso. Nada é apagado nesse momento.`, "", `Para continuar, gere um Pix em Cobrança e pagamentos: ${link}`, "", "Se você já pagou, desconsidere."),
+    html: layoutEmail({
+      cena: "entardecer",
+      preheader: `O acesso continua até ${ate}.`,
+      conteudo: [
+        etiqueta("Plano vencido"),
+        titulo("Seu plano venceu, e o acesso continua por alguns dias"),
+        paragrafo(`O plano da ${forte(imobiliaria)} venceu em ${forte(dataPorExtenso(vence))}. Ele não renova sozinho: para continuar, é preciso gerar um Pix.`),
+        aviso(`O acesso continua normal até ${forte(ate)}. Depois disso, sem o pagamento, o painel é suspenso. Nada é apagado nesse momento.`, { atencao: true }),
+        botao("Gerar meu Pix agora", link),
+        nota("Leva menos de um minuto. Se você já pagou, desconsidere este e-mail."),
+      ],
+    }),
+  };
+}
+
 /** A última semana antes de a faxina apagar a conta. Depois disto não há volta. */
 export function emailUltimoAviso({ imobiliaria, dias, removidoEm, base = "" }) {
   const link = `${semBarra(base)}/login`;
