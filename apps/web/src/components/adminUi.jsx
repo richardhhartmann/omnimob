@@ -210,15 +210,12 @@ export function EmptyState({ mensagem, acaoLabel, onAcao, desenho, desenhoAlt = 
             width: "auto", marginTop: "18px", padding: "9px 16px",
             borderRadius: "9px", border: "none",
             background: "var(--accent)", color: "var(--accent-tinta, #fff)",
-            fontSize: "13px", fontWeight: "600", cursor: "pointer",
+            fontSize: "13px", fontWeight: "600",
             transition: "opacity 0.15s ease",
           }}
           onMouseEnter={(e) => { e.currentTarget.style.opacity = "0.85"; }}
           onMouseLeave={(e) => { e.currentTarget.style.opacity = "1"; }}
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
-          </svg>
           {acaoLabel}
         </button>
       ) : null}

@@ -39,6 +39,7 @@ export function NegociosPage({ session }) {
 
   const [negocios, setNegocios] = useState([]);
   const [carregando, setCarregando] = useState(true);
+  const [falhou, setFalhou] = useState(false); // sem resposta não dá para dizer que está vazio
   const [busca, setBusca] = useState("");
   const [dono, setDono] = useState("");
   const [canal, setCanal] = useState("");
@@ -47,8 +48,8 @@ export function NegociosPage({ session }) {
     if (!tenantSlug) return;
     setCarregando(true);
     api.listarNegocios(tenantSlug, { estagio, parados: parados ? "1" : "", responsavel: escopo })
-      .then((r) => setNegocios(r.negocios || []))
-      .catch((e) => showToast?.(e.message || "Não consegui carregar.", "error"))
+      .then((r) => { setNegocios(r.negocios || []); setFalhou(false); })
+      .catch((e) => { setFalhou(true); showToast?.(e.message || "Não consegui carregar.", "error"); })
       .finally(() => setCarregando(false));
   }, [tenantSlug, estagio, parados, escopo]);
 
@@ -73,7 +74,7 @@ export function NegociosPage({ session }) {
      pronto de um link — e um negócio existente escondido por ele NÃO é uma
      carteira vazia. */
   const temRecorte = Boolean(busca || estagio || parados || escopo || dono || canal);
-  const semNenhum = !carregando && negocios.length === 0 && !temRecorte;
+  const semNenhum = !carregando && !falhou && negocios.length === 0 && !temRecorte;
 
   const opcoesEstagio = [
     { key: "", label: "Todos" },
@@ -139,6 +140,8 @@ export function NegociosPage({ session }) {
 
       {carregando ? (
         <SkeletonTabela />
+      ) : falhou ? (
+        <EmptyState mensagem="Os negócios não carregaram." acaoLabel="Tentar de novo" onAcao={carregar} />
       ) : visiveis.length === 0 ? (
         /* Só o recorte que não achou: a carteira vazia já saiu por cima. */
         <EmptyState

@@ -4,7 +4,7 @@ import { TeclaDeAtalho } from "../../components/ContextoDeAtalhos.jsx";
 import { useOutletContext } from "react-router-dom";
 import { Plus, Trash, Scroll, Copy } from "@phosphor-icons/react";
 import { api } from "../../api";
-import { PageHeader } from "../../components/adminUi";
+import { PageHeader, EmptyState } from "../../components/adminUi";
 import { ConviteDeCriacao } from "../../components/ConviteDeCriacao";
 import { SelectCustom } from "../../components/SelectCustom.jsx";
 import { useConfirm } from "../../components/ConfirmModal";
@@ -42,6 +42,7 @@ export function ModelosPage({ session }) {
   const [sugestao, setSugestao] = useState(null);
   const [campos, setCampos] = useState([]);
   const [carregando, setCarregando] = useState(true);
+  const [falhou, setFalhou] = useState(false); // sem resposta não dá para dizer que está vazio
   const [editando, setEditando] = useState(null); // { id?, nome, tipo, corpo }
   const [erros, setErros] = useState([]);
   const [salvando, setSalvando] = useState(false);
@@ -52,8 +53,8 @@ export function ModelosPage({ session }) {
       api.listarModelos(tenantSlug),
       api.camposDeMinuta(tenantSlug).catch(() => ({ campos: [] })),
     ])
-      .then(([m, c]) => { setModelos(m.modelos || []); setSugestao(m.sugestao); setCampos(c.campos || []); })
-      .catch((e) => showToast?.(e.message || "Não consegui carregar.", "error"))
+      .then(([m, c]) => { setModelos(m.modelos || []); setSugestao(m.sugestao); setCampos(c.campos || []); setFalhou(false); })
+      .catch((e) => { setFalhou(true); showToast?.(e.message || "Não consegui carregar.", "error"); })
       .finally(() => setCarregando(false));
   }, [tenantSlug]);
 
@@ -107,7 +108,7 @@ export function ModelosPage({ session }) {
 
   /* A coleção INTEIRA vazia — e com o editor fechado, senão o convite brigaria
      com a minuta que ele mesmo acabou de abrir. */
-  const semNenhum = !editando && modelos.length === 0;
+  const semNenhum = !falhou && !editando && modelos.length === 0;
 
   return (
     <div data-tour="flow-modelos">
@@ -211,6 +212,8 @@ export function ModelosPage({ session }) {
             ))}
           </aside>
         </div>
+      ) : falhou && !modelos.length ? (
+        <EmptyState mensagem="Os modelos de minuta não carregaram." acaoLabel="Tentar de novo" onAcao={() => { setCarregando(true); carregar(); }} />
       ) : semNenhum ? (
         <ConviteDeCriacao
           plena

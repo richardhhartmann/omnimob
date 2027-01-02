@@ -17,3 +17,10 @@ test("nenhuma tela espera com texto no lugar do esqueleto", () => {
   const textos = telas.filter((f) => /<(p|div|span)[^>]*>\s*(\/\/ )?(carregando|lendo as?|medindo)\b[^<{]*(…|\.\.\.)\s*<\//i.test(readFileSync(new URL(f, src), "utf8")));
   assert.deepEqual(textos, []);
 });
+
+test("no Omniflow, a falha do servidor não vira convite para cadastrar o primeiro", () => {
+  const pasta = new URL("pages/flow/", src);
+  const comConvite = readdirSync(pasta).filter((f) => readFileSync(new URL(f, pasta), "utf8").includes("<ConviteDeCriacao"));
+  assert.ok(comConvite.length >= 3, "a varredura precisa achar as telas com convite");
+  assert.deepEqual(comConvite.filter((f) => !/const semNenhuma? = [^;]*!falhou/.test(readFileSync(new URL(f, pasta), "utf8"))), []);
+});
