@@ -318,6 +318,7 @@ de função pura os pegaria. Cada arquivo cria imobiliárias descartáveis com s
 | `test/emails.test.js` | os e-mails automáticos: todo modelo monta sem buraco e escapa o texto do cliente; o agendado sai uma vez; o link do teste entra direto |
 | `test/leadsParados.test.js` | a régua de "lead parado" — recém-chegado não é parado, ganho nunca é, e o evento usado para medir não vaza na resposta. **Não toca no banco** |
 | `test/funilLeads.test.js` | lead parado, motivo de perda e funil de atendimento na junção rota + query: A não conta os esquecidos da B; perder sem motivo é 400; a ordem da vitrine (destaque → posição → mais novo) |
+| `test/faxina.test.js` | quem a faxina suspende e quem ela apaga: o Pix vencido tem cinco dias de tolerância, e a assinatura no cartão não cai pela data |
 | `test/avisoVencimento.test.js` | quem recebe aviso de vencimento e quando — os dois lados do silêncio: avisar de menos deixa a conta cair calada, avisar demais parece defeito de cobrança. **Não toca no banco** |
 | `test/mercadoPago.test.js` | a tradução plano → cobrança e a **assinatura do webhook** — um defeito ali vale um ano de plano de graça para quem achar a URL. Não toca no banco |
 | `test/mercadoLivre.test.js` | a tradução imóvel → anúncio (limites, tipos, atributos vazios). **Não prova que a integração funciona** — isso exige conta de vendedor |
@@ -431,6 +432,10 @@ invisíveis porque com um cliente só o sintoma não aparece.
   tela consulta em paralelo. **Anotar nunca derruba o pagamento**: a função
   engole o próprio erro e devolve `null`, já que roda DEPOIS de o acesso ser
   liberado
+- `trialService.acessoAte` — **até quando entra quem já venceu** e paga por Pix:
+  vencimento + 5 dias. A faxina, a faixa do painel e o e-mail (`planoVencido`, no
+  dia seguinte e na véspera do fim) leem a mesma conta; mudar o prazo muda também
+  os Termos
 - `avisoVencimento.js` — o lembrete ANTES de a conta cair, em D-7 e D-1. Nasceu
   com o Pix, que não renova sozinho: sem ele o desfecho normal de um cliente
   satisfeito era a conta vencer em silêncio. A trava de reenvio é
@@ -1553,7 +1558,7 @@ subindo a cada passo. Se ele aparece ou não é `utils/recepcao.js`. Por ser um
 |---|---|
 | `npm test` | Suíte de integração (ver acima) |
 | `npm run subdominios` | **Confere** `<slug>.omnimob.app` de cada imobiliária na Vercel e diz o que está faltando ou pendente de verificação. Ensaio por padrão; `-- --aplicar` cadastra os que faltam |
-| `npm run faxina` | Trials vencidos: desativa e remove. Ensaio por padrão; `--aplicar` executa |
+| `npm run faxina` | Trials vencidos: desativa e remove. Também suspende o plano que NÃO renova sozinho (Pix ou ativado à mão) depois de `DIAS_DE_TOLERANCIA` (5) dias do vencimento: vira `ATRASADO`, e os dados ficam 90 dias. Ensaio por padrão; `--aplicar` executa |
 | `npm run avisos` | Avisa por e-mail quem vence em 7 dias e em 1 dia. Ensaio por padrão; `--aplicar` envia. Rodar demais não custa nada — a marca no banco impede o reenvio |
 | `npm run leads-parados` | Avisa a imobiliária e os responsáveis dos leads esquecidos há mais de `leadParadoHoras`. Ensaio por padrão; `--aplicar` envia. Um aviso por silêncio — a marca é no lead |
 | `npm run relatorio` | Relatório mensal por e-mail aos clientes Profissional/Premium. Ensaio por padrão; `--aplicar` envia. `--mes=7 --ano=2026` escolhe o período |

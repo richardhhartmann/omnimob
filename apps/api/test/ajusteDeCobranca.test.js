@@ -231,4 +231,5 @@ test("o id da assinatura nunca sai numa resposta", async () => {
   const trial = await api.comoTenant(A).get("/api/tenants/me/trial");
   assert.equal(trial.status, 200);
   assert.ok(!JSON.stringify(trial.json).includes("sub_marcador_de_teste"), "o valor vazou no trial");
+  assert.equal(trial.json.renovaSozinho, true, "quem paga no cartão lia que o plano não renova");
 });

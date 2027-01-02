@@ -605,7 +605,7 @@ export function TrialAviso({ tenantSlug, podeAssinar, testaFlow = false, aoAssin
                 <h2 id="tv-titulo" className="tv-titulo">Qual plano combina com a sua imobiliária?</h2>
                 <p className="tv-texto">
                   {planoDoTeste
-                    ? <>Você testou o <strong>{planoDoTeste.nome}</strong>. Manter esse plano é seguir
+                    ? <>{situacao.emTrial ? "Você testou o" : "O seu plano é o"} <strong>{planoDoTeste.nome}</strong>. Manter esse plano é seguir
                         com exatamente o que você já conhece — subir libera mais, descer tira
                         recursos que você vinha usando.</>
                     : <>Escolha o plano que combina com a sua rotina. Subir libera mais recursos;
@@ -659,7 +659,7 @@ export function TrialAviso({ tenantSlug, podeAssinar, testaFlow = false, aoAssin
                     >
                       <span className="tv-plano__topo">
                         <span className="tv-plano__nome">{p.nome}</span>
-                        {p.key === situacao.plano ? <span className="tv-plano__tag">SEU TESTE</span> : null}
+                        {p.key === situacao.plano ? <span className="tv-plano__tag">{situacao.emTrial ? "SEU TESTE" : "SEU PLANO"}</span> : null}
                       </span>
                       <span className="tv-plano__preco">
                         {precoDe(p.key)}

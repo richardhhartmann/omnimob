@@ -77,7 +77,7 @@ export function TermosPage() {
         <ul>
           <li>Os planos e o que cada um inclui estão descritos na <Link to="/">página inicial</Link> e valem a partir da contratação.</li>
           <li>A cobrança é <strong>mensal ou anual</strong>, conforme a escolha.</li>
-          <li>No <strong>cartão</strong> e no <strong>boleto</strong>, a assinatura renova automaticamente até o cancelamento. No <strong>Pix</strong>, nada é cobrado sozinho: o plano vale até o fim do período pago e, para continuar, é preciso gerar um novo Pix no painel.</li>
+          <li>No <strong>cartão</strong> e no <strong>boleto</strong>, a assinatura renova automaticamente até o cancelamento. No <strong>Pix</strong>, nada é cobrado sozinho: o plano vale até o fim do período pago e, para continuar, é preciso gerar um novo Pix no painel. Vencido o período, o acesso continua por 5 dias e, sem o pagamento, é suspenso.</li>
           <li>Cartão e boleto são processados pelo <strong>Stripe</strong>, e o Pix, pelo <strong>Mercado Pago</strong>. Os dados do cartão ficam com o Stripe; a Omnimob não os armazena.</li>
           <li>Trocar de plano vale <strong>na hora</strong> nos recursos. A cobrança se ajusta no ciclo seguinte.</li>
           <li>Preços podem ser reajustados com aviso prévio de 30 dias por e-mail. Você pode cancelar antes de o novo valor entrar em vigor.</li>

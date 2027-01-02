@@ -6,7 +6,7 @@ import {
   criarImobiliariaDeTeste,
   apagarImobiliaria,
 } from "./helpers.js";
-import { limparTrials } from "../src/services/trialService.js";
+import { limparTrials, situacaoDeGraca } from "../src/services/trialService.js";
 
 /* ────────────────────────────────────────────────────────────────────────────
    A faxina de contas vencidas — a única rotina do produto que APAGA cliente.
@@ -113,6 +113,37 @@ test("conta pagante em atraso ganha 90 dias, e não os 30 do trial", async (t) =
 
   const viva = await prisma.tenant.findUnique({ where: { id: a.tenant.id } });
   assert.ok(viva, "a conta pagante continua guardada");
+});
+
+test("Pix vencido: cinco dias de tolerância, e só então o acesso é suspenso", async (t) => {
+  const a = await criarImobiliariaDeTeste();
+  t.after(() => apagarImobiliaria(a.tenant.id));
+  const passada = async (dados) => {
+    await prisma.tenant.update({ where: { id: a.tenant.id }, data: { statusPagamento: "EM_DIA", ativo: true, suspensoEm: null, assinaturaId: null, cobrancaProvedor: "MERCADO_PAGO", ...dados } });
+    await limparTrials({ aplicar: true, somenteIds: [a.tenant.id] });
+    return prisma.tenant.findUnique({ where: { id: a.tenant.id } });
+  };
+  const ha = (dias) => new Date(Date.now() - dias * DIA);
+
+  for (const dias of [-3, 1, 5]) {
+    const c = await passada({ proximoVencimento: ha(dias) });
+    assert.deepEqual([c.ativo, c.statusPagamento], [true, "EM_DIA"], `a ${dias} dia(s) do vencimento`);
+  }
+  const graca = situacaoDeGraca(await passada({ proximoVencimento: ha(1) }));
+  assert.equal(graca.venceu, true);
+  assert.equal(Math.round((graca.acessoAte - Date.now()) / DIA), 4);
+
+  const suspensa = await passada({ proximoVencimento: ha(6) });
+  assert.deepEqual([suspensa.ativo, suspensa.statusPagamento], [false, "ATRASADO"]);
+  assert.ok(suspensa.suspensoEm);
+
+  // Ativada à mão vence igual; sem data, não vence nunca.
+  assert.equal((await passada({ cobrancaProvedor: null, proximoVencimento: ha(6) })).ativo, false);
+  assert.equal((await passada({ cobrancaProvedor: null, proximoVencimento: null })).ativo, true);
+  // No cartão quem decide é o Stripe, e a data que passou não é aviso de nada.
+  const cartao = await passada({ assinaturaId: "sub_x", cobrancaProvedor: null, proximoVencimento: ha(30) });
+  assert.equal(cartao.ativo, true);
+  assert.equal(situacaoDeGraca(cartao).venceu, false);
 });
 
 test("conta CANCELADA não é varrida por aqui", async (t) => {

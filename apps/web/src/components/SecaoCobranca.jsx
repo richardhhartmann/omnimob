@@ -41,6 +41,7 @@ const SITUACAO = {
   EM_DIA: { texto: "Em dia", cor: "#34d399" },
   TRIAL: { texto: "Em teste", cor: "var(--accent)" },
   ATRASADO: { texto: "Pagamento atrasado", cor: "#f59e0b" },
+  VENCIDO: { texto: "Plano vencido", cor: "#f59e0b" },
   CANCELADO: { texto: "Assinatura cancelada", cor: "#f87171" },
 };
 
@@ -177,8 +178,9 @@ export function SecaoCobranca({ session, Secao }) {
     if (grupo) grupo.itens.push(p);
     else porAno.push({ ano, itens: [p] });
   }
-  const estado = SITUACAO[situacao?.statusPagamento] || SITUACAO.TRIAL;
   const faltam = diasAte(situacao?.proximoVencimento);
+  const vencido = situacao?.statusPagamento === "EM_DIA" && !situacao.renovaSozinho && faltam != null && faltam < 0;
+  const estado = SITUACAO[vencido ? "VENCIDO" : situacao?.statusPagamento] || SITUACAO.TRIAL;
   const info = planoInfo(situacao?.plano);
   const comFlow = (situacao?.modulos || []).includes("FLOW");
 
@@ -231,6 +233,8 @@ export function SecaoCobranca({ session, Secao }) {
           <span style={{ fontSize: "12.5px", color: "var(--text-muted)", lineHeight: 1.55 }}>
             {situacao?.renovaSozinho
               ? "A cobrança sai sozinha no cartão cadastrado. Se ele mudar de número ou expirar, a renovação falha — é o motivo mais comum de uma conta cair."
+              : vencido
+              ? "Seu plano não renova sozinho, e o período pago terminou. O acesso continua por poucos dias: gere um Pix ou assine no cartão para não parar."
               : "Seu plano não renova sozinho: quando estiver perto de vencer, é preciso gerar um Pix. Avisamos por e-mail antes."}
           </span>
         </span>

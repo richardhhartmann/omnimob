@@ -7,6 +7,8 @@ import { sendEmail } from "./notificationService.js";
 import { emailTrialExpirado } from "./emailTemplates.js";
 import { enderecoDaVitrine } from "./dominioService.js";
 import { slugsProtegidos } from "./tenantProtegido.js";
+import { renovaSozinho } from "./pagamentos.js";
+import { diasAte } from "./avisoVencimento.js";
 
 /**
  * ─── Trial Service ───────────────────────────────────────────────────────────
@@ -54,6 +56,17 @@ export function diasDeGraca(statusPagamento) {
   return statusPagamento === "TRIAL" ? DIAS_ATE_REMOVER : DIAS_ATE_REMOVER_PAGANTE;
 }
 
+/* Quem paga por Pix (ou foi ativado à mão) não renova sozinho: vencido o período,
+   ainda entra por estes dias, e só então o acesso é suspenso. Quem está no cartão
+   não passa por aqui: a recusa é o Stripe que avisa. */
+export const DIAS_DE_TOLERANCIA = 5;
+
+/** O último dia de acesso de uma conta que não renova sozinha, ou `null`. */
+export function acessoAte(tenant) {
+  if (tenant?.statusPagamento !== "EM_DIA" || !tenant.proximoVencimento || renovaSozinho(tenant)) return null;
+  return new Date(new Date(tenant.proximoVencimento).getTime() + DIAS_DE_TOLERANCIA * 86400000);
+}
+
 /* Quanto tempo ainda resta DEPOIS do vencimento.
 
    Existe porque `diasRestantes` da rota de situação é cortado em zero: ele
@@ -63,18 +76,22 @@ export function diasDeGraca(statusPagamento) {
    A conta sai da MESMA constante que a faxina usa para apagar. Repetir o número
    na tela seria a forma mais fácil de prometer trinta dias e remover em vinte:
    quem mexesse no prazo mexeria num lugar só, e o outro seguiria mentindo. */
-export function situacaoDeGraca({ statusPagamento, proximoVencimento, suspensoEm = null, ativo = true } = {}) {
+export function situacaoDeGraca(tenant = {}) {
+  const { statusPagamento, proximoVencimento, suspensoEm = null, ativo = true } = tenant;
   if (!proximoVencimento) return null;
+  const ate = acessoAte(tenant);
   const vence = new Date(proximoVencimento);
   const prazo = diasDeGraca(statusPagamento);
   /* De onde o prazo conta: da SUSPENSÃO quando ela já aconteceu, do vencimento
      enquanto não aconteceu. É a mesma regra da faxina — e tem que ser, senão a
      tela promete uma data e a remoção obedece outra. */
-  const inicio = suspensoEm ? new Date(suspensoEm) : vence;
+  const inicio = suspensoEm ? new Date(suspensoEm) : ate || vence;
   const removidoEm = new Date(inicio.getTime() + prazo * 86400000);
   const agora = Date.now();
   return {
-    venceu: vence.getTime() <= agora,
+    // No cartão, a data passa horas antes de a cobrança do mês cair: isso não é vencer.
+    venceu: vence.getTime() <= agora && (statusPagamento !== "EM_DIA" || Boolean(ate)),
+    acessoAte: ate,
     // A conta só é desativada quando a faxina roda; entre o vencimento e a
     // varredura a pessoa ainda entra. Os dois estados são diferentes na tela.
     suspenso: !ativo,
@@ -342,11 +359,20 @@ export async function limparTrials({ aplicar = false, somenteIds = null } = {}) 
      encurtaria o que a pessoa comprou. */
   const VENCIVEIS = ["TRIAL", "ATRASADO"];
 
-  const aDesativar = await prisma.tenant.findMany({
-    where: { ...recorte, statusPagamento: { in: VENCIVEIS }, ativo: true, proximoVencimento: { lt: agora } },
+  const vencidas = await prisma.tenant.findMany({
+    where: { ...recorte, statusPagamento: { in: [...VENCIVEIS, "EM_DIA"] }, ativo: true, proximoVencimento: { lt: agora } },
     // Os campos de domínio entram aqui porque o e-mail de expiração linka a
     // vitrine, e o endereço dela depende deles.
-    select: { id: true, slug: true, name: true, email: true, statusPagamento: true, proximoVencimento: true, suspensoEm: true, dominioProprio: true, dominioStatus: true },
+    select: { id: true, slug: true, name: true, email: true, statusPagamento: true, proximoVencimento: true, suspensoEm: true, assinaturaId: true, cobrancaProvedor: true, dominioProprio: true, dominioStatus: true },
+  });
+
+  /* `EM_DIA` e vencida é o Pix que ninguém renovou: nada marcava `ATRASADO`, e a
+     conta ficava aberta para sempre. Por data, como o e-mail promete: o último dia
+     de acesso vale inteiro. */
+  const aDesativar = vencidas.filter((t) => {
+    if (t.statusPagamento !== "EM_DIA") return true;
+    const ate = acessoAte(t);
+    return ate !== null && diasAte(ate, agora) < 0;
   });
 
   /* Cada status com o seu prazo. Um `lt` só, com o limite mais longo, apagaria
@@ -394,7 +420,12 @@ export async function limparTrials({ aplicar = false, somenteIds = null } = {}) 
 
   if (aDesativar.length) {
     await prisma.tenant.updateMany({
-      where: { id: { in: aDesativar.map((t) => t.id) } },
+      // A data de novo: quem pagou enquanto a lista era montada não perde o acesso.
+      where: { id: { in: aDesativar.map((t) => t.id) }, statusPagamento: "EM_DIA", proximoVencimento: { lt: agora } },
+      data: { statusPagamento: "ATRASADO" },
+    });
+    await prisma.tenant.updateMany({
+      where: { id: { in: aDesativar.map((t) => t.id) }, statusPagamento: { in: VENCIVEIS }, proximoVencimento: { lt: agora } },
       // A marca é o começo do prazo de remoção. Sem ela o e-mail promete um
       // prazo que o banco não sabe contar. Ver o comentário de `aRemover`.
       data: { ativo: false, suspensoEm: agora },
