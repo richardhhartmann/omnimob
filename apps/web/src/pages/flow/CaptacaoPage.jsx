@@ -44,6 +44,7 @@ export function CaptacaoPage({ session }) {
   const [liberado, setLiberado] = useState(true);
   const [eventos, setEventos] = useState([]);
   const [carregando, setCarregando] = useState(true);
+  const [falhou, setFalhou] = useState(false); // sem resposta não dá para dizer que está vazio
   const [criando, setCriando] = useState(false);
   const [nova, setNova] = useState(NOVA); // com `id`, é uma que já existe
 
@@ -53,8 +54,8 @@ export function CaptacaoPage({ session }) {
       api.listarFontesCaptacao(tenantSlug),
       api.eventosCaptacao(tenantSlug).catch(() => ({ eventos: [] })),
     ])
-      .then(([f, e]) => { setFontes(f.fontes || []); setLiberado(f.liberado); setEventos(e.eventos || []); })
-      .catch((err) => showToast?.(err.message || "Não consegui carregar.", "error"))
+      .then(([f, e]) => { setFontes(f.fontes || []); setLiberado(f.liberado); setEventos(e.eventos || []); setFalhou(false); })
+      .catch((err) => { setFalhou(true); showToast?.(err.message || "Não consegui carregar.", "error"); })
       .finally(() => setCarregando(false));
   }, [tenantSlug]);
 
@@ -96,7 +97,7 @@ export function CaptacaoPage({ session }) {
      é "crie a primeira", é o aviso de degrau que já existe logo abaixo. Um
      convite a criar o que o plano não permite é a pior forma de anunciar um
      upgrade. */
-  const semNenhuma = !carregando && liberado && !criando && fontes.length === 0;
+  const semNenhuma = !carregando && !falhou && liberado && !criando && fontes.length === 0;
 
   return (
     <div data-tour="flow-captacao">
@@ -186,6 +187,8 @@ export function CaptacaoPage({ session }) {
            quem está cadastrando a fonte do ZAP quer ver se o ZAP já bateu na
            porta. */
         null
+      ) : falhou && !fontes.length ? (
+        <EmptyState mensagem="As fontes de captação não carregaram." acaoLabel="Tentar de novo" onAcao={() => { setCarregando(true); carregar(); }} />
       ) : semNenhuma ? (
         <ConviteDeCriacao
           plena

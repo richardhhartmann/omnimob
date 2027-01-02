@@ -1398,7 +1398,7 @@ mostra `SkeletonFormulario` até o registro chegar.
 **Espera tem forma.** Enquanto a resposta não chega, a tela mostra o esqueleto do
 que vem (`components/Skeleton.jsx`: `SkeletonTabela`, `SkeletonStats`,
 `SkeletonPaineis`, `SkeletonLinhas`…), nunca "Carregando…", zeros ou a tela vazia.
-Com erro, o esqueleto sai. Trocar o período conta como espera: o que está na tela
+Com erro, o esqueleto sai, e a lista diz que não carregou: nunca o convite a cadastrar o primeiro. Trocar o período conta como espera: o que está na tela
 ainda é do outro.
 
 **Lista agrupada** é `agrupar` na `TabelaDaLista`; **criar a opção no próprio
