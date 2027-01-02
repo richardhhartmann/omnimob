@@ -13,6 +13,7 @@ import { loadShowcaseFonts, getCachedTenant, setCachedTenant } from "../utils/sh
 import { SITE, useSeo } from "../utils/seo";
 import { esquemaDaTrilha, useDadosEstruturados } from "../utils/dadosEstruturados";
 import { caminhoDaRegiao, filtrarPorRegiao, paginasDeRegiao, textosDaRegiao } from "../utils/regioes";
+import { SkeletonVitrine } from "../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    A página de região: "Imóveis em Jardins, São Paulo" — e "Apartamentos em
@@ -116,7 +117,7 @@ export function RegiaoPage({ slugFixo }) {
   ] : null);
 
   if (!payload && !erro) {
-    return <div style={{ minHeight: "100vh", background: isLightMode ? "#f8fafc" : "#0f172a" }} />;
+    return <SkeletonVitrine claro={isLightMode} />;
   }
 
   const outrasRegioes = paginas.filter((r) => r.slug !== regiaoSlug).slice(0, 12);

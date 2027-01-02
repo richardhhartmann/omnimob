@@ -17,6 +17,7 @@ import { ListaDePendencias } from "../../components/flow/ListaDePendencias.jsx";
 import { PainelDeContrato } from "../../components/flow/PainelDeContrato.jsx";
 import { SelectCustom } from "../../components/SelectCustom.jsx";
 import { useConfirm, usePergunta } from "../../components/ConfirmModal";
+import { Skeleton, SkeletonPaineis } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    A FICHA DE UM NEGÓCIO — onde ele de fato é trabalhado.
@@ -188,7 +189,15 @@ export function NegocioPage({ session }) {
   });
 
   if (carregando) {
-    return <div className="skeleton-block" style={{ height: 420, borderRadius: 14 }} />;
+    return (
+      <>
+        <Skeleton height={52} radius={13} style={{ marginBottom: 18 }} />
+        <div className="flow-neg-grade">
+          <SkeletonPaineis count={3} linhas={3} />
+          <SkeletonPaineis count={2} linhas={3} />
+        </div>
+      </>
+    );
   }
   if (!n) {
     return <p style={{ color: "var(--text-muted)" }}>Negócio não encontrado.</p>;

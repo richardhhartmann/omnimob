@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import { enderecoVisivel } from "../utils/enderecoVitrine";
+import { SkeletonLinhas } from "./Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Escolha do endereço da vitrine.
@@ -159,7 +160,7 @@ export function DominioVitrine({ tenantSlug, compacto = false, aoResolverEnderec
     // `aoResolverEndereco` fora das deps: o pai passa função nova a cada render.
   }, [carregando, resolvido, escolha]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (carregando) return <div className="dv-carregando">Carregando…</div>;
+  if (carregando) return <SkeletonLinhas />;
 
   const enderecoOmnimob = enderecoVisivel(estado?.slug || tenantSlug);
   const bloqueadoNoPlano = estado && estado.liberadoNoPlano === false;
@@ -322,7 +323,6 @@ export function DominioVitrine({ tenantSlug, compacto = false, aoResolverEnderec
 
 const CSS = `
 .dv { display: flex; flex-direction: column; gap: 14px; text-align: left; }
-.dv-carregando { color: var(--tinta-50, rgba(255,255,255,0.5)); font-size: 13px; padding: 8px 0; }
 
 .dv-opcoes { display: grid; gap: 10px; }
 .dv--compacto .dv-opcoes { gap: 8px; }

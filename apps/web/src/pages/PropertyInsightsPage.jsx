@@ -10,6 +10,7 @@ import { comodidadesAtivas } from "../utils/comodidades";
 import { metragensPreenchidas } from "../utils/camposDeArea.js";
 import { contratoDoImovel } from "../utils/tiposContrato";
 import { Panorama360 } from "../components/Panorama360";
+import { Skeleton, SkeletonPaineis, SkeletonStats } from "../components/Skeleton";
 
 const STATUS_LABEL = { ACTIVE: "Ativo", INACTIVE: "Inativo", DRAFT: "Rascunho" };
 const STATUS_COLOR = { ACTIVE: "#10b981", INACTIVE: "#ef4444", DRAFT: "#f59e0b" };
@@ -348,6 +349,24 @@ export function PropertyInsightsPage({ session }) {
     ],
   });
 
+  if (!property) {
+    return error ? <div className="error">{error}</div> : (
+      <div style={{ maxWidth: "1000px", display: "grid", gap: "20px" }}>
+        <div className="glass-panel" style={{ padding: 0, overflow: "hidden", display: "flex", flexWrap: "wrap" }}>
+          <Skeleton height={360} radius={0} style={{ flex: "1 1 400px", width: "auto" }} />
+          <div style={{ flex: "1 1 320px", padding: "28px", display: "grid", gap: "16px", alignContent: "start" }}>
+            <Skeleton width={90} height={20} radius={999} />
+            <Skeleton width="80%" height={22} />
+            <Skeleton width="45%" height={13} />
+            <Skeleton width="55%" height={26} />
+          </div>
+        </div>
+        <SkeletonStats count={5} minWidth={160} />
+        <SkeletonPaineis count={1} linhas={6} />
+      </div>
+    );
+  }
+
   return (
     <div style={{ maxWidth: "1000px", display: "flex", flexDirection: "column", gap: "20px" }}>
 
@@ -398,7 +417,7 @@ export function PropertyInsightsPage({ session }) {
             </div>
 
             <h2 style={{ margin: "0 0 6px 0", fontSize: "20px", fontWeight: "700", lineHeight: 1.3 }}>
-              {property?.title || "Carregando..."}
+              {property.title}
             </h2>
 
             {(property?.neighborhood || property?.city) && (

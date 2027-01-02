@@ -4,6 +4,7 @@ import { Alert, Button, Eyebrow, Reveal } from "../../styles/omnimobKit";
 import { useValorAtrasado } from "../../utils/useValorAtrasado.js";
 import { ACOES, nomeDaEntidade } from "../AuditoriaPage.jsx";
 import { useConfirm } from "../../components/ConfirmModal";
+import { SkeletonTabela } from "../../components/Skeleton";
 
 /* Uma pessoa de qualquer imobiliária, numa ficha: se consegue entrar, de onde
    entra, o que fez, o que pediu ao suporte e que nota deu. É a primeira
@@ -45,6 +46,7 @@ export function AdminPessoasPage({ foco = "", podeEncerrar = false }) {
         <input className="dl-input sa-search" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome, login, e-mail ou imobiliária" aria-label="Buscar pessoa" />
       </div>
       {erro ? <Alert tone="danger">{erro}</Alert> : null}
+      {!pessoas && !erro ? <SkeletonTabela /> : null}
       {pessoas?.length ? (
         <div className="us-tabela">
           <table>

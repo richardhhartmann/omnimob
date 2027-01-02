@@ -9,6 +9,7 @@ import { ConviteDeCriacao } from "../../components/ConviteDeCriacao";
 import { SelectCustom } from "../../components/SelectCustom.jsx";
 import { useConfirm } from "../../components/ConfirmModal";
 import { TIPOS_DE_MINUTA } from "../../utils/flow";
+import { SkeletonPaineis } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    MODELOS DE MINUTA — o texto do contrato com marcadores no lugar dos dados.
@@ -102,7 +103,7 @@ export function ModelosPage({ session }) {
     setEditando((e) => ({ ...e, corpo: `${e.corpo}{{${chave}}}` }));
   }
 
-  if (carregando) return <div className="skeleton-block" style={{ height: 320, borderRadius: 14 }} />;
+  if (carregando) return <SkeletonPaineis count={4} linhas={1} />;
 
   /* A coleção INTEIRA vazia — e com o editor fechado, senão o convite brigaria
      com a minuta que ele mesmo acabou de abrir. */

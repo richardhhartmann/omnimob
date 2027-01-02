@@ -9,6 +9,7 @@ import { ConviteDeCriacao } from "../../components/ConviteDeCriacao";
 import { CANAIS_FLOW, canalRotulo, dataCurta, desdeQuando } from "../../utils/flow";
 import { SelectCustom } from "../../components/SelectCustom.jsx";
 import { useConfirm } from "../../components/ConfirmModal";
+import { SkeletonPaineis } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    FONTES DE CAPTAÇÃO — os endereços que os portais chamam.
@@ -173,7 +174,7 @@ export function CaptacaoPage({ session }) {
       ) : null}
 
       {carregando ? (
-        <div className="skeleton-block" style={{ height: 220, borderRadius: 14 }} />
+        <SkeletonPaineis count={3} linhas={3} />
       ) : criando ? (
         /* ── O formulário fica SOZINHO ─────────────────────────────────────
            Criar uma fonte é escolher um nome e um canal para um portal que

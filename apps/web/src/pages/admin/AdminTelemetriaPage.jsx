@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { adminApi } from "../../api";
 import { Alert, Eyebrow, Reveal } from "../../styles/omnimobKit";
+import { SkeletonStats, SkeletonTabela } from "../../components/Skeleton";
 
 /* Quanto cada rota da API demora e falha (`api/services/telemetria.js`). A
    primeira da lista é a que mais tempo toma no total: é por onde começar. */
@@ -48,6 +49,7 @@ export function AdminTelemetriaPage() {
         {PERIODOS.map((d) => <button key={d} type="button" className="av-lida" aria-pressed={dias === d} style={dias === d ? { color: "var(--strong)", borderColor: "var(--strong)" } : undefined} onClick={() => setDias(d)}>{d === 1 ? "Hoje" : `${d} dias`}</button>)}
       </div>
       {erro ? <Alert tone="danger">{erro}</Alert> : null}
+      {!dados && !erro ? <><SkeletonStats /><SkeletonTabela /></> : null}
       {dados ? (
         <div className="us-resumo">
           <div className="us-cartao"><strong>{chamadas.toLocaleString("pt-BR")}</strong><span>Chamadas</span></div>

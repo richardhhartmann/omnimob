@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Target, Plus, Trash, ArrowsClockwise } from "@phosphor-icons/react";
 import { api } from "../api";
 import { SelectCustom } from "./SelectCustom.jsx";
+import { SkeletonLinhas } from "./Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Perfis de busca do cliente, e o cruzamento com o acervo.
@@ -292,7 +293,7 @@ export function PerfisDeBusca({ cliente, tenantSlug, tiposImovel, showToast }) {
       </div>
 
       {carregando ? (
-        <p className="pfb__vazio">Carregando…</p>
+        <SkeletonLinhas count={2} height={56} />
       ) : perfis.length === 0 ? (
         <p className="pfb__vazio">
           Nenhum perfil cadastrado. Escreva o que a pessoa procura e o sistema avisa o que do

@@ -6,6 +6,7 @@ import { CascaDeRelatorio } from "./CascaDeRelatorio.jsx";
 import { hojeISO } from "../utils/filtrosLembrados.js";
 import { lerValor } from "../utils/dinheiro.js";
 import { noCelular } from "../utils/noCelular.js";
+import { SkeletonLinhas } from "./Skeleton";
 
 /* A meta de cada corretor no mês, contra o que ele já fechou. Quem vê
    relatórios acompanha; quem gerencia a equipe (`verPainelGestor`) define. */
@@ -78,6 +79,7 @@ export function MetasDoMes({ session }) {
             ))}
           </tbody>
         </table>
+        {!dados && !erro ? <div style={{ padding: 16 }}><SkeletonLinhas count={4} height={30} /></div> : null}
         {dados && !dados.corretores.length ? <p className="aud-vazio">Nenhum corretor ativo neste mês.</p> : null}
       </div>
       {define ? <p className="nota-relatorio">A meta é o valor dos fechamentos do mês, venda e aluguel. Digite e saia do campo para salvar; vazio tira a meta.</p> : null}

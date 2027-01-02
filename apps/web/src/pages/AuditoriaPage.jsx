@@ -7,6 +7,7 @@ import { AcoesDoRelatorio } from "../components/AcoesDoRelatorio.jsx";
 import { Paginacao } from "../components/Paginacao.jsx";
 import { FiltrosDaLista, SearchInput } from "../components/adminUi";
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
+import { SkeletonLinhaDoTempo } from "../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Trilha de auditoria.
@@ -296,11 +297,11 @@ export function AuditoriaPage({ session }) {
 
       {/* ── Linha do tempo ── */}
       <div data-tour="auditoria-linha" className="glass-panel" style={{ padding: "8px 4px" }}>
-        {carregando && dados.registros.length === 0 ? (
-          <p className="aud-vazio">Carregando…</p>
+        {carregando ? (
+          <SkeletonLinhaDoTempo />
         ) : dados.registros.length === 0 ? (
           <p className="aud-vazio">
-            {temFiltro
+            {erro ? "O registro não carregou. Recarregue a página." : temFiltro
               ? "Nada encontrado com esses filtros. Tente afrouxar o período."
               : "Nenhuma atividade registrada ainda. A partir de agora, tudo que a equipe fizer aparece aqui."}
           </p>

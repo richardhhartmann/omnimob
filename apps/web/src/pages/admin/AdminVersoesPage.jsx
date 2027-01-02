@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { adminApi } from "../../api";
 import { Alert, Button, Eyebrow, Reveal } from "../../styles/omnimobKit";
+import { SkeletonPaineis } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    VERSIONAMENTO — as versões que a Omnimob já teve, para o suporte saber o que
@@ -112,7 +113,7 @@ export function AdminVersoesPage() {
       </Reveal>
 
       <p className="dl-mono dl-note sa-note">
-        // no ar: v{noAr?.numero || "?"}{noAr?.commit ? ` · ${noAr.commit}` : ""} · a semana vira toda terça às 15h01 e cada PR na main é uma entrega
+        // no ar: v{noAr?.numero || (carregando ? "…" : "?")}{noAr?.commit ? ` · ${noAr.commit}` : ""} · a semana vira toda terça às 15h01 e cada PR na main é uma entrega
       </p>
 
       <div className="sa-bar">
@@ -134,7 +135,7 @@ export function AdminVersoesPage() {
           só pelo commit.
         </Alert>
       ) : null}
-      {carregando && !dados ? <p className="dl-mono sa-loading">// lendo as versões…</p> : null}
+      {carregando && !dados ? <SkeletonPaineis count={4} linhas={1} /> : null}
 
       {dados && !dados.indisponivel && semanas.length === 0 ? (
         <div className="sa-empty">

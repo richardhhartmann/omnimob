@@ -11,6 +11,7 @@ import { chaveDoDia, diasDaVista, horaDe, intervalo, porDia, somarDias } from ".
 import { useTituloDaTela } from "../utils/contextoDeCabecalho.jsx";
 import { numeroDoWhatsApp } from "../utils/masks.js";
 import { useChegada, useFiltrosLembrados } from "../utils/filtrosLembrados.js";
+import { Skeleton } from "../components/Skeleton";
 
 /* A agenda da equipe: visita, reunião e vistoria. Cada um vê a sua; quem
    gerencia a equipe vê todas e escolhe de quem.
@@ -44,7 +45,7 @@ export function AgendaPage({ session }) {
   useEffect(() => {
     let vivo = true;
     api.listarAgenda(slug, { de, ate, usuarioId })
-      .then((r) => { if (vivo) { setDados(r); setErro(""); } })
+      .then((r) => { if (vivo) { setDados({ ...r, de }); setErro(""); } })
       .catch((e) => vivo && setErro(e.message));
     return () => { vivo = false; };
   }, [slug, de, ate, usuarioId, vez]);
@@ -72,6 +73,8 @@ export function AgendaPage({ session }) {
   const andar = (n) => setRef(vista === "semana" ? somarDias(ref, 7 * n) : new Date(ref.getFullYear(), ref.getMonth() + n, 1));
   const doDia = porDia((dados?.compromissos || []).filter((c) => !tipo || c.tipo === tipo));
   const hoje = chaveDoDia(new Date());
+  // O que está na tela ainda é de outro período: dia vazio agora não quer dizer dia livre.
+  const esperando = !erro && dados?.de !== de;
   const equipe = dados?.equipe || [];
   const titulo = vista === "semana"
     ? `${dias[0].toLocaleDateString("pt-BR", { day: "numeric", month: "short" })} a ${dias[6].toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" })}`
@@ -93,13 +96,15 @@ export function AgendaPage({ session }) {
         </div>
       </div>
 
-      <div className={`agenda-grade is-${vista}`} aria-busy={!dados}>
-        {dias.map((d) => {
+      <div className={`agenda-grade is-${vista}`} aria-busy={esperando}>
+        {dias.map((d, i) => {
           const chave = chaveDoDia(d);
+          const marca = esperando && i % 2 === 0;
           const itens = doDia[chave] || [];
           return (
-            <section key={chave} className={`agenda-dia${chave === hoje ? " is-hoje" : ""}${vista === "mes" && d.getMonth() !== ref.getMonth() ? " is-fora" : ""}${itens.length ? "" : " is-vazio"}`} aria-label={d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}>
+            <section key={chave} className={`agenda-dia${chave === hoje ? " is-hoje" : ""}${vista === "mes" && d.getMonth() !== ref.getMonth() ? " is-fora" : ""}${itens.length || marca ? "" : " is-vazio"}`} aria-label={d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}>
               <button type="button" className="agenda-dia__cab" onClick={() => novo(d)} title="Marcar neste dia"><span>{d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "")}</span><strong>{d.getDate()}</strong></button>
+              {marca ? <Skeleton height={44} /> : null}
               {itens.map((c) => (
                 <button key={c.id} type="button" className={`agenda-item is-${c.status.toLowerCase()}`} style={{ "--cor": tipoDe(c.tipo).color }} onClick={() => abrir(c)}>
                   <b>{horaDe(new Date(c.inicio))} <span>{c.titulo}</span></b>

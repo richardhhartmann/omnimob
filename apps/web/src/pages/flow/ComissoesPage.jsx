@@ -6,6 +6,7 @@ import { PageHeader, StatCard, StatGrid, EmptyState, Avatar } from "../../compon
 import { TabelaDaLista } from "../../components/Lista.jsx";
 import { SelectCustom } from "../../components/SelectCustom.jsx";
 import { donoDoNegocio, opcoesDeResponsavel, reais, dataCurta } from "../../utils/flow";
+import { SkeletonPaineis, SkeletonStats, SkeletonTabela } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    COMISSÕES — quanto ficou com a casa e quanto com cada um.
@@ -87,7 +88,13 @@ export function ComissoesPage({ session }) {
       </div>
 
       {carregando ? (
-        <div className="skeleton-block" style={{ height: 300, borderRadius: 14 }} />
+        <>
+          <SkeletonStats />
+          <div style={{ display: "grid", gap: 18 }}>
+            <SkeletonPaineis count={1} linhas={3} />
+            <SkeletonTabela linhas={4} />
+          </div>
+        </>
       ) : !dados || dados.negocios.length === 0 ? (
         <EmptyState mensagem={`Nenhum negócio fechado em ${MESES[mes - 1]} de ${ano}.`} />
       ) : (

@@ -4,6 +4,7 @@ import { api } from "../../api";
 import { FLOW_ACENTO } from "../../utils/modulos";
 import { reais } from "../../utils/flow";
 import { SelectCustom } from "../SelectCustom.jsx";
+import { SkeletonFormulario } from "../Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    CONFIGURAÇÕES → OMNIMOB FLOW.
@@ -66,6 +67,7 @@ export function SecaoFlow({ session, Secao, showToast }) {
     assinaturaSandbox: true, comissaoPercentual: "6", comissaoCorretorPerc: "50",
   });
   const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState("");
 
   useEffect(() => {
     if (!tenantSlug) return;
@@ -81,7 +83,7 @@ export function SecaoFlow({ session, Secao, showToast }) {
           comissaoCorretorPerc: String(t.comissaoCorretorPerc ?? 50),
         }));
       })
-      .catch(() => {});
+      .catch((e) => setErro(e.message || "Não consegui carregar as configurações do Omniflow."));
   }, [tenantSlug]);
 
   const provedor = PROVEDORES.find((p) => p.key === form.assinaturaProvedor) || PROVEDORES[0];
@@ -123,6 +125,9 @@ export function SecaoFlow({ session, Secao, showToast }) {
       showToast?.(e.message || "Não consegui salvar.", "error");
     } finally { setSalvando(false); }
   }
+
+  // Antes da resposta, o formulário mostraria 6% e 50% como se fossem da casa, prontos para salvar.
+  if (!dados) return erro ? <div className="error">{erro}</div> : <SkeletonFormulario />;
 
   return (
     <>

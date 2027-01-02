@@ -4,6 +4,7 @@ import { api } from "../api";
 import { noCelular } from "../utils/noCelular";
 import { useConfirm } from "./ConfirmModal";
 import { IconeCheck, IconeX } from "./Icones.jsx";
+import { SkeletonLinhas } from "./Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Disponibilizar os dados da imobiliária para outras plataformas.
@@ -448,7 +449,7 @@ export function ApiDoTenant({ session }) {
         ) : null}
 
         {carregando ? (
-          <p className="api-ajuda">Carregando…</p>
+          <SkeletonLinhas count={2} height={64} />
         ) : chaves.length === 0 ? (
           <p className="api-ajuda">Nenhuma chave criada ainda.</p>
         ) : (

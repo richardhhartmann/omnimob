@@ -10,6 +10,7 @@ import { catalogoDeTelas, comMencoes, consultaDoArroba, filtrarTelas } from "../
 import { ROTULO_CATEGORIA } from "../../utils/suporte";
 import { uploadToCloudinary } from "../../utils/uploadToCloudinary";
 import { printComoArquivo } from "../../utils/capturarTela";
+import { SkeletonLinhas } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    A CAIXA DE ENTRADA DO SUPORTE — no desenho do WhatsApp Web: as conversas à
@@ -537,7 +538,7 @@ export function AdminChamadosPage({ aoContar, ativa = true, tenantSlug = "" }) {
             </button>
           ))}
         </div>
-        {!carregouUmaVez && carregandoLista ? <p className="wa-estado">Carregando os chamados…</p> : null}
+        {!carregouUmaVez && carregandoLista ? <div style={{ padding: 14 }}><SkeletonLinhas count={6} height={58} /></div> : null}
         {erroLista ? <p className="wa-estado wa-estado--erro">{erroLista}</p> : null}
         {carregouUmaVez && !visiveis.length ? (
           <p className="wa-estado">{busca.trim() ? "Nenhum chamado com essa busca." : "Nenhum chamado por aqui."}</p>
@@ -628,7 +629,7 @@ export function AdminChamadosPage({ aoContar, ativa = true, tenantSlug = "" }) {
 
             <div className="wa-fio" ref={fioRef} onScroll={aoRolarFio}>
               {erroConversa ? <p className="wa-estado wa-estado--erro">{erroConversa}</p>
-                : !temConversa ? <p className="wa-estado">Carregando a conversa…</p>
+                : !temConversa ? <SkeletonLinhas height={58} />
                   : fio(conversas[aberta])}
             </div>
 

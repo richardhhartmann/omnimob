@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { adminApi } from "../../api";
 import { Alert, Button, Eyebrow, Field, Reveal } from "../../styles/omnimobKit";
 import { useConfirm } from "../../components/ConfirmModal";
+import { SkeletonPaineis } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    COMUNICADOS — o aviso avulso da Omnimob, para um cliente ou para todos.
@@ -129,6 +130,7 @@ export function AdminComunicadosPage({ tenants = [], foco = null }) {
           </div>
         ))}
       </div>
+      {!lista && !aviso ? <SkeletonPaineis count={3} linhas={1} /> : null}
       {lista && !lista.length ? (
         <div className="sa-empty">
           <p className="sa-empty__title">Nenhum comunicado ainda</p>

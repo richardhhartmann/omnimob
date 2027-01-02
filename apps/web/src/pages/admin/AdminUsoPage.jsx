@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { adminApi } from "../../api";
 import { Alert, Button, Eyebrow, Reveal } from "../../styles/omnimobKit";
+import { SkeletonStats, SkeletonTabela } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    CONTROLE DE USO — quem usa a Omnimob, quem esfriou e quem parou.
@@ -70,6 +71,7 @@ export function AdminUsoPage({ tenantSlug = "" }) {
       </Reveal>
       <p className="dl-mono dl-note sa-note">// tirado da trilha de auditoria: cadastrar ou mudar algo conta; só consultar, não</p>
 
+      {carregando && !dados ? <SkeletonStats /> : null}
       {dados ? (
         <div className="us-resumo">
           {Object.entries(SITUACOES).map(([chave, s]) => (
@@ -100,7 +102,7 @@ export function AdminUsoPage({ tenantSlug = "" }) {
       </div>
 
       {erro ? <Alert tone="danger">{erro}</Alert> : null}
-      {carregando && !dados ? <p className="dl-mono sa-loading">// medindo o uso…</p> : null}
+      {carregando && !dados ? <SkeletonTabela /> : null}
 
       {dados ? (
         <div className="us-tabela">

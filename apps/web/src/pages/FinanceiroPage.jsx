@@ -17,6 +17,7 @@ import { lerValor, reais } from "../utils/dinheiro.js";
 import { hojeISO, useChegada, useFiltrosLembrados } from "../utils/filtrosLembrados.js";
 import { naHora } from "../utils/naHora.js";
 import { useValorAtrasado } from "../utils/useValorAtrasado.js";
+import { SkeletonStats, SkeletonTabela } from "../components/Skeleton";
 
 /* Contas a pagar e a receber. É controle: nada aqui paga nem cobra ninguém. */
 
@@ -106,12 +107,13 @@ export function FinanceiroPage({ session }) {
   return (
     <div className="casca-relatorio">
       {erro ? <div className="error" style={{ marginBottom: 16 }}>{erro}</div> : null}
-      <StatGrid>
+      {!dados && !erro ? <SkeletonStats /> : null}
+      {dados ? <StatGrid>
         <StatCard label="A receber" value={semCentavos(receber?.aberto)} accent="#10b981" icon={<ArrowDownLeft size={20} />} />
         <StatCard label="Vencido a receber" value={semCentavos(receber?.atrasado)} accent="#f59e0b" icon={<Warning size={20} />} />
         <StatCard label="A pagar" value={semCentavos(pagar?.aberto)} accent="#ef4444" icon={<ArrowUpRight size={20} />} />
         <StatCard label="Vencido a pagar" value={semCentavos(pagar?.atrasado)} accent="#f59e0b" icon={<Warning size={20} />} />
-      </StatGrid>
+      </StatGrid> : null}
 
       <div className="lst-barra is-dupla">
         <FilterTabs value={vista} onChange={setVista} options={[{ key: "contas", label: "Contas" }, { key: "fluxo", label: "Mês a mês" }]} />
@@ -138,7 +140,7 @@ export function FinanceiroPage({ session }) {
 
       {vista === "fluxo" ? <FluxoDoAno slug={slug} vez={vez} /> : (
         <>
-          {!dados && !erro ? <p className="aud-vazio">Carregando…</p> : null}
+          {!dados && !erro ? <SkeletonTabela /> : null}
           {dados && !contas.length ? (
             <EmptyState mensagem={chave === JSON.stringify({ ...PADRAO, busca: "" }) ? "Nenhuma conta em aberto." : "Nenhuma conta com estes filtros."} acaoLabel="Nova conta" onAcao={() => setEditando(NOVA())} />
           ) : null}
@@ -271,6 +273,7 @@ function FluxoDoAno({ slug, vez }) {
   const [ano, setAno] = useState(Number(hojeISO().slice(0, 4)));
   const [meses, setMeses] = useState(null);
   const [erro, setErro] = useState("");
+  const irPara = (a) => { setAno(a); setMeses(null); }; // os meses na tela são do outro ano
   useEffect(() => {
     let vivo = true;
     api.fluxoDeCaixa(slug, ano).then((r) => vivo && (setMeses(r.meses), setErro(""))).catch((e) => vivo && setErro(e.message));
@@ -285,9 +288,9 @@ function FluxoDoAno({ slug, vez }) {
   return (
     <>
       <div className="lst-barra">
-        <button type="button" className="btn-secundario" onClick={() => setAno(ano - 1)} aria-label={`Ver ${ano - 1}`}>‹</button>
+        <button type="button" className="btn-secundario" onClick={() => irPara(ano - 1)} aria-label={`Ver ${ano - 1}`}>‹</button>
         <strong>{ano}</strong>
-        <button type="button" className="btn-secundario" onClick={() => setAno(ano + 1)} aria-label={`Ver ${ano + 1}`}>›</button>
+        <button type="button" className="btn-secundario" onClick={() => irPara(ano + 1)} aria-label={`Ver ${ano + 1}`}>›</button>
       </div>
       {erro ? <div className="error">{erro}</div> : null}
       {meses ? (
@@ -298,7 +301,7 @@ function FluxoDoAno({ slug, vez }) {
             <tfoot><tr>{linha("No ano", total)}</tr></tfoot>
           </table>
         </div>
-      ) : <p className="aud-vazio">Carregando…</p>}
+      ) : erro ? null : <SkeletonTabela linhas={12} />}
     </>
   );
 }
