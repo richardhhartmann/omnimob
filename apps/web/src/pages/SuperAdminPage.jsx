@@ -37,6 +37,7 @@ import {
   StatValue,
   useReveal,
 } from "../styles/omnimobKit";
+import { Skeleton, SkeletonPaineis } from "../components/Skeleton";
 
 /* Painel super-admin — mesma identidade da landing: fundo quase-preto, topbar
    de vidro, grid de hairline com contagem progressiva, micro-labels em mono e
@@ -124,7 +125,7 @@ function StatsGrid({ stats, pronto }) {
         >
           <span className="dl-mono dl-index">[{String(i + 1).padStart(2, "0")}]</span>
           <strong className="dl-stat__n" style={{ color: c.cor }}>
-            <StatValue raw={String(c.value)} ativo={visivel && pronto} />
+            {pronto ? <StatValue raw={String(c.value)} ativo={visivel} /> : <Skeleton width={44} height={34} />}
           </strong>
           <span className="dl-stat__l">{c.label}</span>
         </div>
@@ -809,7 +810,7 @@ export function SuperAdminPage({ session, onLogout }) {
         </Reveal>
 
         <StatsGrid stats={stats} pronto={!loading} />
-        <p className="dl-mono dl-note sa-note">// {tenants.length} imobiliárias provisionadas nesta instância</p>
+        <p className="dl-mono dl-note sa-note">// {loading ? "…" : tenants.length} imobiliárias provisionadas nesta instância</p>
 
         {/* ── Busca + ação ── */}
         <div className="sa-bar">
@@ -827,7 +828,7 @@ export function SuperAdminPage({ session, onLogout }) {
         </div>
 
         {error ? <Alert tone="danger">{error}</Alert> : null}
-        {loading ? <p className="dl-mono sa-loading">// carregando tenants…</p> : null}
+        {loading && !tenants.length ? <SkeletonPaineis count={4} linhas={1} /> : null}
 
         {!loading && filtered.length === 0 ? (
           <div className="sa-empty">

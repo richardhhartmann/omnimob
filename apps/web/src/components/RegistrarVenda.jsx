@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { SelectCustom } from "./SelectCustom.jsx";
+import { SkeletonLinhas } from "./Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Registrar uma venda ou locação.
@@ -128,7 +129,7 @@ export function RegistrarVenda({ session, aoRegistrar }) {
       </div>
 
       {!listas ? (
-        <p style={{ margin: 0, fontSize: "13px", color: "var(--text-muted)" }}>Carregando imóveis, clientes e equipe…</p>
+        <SkeletonLinhas />
       ) : (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "12px" }}>

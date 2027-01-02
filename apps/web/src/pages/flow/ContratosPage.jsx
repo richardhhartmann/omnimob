@@ -7,6 +7,7 @@ import { TabelaDaLista } from "../../components/Lista.jsx";
 import { STATUS_CONTRATO, dataCurta, desdeQuando } from "../../utils/flow";
 import { contemBusca } from "../../utils/mencoes.js";
 import { AvisoDePlanoFlow } from "../../components/flow/AvisoDePlanoFlow.jsx";
+import { SkeletonTabela } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    TODOS OS CONTRATOS — a visão de quem cobra assinatura.
@@ -104,7 +105,7 @@ export function ContratosPage({ session }) {
       </div>
 
       {carregando ? (
-        <div className="skeleton-block" style={{ height: 260, borderRadius: 14 }} />
+        <SkeletonTabela />
       ) : visiveis.length === 0 ? (
         <EmptyState
           mensagem={

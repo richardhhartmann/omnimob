@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { adminApi } from "../../api";
 import { Alert, Button, Eyebrow, Reveal } from "../../styles/omnimobKit";
 import { ACOES, camposAlterados, horaCompleta, quando } from "../AuditoriaPage";
+import { SkeletonPaineis } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    AUDITORIA DA PLATAFORMA — quem da Omnimob mexeu em quê.
@@ -73,7 +74,7 @@ export function AdminAuditoriaPage({ catalogo }) {
         </h1>
       </Reveal>
 
-      <p className="dl-mono dl-note sa-note">// usuários, cargos e imobiliárias mexidos pela equipe da Omnimob · {dados.total} registros</p>
+      <p className="dl-mono dl-note sa-note">// usuários, cargos e imobiliárias mexidos pela equipe da Omnimob · {carregando ? "…" : dados.total} registros</p>
 
       <div className="sa-bar">
         <input className="dl-input sa-search" value={filtros.busca} onChange={mudar("busca")} placeholder="Buscar por nome ou registro…" />
@@ -91,7 +92,7 @@ export function AdminAuditoriaPage({ catalogo }) {
       </div>
 
       {erro ? <Alert tone="danger">{erro}</Alert> : null}
-      {carregando && !dados.registros.length ? <p className="dl-mono sa-loading">// lendo a trilha…</p> : null}
+      {carregando && !dados.registros.length ? <SkeletonPaineis count={6} linhas={0} /> : null}
       {!carregando && !dados.registros.length && !erro ? (
         <div className="sa-empty">
           <p className="sa-empty__title">Nada registrado</p>

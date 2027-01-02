@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../../api";
+import { SkeletonLinhas } from "../../Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Quem aparece na vitrine — escolhido DENTRO do widget.
@@ -69,7 +70,7 @@ export function SeletorDeEquipe({ tenantSlug, escolhidos, aoConfirmar, aoFechar 
         </header>
 
         {erro ? <p className="seq-erro">{erro}</p> : null}
-        {pessoas === null && !erro ? <p className="seq-vazio">Carregando…</p> : null}
+        {pessoas === null && !erro ? <SkeletonLinhas height={52} /> : null}
         {pessoas?.length === 0 ? (
           <p className="seq-vazio">
             Não há usuários ativos nesta imobiliária além de você. Cadastre a equipe em Usuários

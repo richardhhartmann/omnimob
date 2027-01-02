@@ -6,6 +6,7 @@ import { PageHeader, EmptyState, SearchInput } from "../../components/adminUi";
 import { usePergunta } from "../../components/ConfirmModal";
 import { estagioInfo, reais, dataCurta, desdeQuando } from "../../utils/flow";
 import { contemBusca } from "../../utils/mencoes.js";
+import { SkeletonPaineis } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    A FILA DE CONFERÊNCIA — a tela de quem valida.
@@ -66,7 +67,7 @@ export function ValidacaoPage({ session }) {
     }
   }
 
-  if (carregando) return <div className="skeleton-block" style={{ height: 320, borderRadius: 14 }} />;
+  if (carregando) return <SkeletonPaineis count={3} linhas={3} />;
   if (!dados) return <p style={{ color: "var(--text-muted)" }}>Não consegui carregar a fila.</p>;
 
   const todos = dados.negocios || [];

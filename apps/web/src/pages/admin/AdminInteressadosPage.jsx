@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { adminApi } from "../../api";
 import { Alert, Button, Eyebrow, Reveal } from "../../styles/omnimobKit";
+import { SkeletonPaineis } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    INTERESSADOS DA LANDING — quem pediu contato comercial pelo site.
@@ -68,6 +69,7 @@ export function AdminInteressadosPage({ aoContar }) {
       </div>
 
       {erro ? <Alert tone="danger">{erro}</Alert> : null}
+      {!dados && !erro ? <SkeletonPaineis count={4} linhas={1} /> : null}
       {dados && !dados.interessados.length ? (
         <div className="sa-empty">
           <p className="sa-empty__title">{pendentes ? "Ninguém esperando contato" : "Nenhum interessado ainda"}</p>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { adminApi } from "../../api";
 import { Alert, Button, Eyebrow, Reveal } from "../../styles/omnimobKit";
+import { SkeletonPaineis } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Segurança da conta de super-admin.
@@ -113,7 +114,7 @@ export function AdminSegurancaPage() {
     );
   }
 
-  if (carregando) return <p className="seg-carregando">Carregando…</p>;
+  if (carregando) return <SkeletonPaineis count={2} linhas={3} />;
 
   const ativo = situacao?.ativo;
   const poucosCodigos = ativo && situacao.codigosRestantes <= 2;
@@ -287,7 +288,6 @@ export function AdminSegurancaPage() {
 }
 
 export const SEGURANCA_CSS = `
-.seg-carregando { color: var(--subtle); font-size: 13.5px; }
 .seg-raiz { display: grid; gap: 18px; max-width: 720px; }
 .seg-cabeca { display: grid; gap: 8px; }
 .seg-titulo { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; color: var(--strong); margin: 6px 0 0; }

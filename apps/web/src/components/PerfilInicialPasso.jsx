@@ -5,6 +5,7 @@ import { formatCep, formatCpfCnpj, formatCreci, formatPhone, onlyDigits } from "
 import { uploadLogoWithBackgroundRemoval } from "../utils/uploadToCloudinary";
 import { semMouse } from "../utils/noCelular";
 import { SelectCustom } from "./SelectCustom.jsx";
+import { SkeletonLinhas } from "./Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Segundo passo das boas-vindas: a ficha da imobiliária.
@@ -202,7 +203,7 @@ export function PerfilInicialPasso({ tenantSlug, aoConcluir, aoNomear, voltar, c
   }
 
   if (carregando) {
-    return <div className="lm-corpo">{children}<p className="lm-nota">Carregando os dados do seu cadastro…</p></div>;
+    return <div className="lm-corpo">{children}<SkeletonLinhas count={5} /></div>;
   }
 
   const ocupado = salvando || logoSubindo;

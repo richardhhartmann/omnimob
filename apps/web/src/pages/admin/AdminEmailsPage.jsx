@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { adminApi } from "../../api";
 import { Alert, Button, Eyebrow, Reveal } from "../../styles/omnimobKit";
+import { SkeletonStats, SkeletonTabela } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    E-MAILS DOS USUÁRIOS — de todos os clientes juntos. Porte da aba do VYA.
@@ -42,6 +43,7 @@ export function AdminEmailsPage({ tenantId = "" }) {
         </h1>
       </Reveal>
 
+      {!dados && !erro ? <SkeletonStats /> : null}
       {r ? (
         <div className="us-resumo">
           <div className="us-cartao"><strong>{r.usuarios}</strong><span>Usuários ativos</span><small className="dl-mono">em imobiliárias ativas</small></div>
@@ -56,6 +58,7 @@ export function AdminEmailsPage({ tenantId = "" }) {
       </div>
       {erro ? <Alert tone="danger">{erro}</Alert> : null}
 
+      {!dados && !erro ? <SkeletonTabela /> : null}
       {dados?.semEmail?.length ? (
         <div className="us-tabela">
           <table>

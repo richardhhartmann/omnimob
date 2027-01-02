@@ -3,6 +3,7 @@ import { adminApi } from "../../api";
 import { useConfirm } from "../../components/ConfirmModal";
 import { SelectCustom } from "../../components/SelectCustom";
 import { Alert, Button, Eyebrow, Field, Reveal } from "../../styles/omnimobKit";
+import { SkeletonPaineis } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Usuários da plataforma — quem entra no painel da Omnimob.
@@ -185,7 +186,7 @@ export function AdminUsuariosPage({ podeGerenciar = false, euId }) {
       </Reveal>
 
       <p className="dl-mono dl-note sa-note">
-        // {usuarios.filter((u) => u.ativo).length} ativos · o cargo decide o que cada um alcança
+        // {carregando && !usuarios.length ? "…" : usuarios.filter((u) => u.ativo).length} ativos · o cargo decide o que cada um alcança
       </p>
 
       <div className="sa-bar">
@@ -204,7 +205,7 @@ export function AdminUsuariosPage({ podeGerenciar = false, euId }) {
 
       {erro ? <Alert tone="danger">{erro}</Alert> : null}
       {ok ? <Alert tone="info">{ok}</Alert> : null}
-      {carregando ? <p className="dl-mono sa-loading">// carregando usuários…</p> : null}
+      {carregando && !usuarios.length ? <SkeletonPaineis count={4} linhas={1} /> : null}
 
       {!carregando && visiveis.length === 0 ? (
         <div className="sa-empty">

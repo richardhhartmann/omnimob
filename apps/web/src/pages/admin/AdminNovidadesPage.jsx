@@ -8,6 +8,7 @@ import { diaEmSaoPaulo, situacaoDa, tercaDaSemana } from "../../components/novid
 import { PERMISSOES, PERMISSOES_FLOW } from "../../utils/permissoesCargo";
 import { uploadToCloudinary } from "../../utils/uploadToCloudinary";
 import { useConfirm } from "../../components/ConfirmModal";
+import { SkeletonPaineis } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    NOVIDADES — a revisão antes de ir para os clientes. Porte da aba do VYA.
@@ -272,7 +273,7 @@ export function AdminNovidadesPage({ podePublicar, tenantId = "" }) {
       ) : null}
 
       {erroLista ? <Alert tone="danger">{erroLista}</Alert> : null}
-      {!lista && !erroLista ? <p className="dl-mono sa-loading">// lendo as novidades…</p> : null}
+      {!lista && !erroLista ? <SkeletonPaineis count={2} linhas={4} /> : null}
 
       {lista ? (
         <div className="nv-semanas">
@@ -305,6 +306,7 @@ export function AdminNovidadesPage({ podePublicar, tenantId = "" }) {
         </div>
       ) : null}
 
+      {resumo && !rascunho && !aviso ? <SkeletonPaineis count={2} linhas={4} /> : null}
       {resumo && rascunho ? (
         <section className="nv-detalhe">
           <div className="nv-cabeca">

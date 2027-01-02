@@ -12,6 +12,7 @@ import { useLayoutResolvido } from "../components/showcase/useLayoutResolvido.js
 import { alturaDoConteudo } from "../components/showcase/engine/layoutEngine.js";
 import { classeDeAparencia, estiloDoTema, linkWhatsApp, modoDoViewport } from "../components/showcase/tema.js";
 import { CreditoOmnimob } from "../components/showcase/CreditoOmnimob.jsx";
+import { SkeletonVitrine } from "../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    A vitrine pública.
@@ -173,7 +174,7 @@ export function ShowcasePage({ slugFixo }) {
   }) : null);
 
   if (!payload && !erro) {
-    return <div style={{ minHeight: "100vh", background: "#0f172a" }} />;
+    return <SkeletonVitrine />;
   }
 
   const nome = nomeVitrine || tenantSlug?.toUpperCase() || "Omnimob";

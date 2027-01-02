@@ -19,6 +19,7 @@ import { esquemaDaTrilha, esquemaDoImovel, useDadosEstruturados } from "../utils
 import { caminhoDaRegiao, regiaoDoImovel } from "../utils/regioes";
 import { atributosDaFoto, urlNaLargura } from "../utils/imagemResponsiva";
 import { numeroDoWhatsApp } from "../utils/masks.js";
+import { SkeletonFichaPublica, SkeletonVitrine } from "../components/Skeleton";
 
 /* Quanto da tela cada foto ocupa — ver `utils/imagemResponsiva.js`. O palco tem
    a largura da coluna de 1200px menos o respiro; a sugestão, a da `.sug-grid`. */
@@ -385,7 +386,7 @@ export function ShowcasePropertyPage({ slugFixo, isolada = false }) {
      número da vitrine. Mesma espera da `ShowcasePage`. Navegando dentro da
      vitrine o tenant já vem do cache, e esta tela nem aparece. */
   if (!tenant && !error) {
-    return <div style={{ minHeight: "100vh", background: "#0f172a" }} />;
+    return <SkeletonVitrine ficha />;
   }
 
   return (
@@ -591,7 +592,7 @@ export function ShowcasePropertyPage({ slugFixo, isolada = false }) {
 
         {error ? <div className="error" style={{ marginBottom: "24px" }}>{error}</div> : null}
         {successMessage ? <div className="success-banner" style={{ marginBottom: "24px" }}>{successMessage}</div> : null}
-        {loading ? <p style={{ textAlign: "center", color: "var(--text-muted)", padding: "80px 0" }}>Carregando detalhes...</p> : null}
+        {loading ? <SkeletonFichaPublica /> : null}
 
         {!loading && property ? (
           <>

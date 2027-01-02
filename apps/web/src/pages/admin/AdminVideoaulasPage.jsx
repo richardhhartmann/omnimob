@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { adminApi } from "../../api";
 import { useConfirm } from "../../components/ConfirmModal";
 import { Alert, Button, Eyebrow, Field, Reveal } from "../../styles/omnimobKit";
+import { SkeletonTabela } from "../../components/Skeleton";
 
 /* Os vídeos que aparecem em Ajuda › Videoaulas. O arquivo mora no YouTube; aqui
    ficam o título, a ordem e quem vê. */
@@ -40,6 +41,7 @@ export function AdminVideoaulasPage() {
       </Reveal>
       <div className="sa-bar"><Button as="button" type="button" variant="accent" arrow={false} onClick={() => abrir(null)}>Nova videoaula</Button></div>
       {erro ? <Alert tone="danger">{erro}</Alert> : null}
+      {!lista && !erro ? <SkeletonTabela linhas={4} /> : null}
       {lista?.length ? (
         <div className="us-tabela"><table>
           <thead><tr><th>Ordem</th><th>Título</th><th>Módulo</th><th>Situação</th><th /></tr></thead>

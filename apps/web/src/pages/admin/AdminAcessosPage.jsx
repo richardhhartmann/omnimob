@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { adminApi } from "../../api";
 import { Alert, Button, Eyebrow, Reveal } from "../../styles/omnimobKit";
 import { useConfirm } from "../../components/ConfirmModal";
+import { SkeletonStats, SkeletonTabela } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    CONTAS E ACESSO — porte da aba do VYA.
@@ -54,6 +55,7 @@ export function AdminAcessosPage({ tenantId = "", podeEncerrar = false }) {
         </h1>
       </Reveal>
 
+      {!dados && !erro ? <SkeletonStats /> : null}
       {r ? (
         <div className="us-resumo">
           <div className="us-cartao"><strong>{r.sessoes}</strong><span>Sessões abertas</span><small className="dl-mono">ainda no prazo do token</small></div>
@@ -68,6 +70,7 @@ export function AdminAcessosPage({ tenantId = "", podeEncerrar = false }) {
       </div>
       {erro ? <Alert tone="danger">{erro}</Alert> : null}
 
+      {!dados && !erro ? <SkeletonTabela /> : null}
       {dados?.sessoes?.length ? (
         <div className="us-tabela">
           <table>

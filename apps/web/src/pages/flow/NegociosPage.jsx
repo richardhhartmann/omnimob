@@ -9,6 +9,7 @@ import { TabelaDaLista } from "../../components/Lista.jsx";
 import { SelectCustom } from "../../components/SelectCustom.jsx";
 import { CANAIS_FLOW, ESTAGIOS_FLOW, ESTAGIO_PERDIDO, donoDoNegocio, estagioInfo, opcoesDeResponsavel, reais, desdeQuando, canalRotulo } from "../../utils/flow";
 import { contemBusca } from "../../utils/mencoes.js";
+import { SkeletonTabela } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    TODOS OS NEGÓCIOS — a lista, quando o funil não serve.
@@ -137,7 +138,7 @@ export function NegociosPage({ session }) {
       </div>
 
       {carregando ? (
-        <div className="skeleton-block" style={{ height: 300, borderRadius: 14 }} />
+        <SkeletonTabela />
       ) : visiveis.length === 0 ? (
         /* Só o recorte que não achou: a carteira vazia já saiu por cima. */
         <EmptyState

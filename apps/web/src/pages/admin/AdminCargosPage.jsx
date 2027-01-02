@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { adminApi } from "../../api";
 import { useConfirm } from "../../components/ConfirmModal";
 import { Alert, Button, Eyebrow, Field, Reveal } from "../../styles/omnimobKit";
+import { SkeletonPaineis } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Cargos da plataforma — o que cada pessoa da Omnimob alcança no painel.
@@ -160,7 +161,7 @@ export function AdminCargosPage({ meuCargoId }) {
 
       {erro ? <Alert tone="danger">{erro}</Alert> : null}
       {ok ? <Alert tone="info">{ok}</Alert> : null}
-      {carregando ? <p className="dl-mono sa-loading">// carregando cargos…</p> : null}
+      {carregando && !cargos.length ? <SkeletonPaineis count={4} linhas={1} /> : null}
 
       <div className="sa-list">
         {cargos.map((c, i) => (

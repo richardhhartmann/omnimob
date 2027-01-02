@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { adminApi } from "../../api";
 import { Alert, Button, Eyebrow, Reveal } from "../../styles/omnimobKit";
 import { MINIMO_DA_PAREDE } from "../../utils/relatosDaParede";
+import { SkeletonPaineis } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    AVALIAÇÕES — o que os usuários das imobiliárias acham do painel.
@@ -135,7 +136,7 @@ export function AdminAvaliacoesPage({ aoContar, tenantId = "" }) {
       </div>
 
       {erro ? <Alert tone="danger">{erro}</Alert> : null}
-      {carregando && !dados ? <p className="dl-mono sa-loading">// lendo as avaliações…</p> : null}
+      {carregando && !dados ? <SkeletonPaineis count={4} linhas={1} /> : null}
       {dados && !dados.avaliacoes.length ? (
         <div className="sa-empty">
           <p className="sa-empty__title">Nenhuma avaliação {filtros.nota || filtros.naoLidas ? "neste filtro" : "ainda"}</p>

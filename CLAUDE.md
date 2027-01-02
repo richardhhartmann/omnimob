@@ -835,6 +835,7 @@ esbuild que já vem dentro do Vite, então nenhuma dependência nova entrou.
 | `test/avisoNoNavegador.test.js` | o `sw.js`: aviso sem dado de cliente, e o clique não tira ninguém de uma tela com trabalho |
 | `test/agenda.test.js` | as contas de semana e mês no fuso de Brasília, e o prazo da inatividade |
 | `test/buscaDeAtalhos.test.jsx` | as telas e ações da busca: só as do cargo e do módulo, sem acento e em qualquer ordem |
+| `test/esqueletos.test.js` | nenhuma tela do painel ou do super-admin espera com texto no lugar do esqueleto |
 | `test/listasDoPainel.test.js` | as letras do menu "⋮" (E edita e D exclui em toda tela) e a ordem das colunas |
 | `test/exportar.test.js` | o Excel e o PDF gerados no navegador |
 | `test/landingSemFiccao.test.js` | a landing e as páginas públicas não voltam a ter depoimento de exemplo, número inventado, promessa do que não funciona nem link de WhatsApp sem número |
@@ -1393,6 +1394,12 @@ endereço; quando a lista e o cadastro são a MESMA página, isso jogava fora o
 formulário já preenchido e mostrava "Novo" até o servidor responder. Essas telas
 entram em `utils/chaveDaTela.js`; e aberta direto pelo endereço (F5), a página
 mostra `SkeletonFormulario` até o registro chegar.
+
+**Espera tem forma.** Enquanto a resposta não chega, a tela mostra o esqueleto do
+que vem (`components/Skeleton.jsx`: `SkeletonTabela`, `SkeletonStats`,
+`SkeletonPaineis`, `SkeletonLinhas`…), nunca "Carregando…", zeros ou a tela vazia.
+Com erro, o esqueleto sai. Trocar o período conta como espera: o que está na tela
+ainda é do outro.
 
 **Lista agrupada** é `agrupar` na `TabelaDaLista`; **criar a opção no próprio
 campo** é `aoCriar` no `SelectCustom`; **busca no navegador** é `contemBusca`

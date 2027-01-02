@@ -3,6 +3,7 @@ import { adminApi } from "../../api";
 import { Alert, Button, Eyebrow, Reveal } from "../../styles/omnimobKit";
 import { chavesDoFluxo, montarFluxoTour } from "../../utils/tourFluxo";
 import { chavesDasTelas } from "../../utils/tourTelas";
+import { SkeletonPaineis } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    Quanto do tutorial cada pessoa percorreu.
@@ -144,7 +145,7 @@ export function AdminTutoriaisPage({ tenantSlug = "" }) {
       </Reveal>
 
       <p className="dl-mono dl-note sa-note">
-        // {totalUsuarios} usuários ativos · {mediaGeral}% de conclusão média
+        // {carregando && !tenants.length ? "…" : `${totalUsuarios} usuários ativos · ${mediaGeral}% de conclusão média`}
       </p>
 
       <div className="sa-bar">
@@ -160,7 +161,7 @@ export function AdminTutoriaisPage({ tenantSlug = "" }) {
       </div>
 
       {erro ? <Alert tone="danger">{erro}</Alert> : null}
-      {carregando ? <p className="dl-mono sa-loading">// medindo progresso…</p> : null}
+      {carregando && !tenants.length ? <SkeletonPaineis count={4} linhas={1} /> : null}
 
       {!carregando && analisados.length === 0 ? (
         <div className="sa-empty">

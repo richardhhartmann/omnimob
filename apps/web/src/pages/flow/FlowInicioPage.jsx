@@ -8,6 +8,7 @@ import { api } from "../../api";
 import { PageHeader, StatCard, StatGrid } from "../../components/adminUi";
 import { ESTAGIOS_FLOW, estagioInfo, reais } from "../../utils/flow";
 import { AvisoDePlanoFlow } from "../../components/flow/AvisoDePlanoFlow.jsx";
+import { SkeletonPaineis, SkeletonStats } from "../../components/Skeleton";
 
 /* ────────────────────────────────────────────────────────────────────────────
    A TELA INICIAL DO FLOW — a "Visão do Flow".
@@ -67,9 +68,9 @@ export function FlowInicioPage({ session }) {
 
   if (carregando) {
     return (
-      <div style={{ padding: "8px 0" }}>
-        <div className="skeleton-block" style={{ height: 90, borderRadius: 14, marginBottom: 16 }} />
-        <div className="skeleton-block" style={{ height: 220, borderRadius: 14 }} />
+      <div>
+        <SkeletonStats />
+        <SkeletonPaineis count={1} linhas={7} />
       </div>
     );
   }

@@ -173,6 +173,105 @@ export function SkeletonComissoes({ linhas = 4 }) {
   );
 }
 
+/* Texto de espera o leitor de tela lê; bloco cinza, não. */
+const ESPERA = { role: "status", "aria-label": "Carregando" };
+
+/** Tabela: o cabeçalho e as linhas, no mesmo painel da `TabelaDaLista`. */
+export function SkeletonTabela({ linhas = 6 }) {
+  return (
+    <div {...ESPERA} className="glass-panel" style={{ padding: 0, overflow: "hidden" }}>
+      {Array.from({ length: linhas + 1 }).map((_, i) => (
+        <div key={i} style={{ display: "flex", alignItems: "center", gap: "4%", padding: i ? "15px 16px" : "12px 16px", borderTop: i ? "1px solid var(--linha-06, rgba(255,255,255,0.06))" : 0 }}>
+          <div style={{ flex: 1, display: "grid", gap: "8px" }}>
+            <Skeleton width={i ? `${52 + (i % 3) * 14}%` : 70} height={i ? 13 : 9} />
+            {i ? <Skeleton width={`${30 + (i % 2) * 12}%`} height={9} /> : null}
+          </div>
+          {[14, 12, 10].map((w) => <Skeleton key={w} width={`${w}%`} height={i ? 12 : 9} />)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Painéis empilhados, com título e linhas (fontes, fila, fichas). */
+export function SkeletonPaineis({ count = 3, linhas = 2 }) {
+  return (
+    <div {...ESPERA} style={{ display: "grid", gap: "12px" }}>
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="glass-panel" style={{ padding: "18px 20px", display: "grid", gap: "13px" }}>
+          <Skeleton width={`${30 + (i % 3) * 8}%`} height={14} />
+          {Array.from({ length: linhas }).map((_, j) => <Skeleton key={j} width={`${88 - ((i + j) % 3) * 16}%`} height={11} />)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Blocos soltos, para dentro de um cartão ou de uma janela. */
+export function SkeletonLinhas({ count = 3, height = 44 }) {
+  return (
+    <div {...ESPERA} style={{ display: "grid", gap: "10px", width: "100%" }}>
+      {Array.from({ length: count }).map((_, i) => <Skeleton key={i} height={height} radius={10} />)}
+    </div>
+  );
+}
+
+/** A linha do tempo do Registro de Atividade, com as classes dela. */
+export function SkeletonLinhaDoTempo({ count = 8 }) {
+  return (
+    <div {...ESPERA} className="aud-dia">
+      <div className="aud-dia__titulo"><Skeleton width={150} height={11} /></div>
+      <div className="aud-lista">
+        {Array.from({ length: count }).map((_, i) => (
+          <div key={i} className="aud-item">
+            <Skeleton width={29} height={29} radius="50%" style={{ marginTop: 6 }} />
+            <div className="aud-item__corpo">
+              <div className="aud-item__linha" style={{ background: "none" }}>
+                <Skeleton width={`${38 + (i % 4) * 9}%`} height={14} style={{ margin: "3px 0" }} />
+                <Skeleton width={56} height={11} />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A ficha pública de um imóvel: o palco da foto e as seções. */
+export function SkeletonFichaPublica() {
+  return (
+    <div style={{ display: "grid", gap: "28px" }}>
+      <Skeleton height="min(520px, 62vw)" radius={18} />
+      <SkeletonPaineis count={2} linhas={3} />
+    </div>
+  );
+}
+
+/* A vitrine antes de saber de quem ela é: sem marca nem cor, só a forma.
+   `data-tema` liga o brilho do tema claro, o mesmo do painel. */
+export function SkeletonVitrine({ ficha = false, claro = false }) {
+  return (
+    <main {...ESPERA} data-tema={claro ? "claro" : undefined} style={{ minHeight: "100vh", background: claro ? "#f8fafc" : "#0f172a" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "20px 24px" }}>
+        <Skeleton width={150} height={30} />
+        <Skeleton width={110} height={36} radius={999} />
+      </div>
+      <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "32px 24px 80px", display: "grid", gap: "36px" }}>
+        {ficha ? <SkeletonFichaPublica /> : (
+          <>
+            <div style={{ display: "grid", gap: "16px", justifyItems: "center", padding: "40px 0" }}>
+              <Skeleton width="min(520px, 80%)" height={40} />
+              <Skeleton width="min(360px, 60%)" height={16} />
+            </div>
+            <SkeletonCards count={6} minWidth={290} />
+          </>
+        )}
+      </div>
+    </main>
+  );
+}
+
 /* ── Pagamento ──────────────────────────────────────────────────────────────
    O formulário do Stripe é um iframe: ele demora a montar e, até montar, não
    ocupa altura nenhuma. Antes havia um "Carregando o campo seguro…" no lugar —
